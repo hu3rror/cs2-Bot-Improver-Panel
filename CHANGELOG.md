@@ -1,3 +1,10 @@
+## 0.4.0
+
+- Install and update verified Upstream patches from the Settings page.
+- Verify Upstream patch compatibility with per-build signatures and content probes.
+- Preserve panel-managed settings and roll back failed installations.
+- Publish a signed Upstream patch catalog through a protected workflow.
+
 ## 0.3.0
 
 - Add an Appearance setting to switch the interface between System, Light, and Dark.
