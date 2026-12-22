@@ -1,6 +1,7 @@
 package core
 
 import (
+	"log"
 	"os"
 	"path/filepath"
 )
@@ -46,9 +47,11 @@ func FindVerifiedEntry(csgo string, c Catalog) (CatalogEntry, bool) {
 		if !entryMatchesInfo(e, info) {
 			continue
 		}
-		if InspectCompatibility(csgo, e.Probes).Supported {
+		report := InspectCompatibility(csgo, e.Probes)
+		if report.Supported {
 			return e, true
 		}
+		log.Printf("upstream patch %s incompatible with CS2 build %s: %s", e.Tag, info.BuildID, report.LogText())
 	}
 	return CatalogEntry{}, false
 }

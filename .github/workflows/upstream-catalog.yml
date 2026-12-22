@@ -47,8 +47,14 @@ jobs:
           PATCH_VERSION: ${{ inputs.patch_version }}
           SOURCE_REVISION: ${{ inputs.source_revision }}
           ASSET_NAME: ${{ inputs.asset_name }}
+          DISPATCH_REF: ${{ github.ref }}
+          DEFAULT_BRANCH: ${{ github.event.repository.default_branch }}
         run: |
           set -euo pipefail
+          if [ "$DISPATCH_REF" != "refs/heads/${DEFAULT_BRANCH}" ]; then
+            echo "Run this workflow from the default branch (${DEFAULT_BRANCH})." >&2
+            exit 1
+          fi
           if [ "$VERIFIED_IN_GAME" != "true" ]; then
             echo "Manual in-game verification must be confirmed before preparing a catalog entry." >&2
             exit 1
@@ -98,8 +104,8 @@ jobs:
           else
             git worktree add --detach catalog
             git -C catalog checkout --orphan upstream-catalog
+            find catalog -mindepth 1 -maxdepth 1 ! -name .git -exec rm -rf {} +
           fi
-          find catalog -mindepth 1 -maxdepth 1 ! -name .git -exec rm -rf {} +
       - name: Merge, sign, and verify catalog
         env:
           UPSTREAM_CATALOG_PRIVATE_KEY: ${{ secrets.UPSTREAM_CATALOG_PRIVATE_KEY }}
@@ -109,11 +115,13 @@ jobs:
             echo "UPSTREAM_CATALOG_PRIVATE_KEY is not configured in the upstream-verified environment." >&2
             exit 1
           fi
+          BASE_ARGS=()
           if [ -f catalog/verified.json ]; then
-            go run ./tools/catalog merge -base catalog/verified.json -update prepared/entry.json -out catalog/verified.json
-          else
-            go run ./tools/catalog merge -update prepared/entry.json -out catalog/verified.json
+            cp catalog/verified.json /tmp/base-catalog.json
+            BASE_ARGS=(-base /tmp/base-catalog.json)
           fi
+          find catalog -mindepth 1 -maxdepth 1 ! -name .git -exec rm -rf {} +
+          go run ./tools/catalog merge "${BASE_ARGS[@]}" -update prepared/entry.json -out catalog/verified.json
           go run ./tools/catalog sign -catalog catalog/verified.json -out catalog/verified.json.sig
           go run ./tools/catalog verify -catalog catalog/verified.json -signature catalog/verified.json.sig
       - name: Publish catalog branch

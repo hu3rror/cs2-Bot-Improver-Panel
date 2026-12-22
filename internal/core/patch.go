@@ -10,6 +10,7 @@ import (
 	"errors"
 	"fmt"
 	"io"
+	"log"
 	"net/http"
 	"os"
 	"path"
@@ -67,18 +68,36 @@ func isMarkerFile(rel string) bool {
 
 func detectArchiveRoot(files []zipFile) (string, error) {
 	candidates := map[string]bool{}
-	var candidatesList []string
+	addCandidate := func(root string) {
+		root = strings.TrimSuffix(root, "/")
+		if root == "." {
+			root = ""
+		}
+		candidates[root] = true
+	}
 	for _, f := range files {
-		if strings.EqualFold(path.Base(f.name), "gameinfo.gi") || f.name == "gameinfo.gi" {
-			root := path.Dir(f.name)
-			if root == "." {
-				root = ""
-			}
-			if !candidates[root] {
-				candidates[root] = true
-				candidatesList = append(candidatesList, root)
+		lower := strings.ToLower(f.name)
+		if path.Base(lower) == "gameinfo.gi" {
+			addCandidate(path.Dir(f.name))
+		}
+		for _, anchor := range []string{"addons/", "cfg/"} {
+			idx := strings.Index(lower, anchor)
+			for idx >= 0 {
+				if idx == 0 || lower[idx-1] == '/' {
+					addCandidate(strings.TrimSuffix(f.name[:idx], "/"))
+					break
+				}
+				next := strings.Index(lower[idx+1:], anchor)
+				if next < 0 {
+					break
+				}
+				idx += 1 + next
 			}
 		}
+	}
+	candidatesList := make([]string, 0, len(candidates))
+	for root := range candidates {
+		candidatesList = append(candidatesList, root)
 	}
 	sort.Slice(candidatesList, func(i, j int) bool {
 		if len(candidatesList[i]) != len(candidatesList[j]) {
@@ -91,40 +110,22 @@ func detectArchiveRoot(files []zipFile) (string, error) {
 		if root != "" {
 			prefix = root + "/"
 		}
-		relSet := map[string]bool{}
 		valid := true
+		hasMarker := false
 		for _, f := range files {
 			if prefix != "" && !strings.HasPrefix(f.name, prefix) {
 				valid = false
 				break
 			}
-			relSet[strings.ToLower(strings.TrimPrefix(f.name, prefix))] = true
-		}
-		if !valid {
-			continue
-		}
-		required := []string{"gameinfo.gi", "cfg/bot_buy.cfg", "cfg/my_bot_normal_config.cfg", "cfg/my_bot_ffa_config.cfg", "cfg/my_bot_rush_config.cfg"}
-		ok := true
-		for _, rel := range required {
-			if !relSet[rel] {
-				ok = false
-				break
+			if isMarkerFile(strings.TrimPrefix(f.name, prefix)) {
+				hasMarker = true
 			}
 		}
-		if ok {
-			hasMetamod := false
-			for rel := range relSet {
-				if strings.HasPrefix(rel, "addons/metamod/") {
-					hasMetamod = true
-					break
-				}
-			}
-			if hasMetamod {
-				return root, nil
-			}
+		if valid && hasMarker {
+			return root, nil
 		}
 	}
-	return "", errors.New("archive payload root not found (need gameinfo.gi, cfg configs and addons/metamod)")
+	return "", errors.New("archive payload root not found")
 }
 
 func InspectArchive(archivePath string) (ArchiveInspection, error) {
@@ -219,9 +220,12 @@ func InspectArchive(archivePath string) (ArchiveInspection, error) {
 			return ArchiveInspection{}, fmt.Errorf("open %s: %w", f.name, err)
 		}
 		data, err := io.ReadAll(io.LimitReader(rc, 4<<20))
-		rc.Close()
+		closeErr := rc.Close()
 		if err != nil {
 			return ArchiveInspection{}, fmt.Errorf("read %s: %w", f.rel, err)
+		}
+		if closeErr != nil {
+			return ArchiveInspection{}, fmt.Errorf("close %s: %w", f.rel, closeErr)
 		}
 		data = bytes.TrimPrefix(data, []byte{0xef, 0xbb, 0xbf})
 		var value any
@@ -590,7 +594,7 @@ func installPatchArchiveCore(csgo string, entry CatalogEntry, archivePath string
 	}
 	createdDirs := map[string]bool{}
 	rollback := func(cause error) error {
-		rollbackErr := snap.restore(csgo)
+		rollbackErr := snap.restore()
 		dirs := make([]string, 0, len(createdDirs))
 		for dir := range createdDirs {
 			dirs = append(dirs, dir)
@@ -617,7 +621,9 @@ func installPatchArchiveCore(csgo string, entry CatalogEntry, archivePath string
 	if err := applyPatchSettings(csgo, settings); err != nil {
 		return rollback(err)
 	}
-	os.RemoveAll(snap.dir)
+	if err := os.RemoveAll(snap.dir); err != nil {
+		log.Printf("remove install snapshot: %v", err)
+	}
 	return nil
 }
 
@@ -794,7 +800,7 @@ func newInstallSnapshot(csgo string, rels []string) (*installSnapshot, error) {
 	return snap, nil
 }
 
-func (s *installSnapshot) restore(csgo string) error {
+func (s *installSnapshot) restore() error {
 	var errs []error
 	for _, e := range s.entries {
 		if e.existed {
@@ -807,7 +813,9 @@ func (s *installSnapshot) restore(csgo string) error {
 			errs = append(errs, err)
 		}
 	}
-	os.RemoveAll(s.dir)
+	if err := os.RemoveAll(s.dir); err != nil {
+		errs = append(errs, err)
+	}
 	return errors.Join(errs...)
 }
 
@@ -869,36 +877,18 @@ func ensureInstallDirs(csgo, relDir string, created map[string]bool) error {
 }
 
 func copyVerified(src, dst string, want CatalogFile) error {
-	in, err := os.Open(src)
+	data, err := os.ReadFile(src)
 	if err != nil {
 		return err
 	}
-	defer in.Close()
-	tmp, err := os.CreateTemp(filepath.Dir(dst), ".tmp-*")
-	if err != nil {
-		return err
+	if int64(len(data)) != want.Size {
+		return fmt.Errorf("copy verification failed for %s", want.Path)
 	}
-	tmpName := tmp.Name()
-	h := sha256.New()
-	n, copyErr := io.Copy(io.MultiWriter(tmp, h), io.LimitReader(in, want.Size+1))
-	if copyErr == nil && (n != want.Size || hex.EncodeToString(h.Sum(nil)) != want.SHA256) {
-		copyErr = fmt.Errorf("copy verification failed for %s", want.Path)
+	sum := sha256.Sum256(data)
+	if hex.EncodeToString(sum[:]) != want.SHA256 {
+		return fmt.Errorf("copy verification failed for %s", want.Path)
 	}
-	if copyErr == nil {
-		copyErr = tmp.Chmod(0o644)
-	}
-	if err := tmp.Close(); copyErr == nil {
-		copyErr = err
-	}
-	if copyErr != nil {
-		os.Remove(tmpName)
-		return copyErr
-	}
-	if err := os.Rename(tmpName, dst); err != nil {
-		os.Remove(tmpName)
-		return err
-	}
-	return nil
+	return WriteFileAtomic(dst, data, 0o644)
 }
 
 type savedPatchSettings struct {
@@ -935,6 +925,9 @@ func capturePatchSettings(csgo string) savedPatchSettings {
 }
 
 func applyPatchSettings(csgo string, s savedPatchSettings) error {
+	if !s.hasCfg {
+		return nil
+	}
 	if s.hasCore {
 		if err := setBotItemWith(csgo, "skins", s.items.Skins, false); err != nil {
 			return err
@@ -953,9 +946,6 @@ func applyPatchSettings(csgo string, s savedPatchSettings) error {
 		if err := setModeWith(csgo, s.mode.Current, false); err != nil {
 			return err
 		}
-	}
-	if !s.hasCfg {
-		return nil
 	}
 	if err := setCommandsWith(csgo, false, map[string]string{
 		"bot_aim":   s.presets.Aim,

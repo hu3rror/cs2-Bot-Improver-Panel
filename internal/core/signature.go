@@ -178,10 +178,6 @@ func findSignatureMatches(data []byte, ranges []peRange, p SignaturePattern) ([]
 	return matches, nil
 }
 
-func matchRange(m signatureMatch) (int64, int64) {
-	return m.offset, m.end
-}
-
 func probeMatches(data []byte, ranges []peRange, p Probe) ([]signatureMatch, error) {
 	pat, err := ParseSignaturePattern(p.Pattern)
 	if err != nil {
@@ -203,7 +199,7 @@ func verifyPatch(data []byte, m signatureMatch, p Probe) error {
 		return errors.New("patch length differs from expected original")
 	}
 	off := m.offset + int64(p.Offset)
-	rangeStart, rangeEnd := matchRange(m)
+	rangeStart, rangeEnd := m.offset, m.end
 	if off < rangeStart || off+int64(len(original)) > rangeEnd {
 		return errors.New("patch range is outside executable section")
 	}

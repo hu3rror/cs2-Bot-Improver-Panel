@@ -411,6 +411,7 @@ func (a *App) installUpstreamPatch() {
 			a.upstreamOpen.Set(false)
 			a.upstreamProgress.Set(-1)
 			a.upstreamTarget.Set(nil)
+			log.Printf("upstream patch installed: %s", target.Tag)
 			a.notice.Set(a.Tf("upstream.success", map[string]string{"tag": target.Tag}))
 			a.refreshUpstreamStatus(csgo, true)
 			a.refresh(false)

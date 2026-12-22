@@ -668,6 +668,7 @@ func setC4TimerWith(csgo string, seconds int, backup bool) error {
 	def, _ := findRule("c4_timer")
 	return setCvarValuesWith(csgo, def, strconv.Itoa(seconds), backup)
 }
+
 func SetMolotovMultiplier(csgo string, value float64) error {
 	return setMolotovWith(csgo, value, true)
 }

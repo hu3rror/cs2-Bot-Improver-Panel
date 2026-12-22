@@ -498,3 +498,12 @@ func TestCatalogJSONRoundTrip(t *testing.T) {
 		t.Fatalf("parsed = %+v", parsed)
 	}
 }
+
+func TestCatalogValidationRejectsMarkerMismatch(t *testing.T) {
+	entry := testCatalogEntry("v1.4.10")
+	entry.Markers[0].SHA256 = testSHA("ef")
+	err := ValidateCatalog(Catalog{Version: CatalogVersion, Entries: []CatalogEntry{entry}})
+	if err == nil || !strings.Contains(err.Error(), "marker") {
+		t.Fatalf("ValidateCatalog error = %v, want marker mismatch", err)
+	}
+}

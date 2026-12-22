@@ -18,7 +18,7 @@ import (
 
 const CatalogVersion = 1
 
-const catalogPublicKeyBase64 = "Ykr+OVJVT8USrXPnlsGb+6/OE2lpePPk7Pbl7PcUw1Y="
+const catalogPublicKeyBase64 = "h+RcmdyEv+FRJkhRdFo50AEk84MiRPJIXZI0uj47kIg="
 
 type Catalog struct {
 	Version int            `json:"version"`
@@ -144,16 +144,16 @@ func validateCatalogEntry(e CatalogEntry) error {
 	if len(e.Files) == 0 {
 		return fmt.Errorf("%s: catalog entry has no files", e.Tag)
 	}
-	seenPaths := map[string]bool{}
+	seenPaths := map[string]CatalogFile{}
 	for _, f := range e.Files {
 		if err := validateCatalogFile(f); err != nil {
 			return fmt.Errorf("%s: %w", e.Tag, err)
 		}
 		key := strings.ToLower(f.Path)
-		if seenPaths[key] {
+		if _, exists := seenPaths[key]; exists {
 			return fmt.Errorf("%s: duplicate file %q", e.Tag, f.Path)
 		}
-		seenPaths[key] = true
+		seenPaths[key] = f
 	}
 	if len(e.Markers) == 0 {
 		return fmt.Errorf("%s: catalog entry has no markers", e.Tag)
@@ -163,8 +163,12 @@ func validateCatalogEntry(e CatalogEntry) error {
 		if err := validateCatalogFile(f); err != nil {
 			return fmt.Errorf("%s: marker %w", e.Tag, err)
 		}
-		if !seenPaths[strings.ToLower(f.Path)] {
+		file, exists := seenPaths[strings.ToLower(f.Path)]
+		if !exists {
 			return fmt.Errorf("%s: marker %q is not in archive files", e.Tag, f.Path)
+		}
+		if file.Path != f.Path || file.Size != f.Size || file.SHA256 != f.SHA256 {
+			return fmt.Errorf("%s: marker %q does not match its archive file", e.Tag, f.Path)
 		}
 		if seenMarkers[strings.ToLower(f.Path)] {
 			return fmt.Errorf("%s: duplicate marker %q", e.Tag, f.Path)

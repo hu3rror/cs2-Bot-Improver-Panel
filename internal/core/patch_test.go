@@ -106,6 +106,7 @@ func TestInstallPatchArchiveFreshInstall(t *testing.T) {
 		t.Fatal(err)
 	}
 	payload := testInstallPayload()
+	payload["gameinfo.gi"] = []byte("fresh default gameinfo\n")
 	entry, archivePath := installTestArchive(t, csgo, "v1.4.10", payload)
 	var lastDone, lastTotal int64
 	progressCalls := 0
@@ -274,11 +275,8 @@ func TestInstallPatchArchivePreservesCustomDifficulty(t *testing.T) {
 	if got, err := os.ReadFile(filepath.Join(csgo, "overrides", "botprofile.vpk")); err != nil || string(got) != "custom-profile" {
 		t.Fatalf("custom botprofile = %q, %v", got, err)
 	}
-	if got := ReadDifficulty(csgo); got.ActivePresent || got.Current != "" {
-		// The custom file is restored verbatim and still exists.
-		if !got.ActivePresent || got.Current != "" {
-			t.Fatalf("difficulty = %+v", got)
-		}
+	if got := ReadDifficulty(csgo); !got.ActivePresent || got.Current != "" {
+		t.Fatalf("difficulty = %+v", got)
 	}
 }
 
@@ -547,7 +545,6 @@ func TestInstallUpstreamPatchDownloadsAndInstalls(t *testing.T) {
 	}
 	assertNoInstallTempDirs(t, tmpRoot)
 
-	// A download failure must leave CS2 unchanged.
 	csgo2 := writeTestCS2Tree(t)
 	writeTestModules(t, csgo2)
 	bad := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {

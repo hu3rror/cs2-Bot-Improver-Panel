@@ -218,10 +218,14 @@ func TestInspectArchiveRejectsUnsafeAndInvalidArchives(t *testing.T) {
 			),
 		},
 		{
-			name: "missing required file",
+			name: "no marker files",
 			entries: func() []testZipEntry {
 				p := testUpstreamPayload()
-				delete(p, "cfg/bot_buy.cfg")
+				for path := range p {
+					if strings.HasSuffix(path, ".dll") {
+						delete(p, path)
+					}
+				}
 				return entriesForPayload("", p)
 			}(),
 		},
@@ -298,5 +302,22 @@ func TestArchiveInspectionHashesData(t *testing.T) {
 	}
 	if len(bytes.TrimSpace([]byte(inspection.Files[0].SHA256))) != 64 {
 		t.Fatal("unexpected hash length")
+	}
+}
+
+func TestInspectArchiveDetectsRootWithoutFixedFileList(t *testing.T) {
+	entries := []testZipEntry{
+		{name: "new-layout/csgo/addons/metamod/bin/win64/metamod.2.cs2.dll", data: []byte("metamod")},
+		{name: "new-layout/csgo/addons/BotHider/gamedata/gamedata.json", data: []byte(`{"F":{"library":"server","windows":"AA BB CC DD"}}`)},
+	}
+	inspection, err := InspectArchive(writeTestZip(t, entries))
+	if err != nil {
+		t.Fatalf("InspectArchive: %v", err)
+	}
+	if inspection.ArchiveRoot != "new-layout/csgo" {
+		t.Fatalf("archive root = %q", inspection.ArchiveRoot)
+	}
+	if len(inspection.Files) != 2 || len(inspection.Markers) != 1 || len(inspection.Probes) != 1 {
+		t.Fatalf("inspection = files %d markers %d probes %d", len(inspection.Files), len(inspection.Markers), len(inspection.Probes))
 	}
 }

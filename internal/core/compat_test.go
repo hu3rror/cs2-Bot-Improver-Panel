@@ -259,6 +259,7 @@ func TestDetectInstalledPatchStates(t *testing.T) {
 	markerData := []byte("good")
 	marker.SHA256 = sha256Hex(markerData)
 	marker.Size = int64(len(markerData))
+	e.Files = []CatalogFile{marker}
 	e.Markers = []CatalogFile{marker}
 	c.Entries[0] = e
 	c.Entries[0].Verification.ProbeSetSHA256 = ProbeSetHash(c.Entries[0].Probes)
