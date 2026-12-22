@@ -1,0 +1,37 @@
+# CS2 Bot Improver Panel
+
+Native desktop panel for managing CS2 Bot Improver configurations.
+
+## Language
+
+**Knife subclass**:
+A CS2 knife model identified by its numeric `subclass_create` ID.
+_Avoid_: Knife ID, knife code
+
+**Knife name**:
+The official CS2 English item name of a **Knife subclass**.
+_Avoid_: Localized knife name, skin name
+
+**Bind key**:
+The single console key bound to create the selected **Knife subclasses**.
+_Avoid_: Hotkey, drop key
+
+**Drop Knives**:
+The panel page that selects **Knife subclasses**, sets the **Bind key**, and enables or disables knife dropping.
+_Avoid_: Skins page, knife shop
+
+**Panel software**:
+The native desktop panel built from this repository, with its own semantic version and `v*` release tags.
+_Avoid_: Software body, panel version
+
+**Upstream patch**:
+The CS2 game files and addons released in `ed0ard/CS2-Bot-Improver` releases, identified by their upstream release tag.
+_Avoid_: Panel patch, bot patch
+
+**Panel software repository**:
+The GitHub repository `hu3rror/cs2-Bot-Improver-Panel` that holds the **Panel software** source and releases.
+_Avoid_: Project page
+
+**Upstream patch repository**:
+The GitHub repository `ed0ard/CS2-Bot-Improver` that publishes **Upstream patches**.
+_Avoid_: Project page

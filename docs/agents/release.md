@@ -1,0 +1,16 @@
+# Releases
+
+Pushing a `v*` tag runs `.github/workflows/release.yml`. The tag must match the `version` in `mygo.json` with a `v` prefix.
+
+The workflow creates a draft GitHub Release with generated notes. Then it builds Windows (`windows/amd64`) with `go tool mygo build -platform windows/amd64 -version "$GITHUB_REF_NAME" -upload` using the `MYGO_UPDATER_PRIVATE_KEY` secret. It uploads the Windows tarball, the NSIS installer, `install.ps1`, `SHA256SUMS`, and `update-windows-amd64.json`. The release stays a draft until a maintainer edits and publishes it.
+
+## Release steps
+
+1. Bump `version` in `mygo.json` and the expected panel version in `updates_test.go`. Commit as `chore(release): vX.Y.Z`.
+2. Add a top `## X.Y.Z` section to `CHANGELOG.md`. Commit as `docs: add X.Y.Z changelog notes`.
+3. Create a signed annotated tag on the changelog commit: `git tag -a vX.Y.Z -m "vX.Y.Z"`. Do not bypass `tag.gpgsign=true`.
+4. After per-turn user confirmation, push `main` and the tag: `git push origin main` and `git push origin refs/tags/vX.Y.Z`.
+5. Wait for the Release workflow to succeed. Verify the draft release has all assets.
+6. Replace the draft's generated notes with categorized English notes (Highlights / Features / Fixes / Docs & Chore / Full Changelog) per the `write-release-notes` skill. After user confirmation, publish the draft.
+
+The published `v0.2.0` release is the reference precedent. `v0.1.0` stayed a draft.
