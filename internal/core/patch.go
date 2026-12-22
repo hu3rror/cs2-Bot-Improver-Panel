@@ -1,0 +1,1019 @@
+package core
+
+import (
+	"archive/zip"
+	"bytes"
+	"context"
+	"crypto/sha256"
+	"encoding/hex"
+	"encoding/json"
+	"errors"
+	"fmt"
+	"io"
+	"net/http"
+	"os"
+	"path"
+	"path/filepath"
+	"sort"
+	"strings"
+	"time"
+)
+
+var (
+	ErrCS2Running         = errors.New("close Counter-Strike 2 before installing the upstream patch")
+	ErrPatchNotCompatible = errors.New("upstream patch is not verified for this CS2 build")
+)
+
+type ArchiveInspection struct {
+	ArchiveRoot string        `json:"archive_root"`
+	Files       []CatalogFile `json:"files"`
+	Markers     []CatalogFile `json:"markers"`
+	Probes      []Probe       `json:"probes"`
+}
+
+type zipFile struct {
+	name string
+	rel  string
+	size int64
+}
+
+func normalizeZipName(name string) (string, error) {
+	name = strings.ReplaceAll(name, "\\", "/")
+	if strings.HasSuffix(name, "/") {
+		name = strings.TrimSuffix(name, "/")
+	}
+	if err := ValidateRelativePath(name); err != nil {
+		return "", fmt.Errorf("unsafe archive path %q: %w", name, err)
+	}
+	return name, nil
+}
+
+func isMarkerFile(rel string) bool {
+	lower := strings.ToLower(rel)
+	if !strings.HasSuffix(lower, ".dll") {
+		return false
+	}
+	for _, prefix := range []string{"addons/botcontroller/bin/win64/", "addons/bothider/bin/win64/", "addons/botvision/bin/win64/"} {
+		if strings.HasPrefix(lower, prefix) {
+			return true
+		}
+	}
+	if strings.HasPrefix(lower, "addons/counterstrikesharp/plugins/") || strings.HasPrefix(lower, "addons/counterstrikesharp/shared/") {
+		return true
+	}
+	return lower == "addons/counterstrikesharp/bin/win64/counterstrikesharp.dll" ||
+		lower == "addons/metamod/bin/win64/metamod.2.cs2.dll"
+}
+
+func detectArchiveRoot(files []zipFile) (string, error) {
+	candidates := map[string]bool{}
+	var candidatesList []string
+	for _, f := range files {
+		if strings.EqualFold(path.Base(f.name), "gameinfo.gi") || f.name == "gameinfo.gi" {
+			root := path.Dir(f.name)
+			if root == "." {
+				root = ""
+			}
+			if !candidates[root] {
+				candidates[root] = true
+				candidatesList = append(candidatesList, root)
+			}
+		}
+	}
+	sort.Slice(candidatesList, func(i, j int) bool {
+		if len(candidatesList[i]) != len(candidatesList[j]) {
+			return len(candidatesList[i]) > len(candidatesList[j])
+		}
+		return candidatesList[i] < candidatesList[j]
+	})
+	for _, root := range candidatesList {
+		prefix := ""
+		if root != "" {
+			prefix = root + "/"
+		}
+		relSet := map[string]bool{}
+		valid := true
+		for _, f := range files {
+			if prefix != "" && !strings.HasPrefix(f.name, prefix) {
+				valid = false
+				break
+			}
+			relSet[strings.ToLower(strings.TrimPrefix(f.name, prefix))] = true
+		}
+		if !valid {
+			continue
+		}
+		required := []string{"gameinfo.gi", "cfg/bot_buy.cfg", "cfg/my_bot_normal_config.cfg", "cfg/my_bot_ffa_config.cfg", "cfg/my_bot_rush_config.cfg"}
+		ok := true
+		for _, rel := range required {
+			if !relSet[rel] {
+				ok = false
+				break
+			}
+		}
+		if ok {
+			hasMetamod := false
+			for rel := range relSet {
+				if strings.HasPrefix(rel, "addons/metamod/") {
+					hasMetamod = true
+					break
+				}
+			}
+			if hasMetamod {
+				return root, nil
+			}
+		}
+	}
+	return "", errors.New("archive payload root not found (need gameinfo.gi, cfg configs and addons/metamod)")
+}
+
+func InspectArchive(archivePath string) (ArchiveInspection, error) {
+	zr, err := zip.OpenReader(archivePath)
+	if err != nil {
+		return ArchiveInspection{}, fmt.Errorf("open archive: %w", err)
+	}
+	defer zr.Close()
+	var files []zipFile
+	seen := map[string]bool{}
+	for _, zf := range zr.File {
+		if zf.FileInfo().IsDir() {
+			continue
+		}
+		if zf.Mode()&os.ModeSymlink != 0 {
+			return ArchiveInspection{}, fmt.Errorf("archive contains symlink %q", zf.Name)
+		}
+		if !zf.Mode().IsRegular() {
+			return ArchiveInspection{}, fmt.Errorf("archive contains non-regular file %q", zf.Name)
+		}
+		name, err := normalizeZipName(zf.Name)
+		if err != nil {
+			return ArchiveInspection{}, err
+		}
+		key := strings.ToLower(name)
+		if seen[key] {
+			return ArchiveInspection{}, fmt.Errorf("archive has duplicate path %q", name)
+		}
+		seen[key] = true
+		files = append(files, zipFile{name: name, size: int64(zf.UncompressedSize64)})
+	}
+	if len(files) == 0 {
+		return ArchiveInspection{}, errors.New("archive is empty")
+	}
+	root, err := detectArchiveRoot(files)
+	if err != nil {
+		return ArchiveInspection{}, err
+	}
+	prefix := ""
+	if root != "" {
+		prefix = root + "/"
+	}
+	inspection := ArchiveInspection{ArchiveRoot: root}
+	for i := range files {
+		files[i].rel = strings.TrimPrefix(files[i].name, prefix)
+	}
+	sort.Slice(files, func(i, j int) bool { return files[i].rel < files[j].rel })
+	zipFiles := map[string]*zip.File{}
+	for _, zf := range zr.File {
+		if zf.FileInfo().IsDir() {
+			continue
+		}
+		name, _ := normalizeZipName(zf.Name)
+		zipFiles[name] = zf
+	}
+	for i := range files {
+		zf := zipFiles[files[i].name]
+		rc, err := zf.Open()
+		if err != nil {
+			return ArchiveInspection{}, fmt.Errorf("open %s: %w", files[i].name, err)
+		}
+		h := sha256.New()
+		n, err := io.Copy(h, rc)
+		closeErr := rc.Close()
+		if err != nil {
+			return ArchiveInspection{}, fmt.Errorf("read %s: %w", files[i].name, err)
+		}
+		if closeErr != nil {
+			return ArchiveInspection{}, fmt.Errorf("close %s: %w", files[i].name, closeErr)
+		}
+		if n != files[i].size {
+			return ArchiveInspection{}, fmt.Errorf("%s size mismatch", files[i].name)
+		}
+		sum := hex.EncodeToString(h.Sum(nil))
+		cf := CatalogFile{Path: files[i].rel, Size: n, SHA256: sum}
+		inspection.Files = append(inspection.Files, cf)
+		if isMarkerFile(files[i].rel) {
+			inspection.Markers = append(inspection.Markers, cf)
+		}
+	}
+	if len(inspection.Markers) == 0 {
+		return ArchiveInspection{}, errors.New("archive has no marker files")
+	}
+	var probes []Probe
+	for _, f := range files {
+		if !isGamedataFile(f.rel) {
+			continue
+		}
+		zf := zipFiles[f.name]
+		rc, err := zf.Open()
+		if err != nil {
+			return ArchiveInspection{}, fmt.Errorf("open %s: %w", f.name, err)
+		}
+		data, err := io.ReadAll(io.LimitReader(rc, 4<<20))
+		rc.Close()
+		if err != nil {
+			return ArchiveInspection{}, fmt.Errorf("read %s: %w", f.rel, err)
+		}
+		data = bytes.TrimPrefix(data, []byte{0xef, 0xbb, 0xbf})
+		var value any
+		if err := json.Unmarshal(data, &value); err != nil {
+			return ArchiveInspection{}, fmt.Errorf("parse %s: %w", f.rel, err)
+		}
+		if err := collectProbes(f.rel, value, nil, "", &probes); err != nil {
+			return ArchiveInspection{}, err
+		}
+	}
+	sort.Slice(probes, func(i, j int) bool { return probes[i].Name < probes[j].Name })
+	if len(probes) == 0 {
+		return ArchiveInspection{}, errors.New("archive has no Windows signature probes")
+	}
+	seenProbe := map[string]bool{}
+	for _, p := range probes {
+		key := strings.ToLower(p.Name)
+		if seenProbe[key] {
+			return ArchiveInspection{}, fmt.Errorf("duplicate probe %q", p.Name)
+		}
+		seenProbe[key] = true
+	}
+	inspection.Probes = probes
+	return inspection, nil
+}
+
+func isGamedataFile(rel string) bool {
+	lower := strings.ToLower(rel)
+	if !strings.HasSuffix(lower, ".json") {
+		return false
+	}
+	if strings.HasPrefix(lower, "addons/counterstrikesharp/gamedata/") {
+		return false
+	}
+	base := path.Base(lower)
+	return base == "gamedata.json" || strings.Contains(lower, "/gamedata/")
+}
+
+func collectProbes(rel string, value any, keyPath []string, library string, out *[]Probe) error {
+	switch v := value.(type) {
+	case map[string]any:
+		if s, ok := v["library"].(string); ok && s != "" {
+			library = s
+		}
+		keys := make([]string, 0, len(v))
+		for k := range v {
+			keys = append(keys, k)
+		}
+		sort.Strings(keys)
+		for _, k := range keys {
+			if k == "windows" {
+				probe, ok, err := probeFromWindows(rel, append(append([]string{}, keyPath...), k), v[k], library)
+				if err != nil {
+					return err
+				}
+				if ok {
+					*out = append(*out, probe)
+				}
+				continue
+			}
+			if err := collectProbes(rel, v[k], append(append([]string{}, keyPath...), k), library, out); err != nil {
+				return err
+			}
+		}
+	case []any:
+		for i, item := range v {
+			if err := collectProbes(rel, item, append(append([]string{}, keyPath...), fmt.Sprintf("%d", i)), library, out); err != nil {
+				return err
+			}
+		}
+	}
+	return nil
+}
+
+func probeFromWindows(rel string, keyPath []string, value any, library string) (Probe, bool, error) {
+	name := rel + ":" + strings.Join(keyPath, ".")
+	var pattern string
+	var expected, patch string
+	var offset int
+	switch v := value.(type) {
+	case string:
+		pattern = v
+	case map[string]any:
+		s, ok := v["signature"].(string)
+		if !ok || strings.TrimSpace(s) == "" {
+			return Probe{}, false, nil
+		}
+		pattern = s
+		if raw, ok := v["expectedOriginal"]; ok {
+			expected, _ = raw.(string)
+		} else if raw, ok := v["expected_original"]; ok {
+			expected, _ = raw.(string)
+		}
+		if raw, ok := v["patch"]; ok {
+			patch, _ = raw.(string)
+		}
+		if raw, ok := v["offset"]; ok {
+			n, err := parseOffset(raw)
+			if err != nil {
+				return Probe{}, false, fmt.Errorf("%s: %w", name, err)
+			}
+			offset = n
+		}
+	default:
+		return Probe{}, false, nil
+	}
+	module := ""
+	switch strings.ToLower(library) {
+	case "server":
+		module = "server.dll"
+	case "engine2":
+		module = "engine2.dll"
+	default:
+		return Probe{}, false, fmt.Errorf("%s: unsupported Windows library %q", name, library)
+	}
+	probe := Probe{
+		Name:             name,
+		Module:           module,
+		Pattern:          strings.TrimSpace(pattern),
+		ExpectedOriginal: strings.TrimSpace(expected),
+		Patch:            strings.TrimSpace(patch),
+		Offset:           offset,
+	}
+	if err := validateProbe(probe); err != nil {
+		return Probe{}, false, err
+	}
+	return probe, true, nil
+}
+
+func entryMatchesInfo(e CatalogEntry, info CS2Info) bool {
+	if e.Verification.BuildID != info.BuildID {
+		return false
+	}
+	if e.Verification.PatchVersion != "" && e.Verification.PatchVersion != info.PatchVersion {
+		return false
+	}
+	if e.Verification.SourceRevision != "" && e.Verification.SourceRevision != info.SourceRevision {
+		return false
+	}
+	return true
+}
+
+func FindCompatibleEntry(c Catalog, info CS2Info) (CatalogEntry, bool) {
+	for _, e := range c.Entries {
+		if entryMatchesInfo(e, info) {
+			return e, true
+		}
+	}
+	return CatalogEntry{}, false
+}
+
+func InstalledPatchTag(csgo string, c Catalog) string {
+	if csgo == "" {
+		return ""
+	}
+	for _, e := range c.Entries {
+		if entryInstalled(csgo, e) {
+			return e.Tag
+		}
+	}
+	return ""
+}
+
+func entryInstalled(csgo string, e CatalogEntry) bool {
+	if len(e.Markers) == 0 {
+		return false
+	}
+	for _, m := range e.Markers {
+		p := filepath.Join(csgo, filepath.FromSlash(m.Path))
+		info, err := os.Stat(p)
+		if err != nil || !info.Mode().IsRegular() || info.Size() != m.Size {
+			return false
+		}
+		h, err := fileHash(p)
+		if err != nil || hex.EncodeToString(h[:]) != m.SHA256 {
+			return false
+		}
+	}
+	return true
+}
+
+func DownloadPatchArchive(ctx context.Context, entry CatalogEntry, progress func(int64, int64)) (string, error) {
+	if err := validateCatalogEntry(entry); err != nil {
+		return "", err
+	}
+	if !strings.HasPrefix(entry.Asset.URL, "https://") && !strings.HasPrefix(entry.Asset.URL, "http://") {
+		return "", errors.New("unsupported patch archive URL")
+	}
+	req, err := http.NewRequestWithContext(ctx, http.MethodGet, entry.Asset.URL, nil)
+	if err != nil {
+		return "", err
+	}
+	req.Header.Set("User-Agent", "cs2-bot-improver-panel")
+	client := &http.Client{Timeout: 15 * time.Minute}
+	resp, err := client.Do(req)
+	if err != nil {
+		return "", err
+	}
+	defer resp.Body.Close()
+	if resp.StatusCode != http.StatusOK {
+		return "", fmt.Errorf("download patch archive: HTTP %d", resp.StatusCode)
+	}
+	f, err := os.CreateTemp("", "cs2-bot-improver-*.zip")
+	if err != nil {
+		return "", err
+	}
+	name := f.Name()
+	cleanup := true
+	defer func() {
+		if cleanup {
+			f.Close()
+			os.Remove(name)
+		}
+	}()
+	h := sha256.New()
+	var written int64
+	buf := make([]byte, 64*1024)
+	for {
+		n, readErr := io.ReadFull(resp.Body, buf)
+		if n > 0 {
+			if written+int64(n) > entry.Asset.Size {
+				return "", errors.New("patch archive is larger than cataloged size")
+			}
+			if _, err := f.Write(buf[:n]); err != nil {
+				return "", err
+			}
+			h.Write(buf[:n])
+			written += int64(n)
+			if progress != nil {
+				progress(written, entry.Asset.Size)
+			}
+		}
+		if readErr == io.EOF || readErr == io.ErrUnexpectedEOF {
+			break
+		}
+		if readErr != nil {
+			return "", readErr
+		}
+	}
+	if written != entry.Asset.Size {
+		return "", fmt.Errorf("patch archive size mismatch: got %d, want %d", written, entry.Asset.Size)
+	}
+	if got := hex.EncodeToString(h.Sum(nil)); got != entry.Asset.SHA256 {
+		return "", errors.New("patch archive checksum mismatch")
+	}
+	if err := f.Close(); err != nil {
+		return "", err
+	}
+	cleanup = false
+	return name, nil
+}
+
+func InstallUpstreamPatch(ctx context.Context, csgo string, entry CatalogEntry, progress func(int64, int64)) error {
+	if err := validateCatalogEntry(entry); err != nil {
+		return err
+	}
+	if err := preflightInstall(csgo, entry); err != nil {
+		return err
+	}
+	totalFiles := sumCatalogSizes(entry.Files)
+	total := entry.Asset.Size + 2*totalFiles
+	download := func(done, _ int64) {
+		if progress != nil {
+			progress(done, total)
+		}
+	}
+	zipPath, err := DownloadPatchArchive(ctx, entry, download)
+	if err != nil {
+		return err
+	}
+	defer os.Remove(zipPath)
+	return installPatchArchiveCore(csgo, entry, zipPath, func(done int64) {
+		if progress != nil {
+			progress(entry.Asset.Size+done, total)
+		}
+	})
+}
+
+func InstallPatchArchive(csgo string, entry CatalogEntry, archivePath string, progress func(int64, int64)) error {
+	if err := validateCatalogEntry(entry); err != nil {
+		return err
+	}
+	if err := preflightInstall(csgo, entry); err != nil {
+		return err
+	}
+	total := 2 * sumCatalogSizes(entry.Files)
+	return installPatchArchiveCore(csgo, entry, archivePath, func(done int64) {
+		if progress != nil {
+			progress(done, total)
+		}
+	})
+}
+
+func preflightInstall(csgo string, entry CatalogEntry) error {
+	if csgo == "" {
+		return errors.New("CS2 directory not set")
+	}
+	if CS2Running() {
+		return ErrCS2Running
+	}
+	if !IsCSGO(csgo) {
+		return errors.New("CS2 directory not found")
+	}
+	info, err := InspectCS2Info(csgo)
+	if err != nil {
+		return err
+	}
+	if !entryMatchesInfo(entry, info) {
+		return fmt.Errorf("%w: current build %s", ErrPatchNotCompatible, info.BuildID)
+	}
+	report := InspectCompatibility(csgo, entry.Probes)
+	if !report.Supported {
+		return fmt.Errorf("%w: %s", ErrPatchNotCompatible, report.LogText())
+	}
+	return nil
+}
+
+func sumCatalogSizes(files []CatalogFile) int64 {
+	var total int64
+	for _, f := range files {
+		total += f.Size
+	}
+	return total
+}
+
+func installPatchArchiveCore(csgo string, entry CatalogEntry, archivePath string, progress func(int64)) error {
+	if err := verifyArchiveFile(archivePath, entry.Asset); err != nil {
+		return err
+	}
+	stage, err := os.MkdirTemp("", "cs2-bot-improver-stage-*")
+	if err != nil {
+		return err
+	}
+	defer os.RemoveAll(stage)
+	settings := capturePatchSettings(csgo)
+	var done int64
+	err = extractCatalogArchive(archivePath, entry, stage, func(f CatalogFile) {
+		done += f.Size
+		if progress != nil {
+			progress(done)
+		}
+	})
+	if err != nil {
+		return err
+	}
+	paths := map[string]bool{}
+	for _, f := range entry.Files {
+		paths[f.Path] = true
+	}
+	for _, rel := range patchSettingPaths {
+		paths[rel] = true
+	}
+	var relList []string
+	for rel := range paths {
+		relList = append(relList, rel)
+	}
+	sort.Strings(relList)
+	for _, rel := range relList {
+		if err := checkInstallTarget(csgo, rel); err != nil {
+			return err
+		}
+	}
+	snap, err := newInstallSnapshot(csgo, relList)
+	if err != nil {
+		return err
+	}
+	createdDirs := map[string]bool{}
+	rollback := func(cause error) error {
+		rollbackErr := snap.restore(csgo)
+		dirs := make([]string, 0, len(createdDirs))
+		for dir := range createdDirs {
+			dirs = append(dirs, dir)
+		}
+		sort.Slice(dirs, func(i, j int) bool { return len(dirs[i]) > len(dirs[j]) })
+		for _, dir := range dirs {
+			_ = os.Remove(dir)
+		}
+		return errors.Join(cause, rollbackErr)
+	}
+	for _, f := range entry.Files {
+		target := filepath.Join(csgo, filepath.FromSlash(f.Path))
+		if err := ensureInstallDirs(csgo, path.Dir(f.Path), createdDirs); err != nil {
+			return rollback(err)
+		}
+		if err := copyVerified(filepath.Join(stage, filepath.FromSlash(f.Path)), target, f); err != nil {
+			return rollback(err)
+		}
+		done += f.Size
+		if progress != nil {
+			progress(done)
+		}
+	}
+	if err := applyPatchSettings(csgo, settings); err != nil {
+		return rollback(err)
+	}
+	os.RemoveAll(snap.dir)
+	return nil
+}
+
+var patchSettingPaths = []string{
+	"cfg/my_bot_normal_config.cfg",
+	"cfg/my_bot_ffa_config.cfg",
+	"cfg/my_bot_rush_config.cfg",
+	"overrides/botprofile.vpk",
+	"gameinfo.gi",
+	"addons/counterstrikesharp/configs/core.json",
+}
+
+func verifyArchiveFile(archivePath string, asset CatalogAsset) error {
+	info, err := os.Stat(archivePath)
+	if err != nil {
+		return err
+	}
+	if info.Size() != asset.Size {
+		return fmt.Errorf("patch archive size mismatch: got %d, want %d", info.Size(), asset.Size)
+	}
+	f, err := os.Open(archivePath)
+	if err != nil {
+		return err
+	}
+	defer f.Close()
+	h := sha256.New()
+	if _, err := io.Copy(h, f); err != nil {
+		return err
+	}
+	if got := hex.EncodeToString(h.Sum(nil)); got != asset.SHA256 {
+		return errors.New("patch archive checksum mismatch")
+	}
+	return nil
+}
+
+func extractCatalogArchive(archivePath string, entry CatalogEntry, stage string, onFile func(CatalogFile)) error {
+	zr, err := zip.OpenReader(archivePath)
+	if err != nil {
+		return fmt.Errorf("open archive: %w", err)
+	}
+	defer zr.Close()
+	root := strings.Trim(entry.ArchiveRoot, "/")
+	want := map[string]CatalogFile{}
+	for _, f := range entry.Files {
+		if err := ValidateRelativePath(f.Path); err != nil {
+			return err
+		}
+		key := strings.ToLower(f.Path)
+		if _, exists := want[key]; exists {
+			return fmt.Errorf("duplicate catalog file %q", f.Path)
+		}
+		want[key] = f
+	}
+	seen := map[string]bool{}
+	for _, zf := range zr.File {
+		if zf.FileInfo().IsDir() {
+			continue
+		}
+		if zf.Mode()&os.ModeSymlink != 0 || !zf.Mode().IsRegular() {
+			return fmt.Errorf("archive contains unsupported entry %q", zf.Name)
+		}
+		name, err := normalizeZipName(zf.Name)
+		if err != nil {
+			return err
+		}
+		if root != "" {
+			prefix := root + "/"
+			if !strings.HasPrefix(name, prefix) {
+				return fmt.Errorf("archive entry outside archive root: %q", name)
+			}
+			name = strings.TrimPrefix(name, prefix)
+		}
+		key := strings.ToLower(name)
+		f, ok := want[key]
+		if !ok {
+			return fmt.Errorf("archive contains uncataloged file %q", name)
+		}
+		if seen[key] {
+			return fmt.Errorf("archive contains duplicate file %q", name)
+		}
+		seen[key] = true
+		rc, err := zf.Open()
+		if err != nil {
+			return err
+		}
+		dst := filepath.Join(stage, filepath.FromSlash(f.Path))
+		if err := os.MkdirAll(filepath.Dir(dst), 0o755); err != nil {
+			rc.Close()
+			return err
+		}
+		tmp, err := os.CreateTemp(filepath.Dir(dst), ".tmp-*")
+		if err != nil {
+			rc.Close()
+			return err
+		}
+		tmpName := tmp.Name()
+		h := sha256.New()
+		n, copyErr := io.Copy(io.MultiWriter(tmp, h), io.LimitReader(rc, f.Size+1))
+		closeErr := rc.Close()
+		chmodErr := tmp.Chmod(0o644)
+		closeFileErr := tmp.Close()
+		if copyErr == nil && closeErr != nil {
+			copyErr = closeErr
+		}
+		if copyErr == nil && chmodErr != nil {
+			copyErr = chmodErr
+		}
+		if copyErr == nil && closeFileErr != nil {
+			copyErr = closeFileErr
+		}
+		if copyErr != nil || n != f.Size || hex.EncodeToString(h.Sum(nil)) != f.SHA256 {
+			os.Remove(tmpName)
+			if copyErr != nil {
+				return copyErr
+			}
+			return fmt.Errorf("archive file %q failed verification", f.Path)
+		}
+		if err := os.Rename(tmpName, dst); err != nil {
+			os.Remove(tmpName)
+			return err
+		}
+		if onFile != nil {
+			onFile(f)
+		}
+	}
+	if len(seen) != len(want) {
+		return errors.New("archive is missing cataloged files")
+	}
+	return nil
+}
+
+type installSnapshot struct {
+	dir     string
+	entries []snapshotEntry
+}
+
+type snapshotEntry struct {
+	target  string
+	existed bool
+	copy    string
+}
+
+func newInstallSnapshot(csgo string, rels []string) (*installSnapshot, error) {
+	dir, err := os.MkdirTemp("", "cs2-bot-improver-rollback-*")
+	if err != nil {
+		return nil, err
+	}
+	snap := &installSnapshot{dir: dir}
+	for i, rel := range rels {
+		target := filepath.Join(csgo, filepath.FromSlash(rel))
+		entry := snapshotEntry{target: target}
+		info, err := os.Lstat(target)
+		if errors.Is(err, os.ErrNotExist) {
+			snap.entries = append(snap.entries, entry)
+			continue
+		}
+		if err != nil {
+			os.RemoveAll(dir)
+			return nil, err
+		}
+		if !info.Mode().IsRegular() {
+			os.RemoveAll(dir)
+			return nil, fmt.Errorf("install target is not a regular file: %s", target)
+		}
+		dst := filepath.Join(dir, fmt.Sprintf("%06d", i))
+		if err := CopyFileAtomic(target, dst); err != nil {
+			os.RemoveAll(dir)
+			return nil, err
+		}
+		entry.existed = true
+		entry.copy = dst
+		snap.entries = append(snap.entries, entry)
+	}
+	return snap, nil
+}
+
+func (s *installSnapshot) restore(csgo string) error {
+	var errs []error
+	for _, e := range s.entries {
+		if e.existed {
+			if err := CopyFileAtomic(e.copy, e.target); err != nil {
+				errs = append(errs, err)
+			}
+			continue
+		}
+		if err := os.Remove(e.target); err != nil && !errors.Is(err, os.ErrNotExist) {
+			errs = append(errs, err)
+		}
+	}
+	os.RemoveAll(s.dir)
+	return errors.Join(errs...)
+}
+
+func checkInstallTarget(csgo, rel string) error {
+	if err := ValidateRelativePath(rel); err != nil {
+		return err
+	}
+	parts := strings.Split(rel, "/")
+	cur := csgo
+	for i, seg := range parts {
+		cur = filepath.Join(cur, seg)
+		info, err := os.Lstat(cur)
+		if errors.Is(err, os.ErrNotExist) {
+			return nil
+		}
+		if err != nil {
+			return err
+		}
+		if info.Mode()&os.ModeSymlink != 0 {
+			return fmt.Errorf("refusing install path through symlink: %s", cur)
+		}
+		if i == len(parts)-1 {
+			if !info.Mode().IsRegular() {
+				return fmt.Errorf("install target is not a regular file: %s", cur)
+			}
+		} else if !info.IsDir() {
+			return fmt.Errorf("install parent is not a directory: %s", cur)
+		}
+	}
+	return nil
+}
+
+func ensureInstallDirs(csgo, relDir string, created map[string]bool) error {
+	if relDir == "." || relDir == "" || relDir == "/" {
+		return nil
+	}
+	if err := ValidateRelativePath(relDir); err != nil {
+		return err
+	}
+	cur := csgo
+	for _, seg := range strings.Split(relDir, "/") {
+		cur = filepath.Join(cur, seg)
+		info, err := os.Lstat(cur)
+		if errors.Is(err, os.ErrNotExist) {
+			if err := os.Mkdir(cur, 0o755); err != nil {
+				return err
+			}
+			created[cur] = true
+			continue
+		}
+		if err != nil {
+			return err
+		}
+		if info.Mode()&os.ModeSymlink != 0 || !info.IsDir() {
+			return fmt.Errorf("install parent is not a directory: %s", cur)
+		}
+	}
+	return nil
+}
+
+func copyVerified(src, dst string, want CatalogFile) error {
+	in, err := os.Open(src)
+	if err != nil {
+		return err
+	}
+	defer in.Close()
+	tmp, err := os.CreateTemp(filepath.Dir(dst), ".tmp-*")
+	if err != nil {
+		return err
+	}
+	tmpName := tmp.Name()
+	h := sha256.New()
+	n, copyErr := io.Copy(io.MultiWriter(tmp, h), io.LimitReader(in, want.Size+1))
+	if copyErr == nil && (n != want.Size || hex.EncodeToString(h.Sum(nil)) != want.SHA256) {
+		copyErr = fmt.Errorf("copy verification failed for %s", want.Path)
+	}
+	if copyErr == nil {
+		copyErr = tmp.Chmod(0o644)
+	}
+	if err := tmp.Close(); copyErr == nil {
+		copyErr = err
+	}
+	if copyErr != nil {
+		os.Remove(tmpName)
+		return copyErr
+	}
+	if err := os.Rename(tmpName, dst); err != nil {
+		os.Remove(tmpName)
+		return err
+	}
+	return nil
+}
+
+type savedPatchSettings struct {
+	hasCfg        bool
+	hasCore       bool
+	presets       PresetsState
+	items         BotItemsState
+	rules         RulesState
+	knives        DropKnivesState
+	difficulty    DifficultyInfo
+	mode          ModeInfo
+	customProfile []byte
+}
+
+func capturePatchSettings(csgo string) savedPatchSettings {
+	s := savedPatchSettings{
+		hasCfg:     CfgPresent(csgo),
+		presets:    ReadPresets(csgo),
+		items:      ReadBotItems(csgo),
+		rules:      ReadRules(csgo),
+		knives:     ReadDropKnives(csgo),
+		difficulty: ReadDifficulty(csgo),
+		mode:       ReadMode(csgo, ""),
+	}
+	if _, err := readCoreJSON(csgo); err == nil {
+		s.hasCore = true
+	}
+	if s.difficulty.Current == "" && s.difficulty.ActivePresent {
+		if b, err := os.ReadFile(filepath.Join(csgo, "overrides", "botprofile.vpk")); err == nil {
+			s.customProfile = b
+		}
+	}
+	return s
+}
+
+func applyPatchSettings(csgo string, s savedPatchSettings) error {
+	if s.hasCore {
+		if err := setBotItemWith(csgo, "skins", s.items.Skins, false); err != nil {
+			return err
+		}
+	}
+	if s.difficulty.Current != "" {
+		if err := setDifficultyWith(csgo, s.difficulty.Current, false); err != nil {
+			return err
+		}
+	} else if len(s.customProfile) > 0 {
+		if err := WriteFileAtomic(filepath.Join(csgo, "overrides", "botprofile.vpk"), s.customProfile, 0o644); err != nil {
+			return err
+		}
+	}
+	if s.mode.Current == "online" || s.mode.Current == "bots" {
+		if err := setModeWith(csgo, s.mode.Current, false); err != nil {
+			return err
+		}
+	}
+	if !s.hasCfg {
+		return nil
+	}
+	if err := setCommandsWith(csgo, false, map[string]string{
+		"bot_aim":   s.presets.Aim,
+		"bot_nades": s.presets.Nades,
+	}); err != nil {
+		return err
+	}
+	for _, key := range BotItemKeys {
+		if key == "skins" {
+			continue
+		}
+		if err := setBotItemWith(csgo, key, botItemStateValue(s.items, key), false); err != nil {
+			return err
+		}
+	}
+	for _, key := range []string{"overtime", "friendly_fire", "boosting", "bhop"} {
+		ok := false
+		switch key {
+		case "overtime":
+			ok = s.rules.Overtime
+		case "friendly_fire":
+			ok = s.rules.FriendlyFire
+		case "boosting":
+			ok = s.rules.Boosting
+		case "bhop":
+			ok = s.rules.Bhop
+		}
+		if err := setRuleWith(csgo, key, ok, false); err != nil {
+			return err
+		}
+	}
+	if err := setC4TimerWith(csgo, s.rules.C4Timer, false); err != nil {
+		return err
+	}
+	if err := setMolotovWith(csgo, s.rules.MolotovMultiplier, false); err != nil {
+		return err
+	}
+	return setDropKnivesWith(csgo, s.knives.BindKey, s.knives.Selected, s.knives.Enabled, false)
+}
+
+func botItemStateValue(s BotItemsState, key string) bool {
+	switch key {
+	case "profiles":
+		return s.Profiles
+	case "agents":
+		return s.Agents
+	case "music":
+		return s.Music
+	case "weapons":
+		return s.Weapons
+	case "knives":
+		return s.Knives
+	case "gloves":
+		return s.Gloves
+	case "stickers":
+		return s.Stickers
+	case "charms":
+		return s.Charms
+	}
+	return true
+}

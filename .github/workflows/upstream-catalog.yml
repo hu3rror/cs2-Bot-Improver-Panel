@@ -1,0 +1,132 @@
+name: Upstream catalog
+
+on:
+  workflow_dispatch:
+    inputs:
+      verified_in_game:
+        description: I verified this Upstream patch in game on the recorded CS2 build
+        type: boolean
+        required: true
+      tag:
+        description: Upstream release tag, for example v1.4.10
+        type: string
+        required: true
+      build_id:
+        description: Verified CS2 build ID
+        type: string
+        required: true
+      patch_version:
+        description: CS2 steam.inf PatchVersion
+        type: string
+        required: false
+      source_revision:
+        description: CS2 steam.inf SourceRevision
+        type: string
+        required: false
+      asset_name:
+        description: Upstream release archive asset name
+        type: string
+        default: CS2BotImprover.zip
+
+permissions:
+  contents: read
+
+jobs:
+  prepare:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7.0.1
+      - uses: actions/setup-go@v7.1.0
+        with:
+          go-version-file: go.mod
+      - name: Download archive and prepare entry
+        env:
+          VERIFIED_IN_GAME: ${{ inputs.verified_in_game }}
+          TAG: ${{ inputs.tag }}
+          BUILD_ID: ${{ inputs.build_id }}
+          PATCH_VERSION: ${{ inputs.patch_version }}
+          SOURCE_REVISION: ${{ inputs.source_revision }}
+          ASSET_NAME: ${{ inputs.asset_name }}
+        run: |
+          set -euo pipefail
+          if [ "$VERIFIED_IN_GAME" != "true" ]; then
+            echo "Manual in-game verification must be confirmed before preparing a catalog entry." >&2
+            exit 1
+          fi
+          mkdir -p prepared
+          ARCHIVE="prepared/${ASSET_NAME}"
+          ASSET_URL="https://github.com/ed0ard/CS2-Bot-Improver/releases/download/${TAG}/${ASSET_NAME}"
+          curl --fail --location --retry 3 --output "$ARCHIVE" "$ASSET_URL"
+          go run ./tools/catalog prepare \
+            -archive "$ARCHIVE" \
+            -tag "$TAG" \
+            -asset-url "$ASSET_URL" \
+            -build-id "$BUILD_ID" \
+            -patch-version "$PATCH_VERSION" \
+            -source-revision "$SOURCE_REVISION" \
+            -out prepared/entry.json
+      - uses: actions/upload-artifact@v7.0.2
+        with:
+          name: prepared-entry
+          path: prepared/entry.json
+          if-no-files-found: error
+
+  publish:
+    needs: prepare
+    runs-on: ubuntu-latest
+    environment:
+      name: upstream-verified
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v7.0.1
+        with:
+          fetch-depth: 0
+      - uses: actions/setup-go@v7.1.0
+        with:
+          go-version-file: go.mod
+      - uses: actions/download-artifact@v8.0.2
+        with:
+          name: prepared-entry
+          path: prepared
+      - name: Prepare catalog branch worktree
+        run: |
+          set -euo pipefail
+          git fetch origin upstream-catalog || true
+          if git show-ref --verify --quiet refs/remotes/origin/upstream-catalog; then
+            git worktree add --detach catalog origin/upstream-catalog
+          else
+            git worktree add --detach catalog
+            git -C catalog checkout --orphan upstream-catalog
+          fi
+          find catalog -mindepth 1 -maxdepth 1 ! -name .git -exec rm -rf {} +
+      - name: Merge, sign, and verify catalog
+        env:
+          UPSTREAM_CATALOG_PRIVATE_KEY: ${{ secrets.UPSTREAM_CATALOG_PRIVATE_KEY }}
+        run: |
+          set -euo pipefail
+          if [ -z "${UPSTREAM_CATALOG_PRIVATE_KEY:-}" ]; then
+            echo "UPSTREAM_CATALOG_PRIVATE_KEY is not configured in the upstream-verified environment." >&2
+            exit 1
+          fi
+          if [ -f catalog/verified.json ]; then
+            go run ./tools/catalog merge -base catalog/verified.json -update prepared/entry.json -out catalog/verified.json
+          else
+            go run ./tools/catalog merge -update prepared/entry.json -out catalog/verified.json
+          fi
+          go run ./tools/catalog sign -catalog catalog/verified.json -out catalog/verified.json.sig
+          go run ./tools/catalog verify -catalog catalog/verified.json -signature catalog/verified.json.sig
+      - name: Publish catalog branch
+        env:
+          TAG: ${{ inputs.tag }}
+        run: |
+          set -euo pipefail
+          git -C catalog config user.name "github-actions[bot]"
+          git -C catalog config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git -C catalog add -A
+          if git -C catalog diff --cached --quiet; then
+            echo "Catalog branch is already up to date."
+          else
+            git -C catalog commit -m "Update verified Upstream patch catalog for ${TAG}"
+            git -C catalog push origin HEAD:refs/heads/upstream-catalog
+          fi

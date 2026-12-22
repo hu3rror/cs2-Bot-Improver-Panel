@@ -99,6 +99,7 @@ func (a *App) view() {
 		a.errorDialog()
 		a.missingDialog()
 		a.updateDialog()
+		a.upstreamDialog()
 	})
 }
 

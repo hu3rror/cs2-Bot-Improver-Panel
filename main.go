@@ -22,36 +22,46 @@ import (
 const appName = "CS2 Bot Improver Panel"
 
 type App struct {
-	win               *mygo.Window
-	cfgPath           string
-	cfg               core.Config
-	notice            *ui.Signal[string]
-	page              *ui.Signal[string]
-	csgo              *ui.Signal[string]
-	dir               *ui.Signal[core.Directory]
-	files             *ui.Signal[core.FilesReport]
-	mode              *ui.Signal[core.ModeInfo]
-	diff              *ui.Signal[core.DifficultyInfo]
-	presets           *ui.Signal[core.PresetsState]
-	items             *ui.Signal[core.BotItemsState]
-	rules             *ui.Signal[core.RulesState]
-	knives            *ui.Signal[core.DropKnivesState]
-	inconsistent      *ui.Signal[[]string]
-	language          *ui.Signal[string]
-	langRev           *ui.Signal[int]
-	appearance        *ui.Signal[int]
-	firstRun          *ui.Signal[bool]
-	updates           updateService
-	updateInfo        *ui.Signal[*panelUpdate]
-	updateOpen        *ui.Signal[bool]
-	updating          *ui.Signal[bool]
-	updateProgress    *ui.Signal[float64]
-	upstreamTag       *ui.Signal[string]
-	upstreamHasUpdate *ui.Signal[bool]
-	updateState       *ui.Signal[updateCheckState]
-	checkInFlight     atomic.Bool
-	postUI            func(func())
-	applyTheme        func(mygo.ThemeSource)
+	win                *mygo.Window
+	cfgPath            string
+	cfg                core.Config
+	notice             *ui.Signal[string]
+	page               *ui.Signal[string]
+	csgo               *ui.Signal[string]
+	dir                *ui.Signal[core.Directory]
+	files              *ui.Signal[core.FilesReport]
+	mode               *ui.Signal[core.ModeInfo]
+	diff               *ui.Signal[core.DifficultyInfo]
+	presets            *ui.Signal[core.PresetsState]
+	items              *ui.Signal[core.BotItemsState]
+	rules              *ui.Signal[core.RulesState]
+	knives             *ui.Signal[core.DropKnivesState]
+	inconsistent       *ui.Signal[[]string]
+	language           *ui.Signal[string]
+	langRev            *ui.Signal[int]
+	appearance         *ui.Signal[int]
+	firstRun           *ui.Signal[bool]
+	updates            updateService
+	updateInfo         *ui.Signal[*panelUpdate]
+	updateOpen         *ui.Signal[bool]
+	updating           *ui.Signal[bool]
+	updateProgress     *ui.Signal[float64]
+	upstreamTag        *ui.Signal[string]
+	upstreamHasUpdate  *ui.Signal[bool]
+	upstreamCatalog    *ui.Signal[core.Catalog]
+	upstreamInstalled  *ui.Signal[core.InstalledPatch]
+	upstreamVerified   *ui.Signal[*core.CatalogEntry]
+	upstreamTarget     *ui.Signal[*core.CatalogEntry]
+	upstreamOpen       *ui.Signal[bool]
+	installingUpstream *ui.Signal[bool]
+	upstreamProgress   *ui.Signal[float64]
+	upstreamCatalogRev int
+	upstreamStatusRev  int
+	upstreamStatusCSGO string
+	updateState        *ui.Signal[updateCheckState]
+	checkInFlight      atomic.Bool
+	postUI             func(func())
+	applyTheme         func(mygo.ThemeSource)
 
 	modeIdx, diffIdx, aimIdx, nadesIdx *ui.Signal[int]
 
@@ -98,34 +108,47 @@ func newApp(cfgPath string, cfg core.Config) *App {
 	if lang == "" {
 		lang = "english"
 	}
+	seedCatalog, err := core.SeedCatalog()
+	if err != nil {
+		log.Printf("upstream seed catalog: %v", err)
+		seedCatalog = core.Catalog{}
+	}
 	a := &App{
-		cfgPath:           cfgPath,
-		cfg:               cfg,
-		applyTheme:        mygo.Theme.SetSource,
-		notice:            ui.NewSignal(""),
-		page:              ui.NewSignal(pageDashboard),
-		csgo:              ui.NewSignal(cfg.CSGOPath),
-		dir:               ui.NewSignalFunc(core.Directory{}, equalValue[core.Directory]),
-		files:             ui.NewSignalFunc(core.FilesReport{}, equalValue[core.FilesReport]),
-		mode:              ui.NewSignal(core.ModeInfo{}),
-		diff:              ui.NewSignalFunc(core.DifficultyInfo{}, equalValue[core.DifficultyInfo]),
-		presets:           ui.NewSignalFunc(core.PresetsState{}, equalValue[core.PresetsState]),
-		items:             ui.NewSignalFunc(core.BotItemsState{}, equalValue[core.BotItemsState]),
-		rules:             ui.NewSignalFunc(core.RulesState{}, equalValue[core.RulesState]),
-		knives:            ui.NewSignalFunc(core.DropKnivesState{}, equalValue[core.DropKnivesState]),
-		inconsistent:      ui.NewSignalFunc([]string{}, equalValue[[]string]),
-		language:          ui.NewSignal(lang),
-		langRev:           ui.NewSignal(0),
-		appearance:        ui.NewSignal(indexOf(core.AppearanceValues, cfg.Appearance)),
-		firstRun:          ui.NewSignal(!cfg.FirstRunDone),
-		updates:           mygoUpdateService{},
-		updateInfo:        ui.NewSignal[*panelUpdate](nil),
-		updateOpen:        ui.NewSignal(false),
-		updating:          ui.NewSignal(false),
-		updateProgress:    ui.NewSignal(-1.0),
-		upstreamTag:       ui.NewSignal(""),
-		upstreamHasUpdate: ui.NewSignal(false),
-		updateState:       ui.NewSignal(updateCheckIdle),
+		cfgPath:            cfgPath,
+		cfg:                cfg,
+		applyTheme:         mygo.Theme.SetSource,
+		notice:             ui.NewSignal(""),
+		page:               ui.NewSignal(pageDashboard),
+		csgo:               ui.NewSignal(cfg.CSGOPath),
+		dir:                ui.NewSignalFunc(core.Directory{}, equalValue[core.Directory]),
+		files:              ui.NewSignalFunc(core.FilesReport{}, equalValue[core.FilesReport]),
+		mode:               ui.NewSignal(core.ModeInfo{}),
+		diff:               ui.NewSignalFunc(core.DifficultyInfo{}, equalValue[core.DifficultyInfo]),
+		presets:            ui.NewSignalFunc(core.PresetsState{}, equalValue[core.PresetsState]),
+		items:              ui.NewSignalFunc(core.BotItemsState{}, equalValue[core.BotItemsState]),
+		rules:              ui.NewSignalFunc(core.RulesState{}, equalValue[core.RulesState]),
+		knives:             ui.NewSignalFunc(core.DropKnivesState{}, equalValue[core.DropKnivesState]),
+		inconsistent:       ui.NewSignalFunc([]string{}, equalValue[[]string]),
+		language:           ui.NewSignal(lang),
+		langRev:            ui.NewSignal(0),
+		appearance:         ui.NewSignal(indexOf(core.AppearanceValues, cfg.Appearance)),
+		firstRun:           ui.NewSignal(!cfg.FirstRunDone),
+		updates:            mygoUpdateService{},
+		updateInfo:         ui.NewSignal[*panelUpdate](nil),
+		updateOpen:         ui.NewSignal(false),
+		updating:           ui.NewSignal(false),
+		updateProgress:     ui.NewSignal(-1.0),
+		upstreamTag:        ui.NewSignal(""),
+		upstreamHasUpdate:  ui.NewSignal(false),
+		updateState:        ui.NewSignal(updateCheckIdle),
+		upstreamCatalog:    ui.NewSignalFunc(seedCatalog, equalValue[core.Catalog]),
+		upstreamInstalled:  ui.NewSignalFunc(core.InstalledPatch{State: core.InstalledStateNotInstalled}, equalValue[core.InstalledPatch]),
+		upstreamVerified:   ui.NewSignalFunc((*core.CatalogEntry)(nil), equalValue[*core.CatalogEntry]),
+		upstreamTarget:     ui.NewSignal[*core.CatalogEntry](nil),
+		upstreamOpen:       ui.NewSignal(false),
+		installingUpstream: ui.NewSignal(false),
+		upstreamProgress:   ui.NewSignal(-1.0),
+		upstreamCatalogRev: 1,
 
 		modeIdx:  ui.NewSignal(indexOf([]string{"online", "bots"}, cfg.Mode)),
 		diffIdx:  ui.NewSignal(indexOf(core.DifficultyLevels, cfg.Difficulty)),
@@ -210,8 +233,18 @@ func (a *App) refresh(full bool) {
 		}
 		a.reapplyLaunchOptions(csgo)
 	}
+	a.refreshUpstreamStatus(csgo, full)
 	if csgo != "" {
-		a.files.Set(core.ValidateFiles(csgo))
+		installed := a.upstreamInstalled.Peek()
+		if installed.State == core.InstalledStateInstalled {
+			if entry, ok := catalogEntryByTag(a.upstreamCatalog.Peek(), installed.Tag); ok {
+				a.files.Set(core.ValidateFilesForEntry(csgo, entry))
+			} else {
+				a.files.Set(core.ValidateFiles(csgo))
+			}
+		} else {
+			a.files.Set(core.ValidateFiles(csgo))
+		}
 	} else {
 		a.files.Set(core.FilesReport{})
 	}

@@ -59,6 +59,10 @@ func ReadDifficulty(csgo string) DifficultyInfo {
 }
 
 func SetDifficulty(csgo, level string) error {
+	return setDifficultyWith(csgo, level, true)
+}
+
+func setDifficultyWith(csgo, level string, backup bool) error {
 	valid := false
 	for _, l := range DifficultyLevels {
 		if l == level {
@@ -73,7 +77,9 @@ func SetDifficulty(csgo, level string) error {
 		return fmt.Errorf("difficulty source missing: %w", err)
 	}
 	dst := filepath.Join(csgo, "overrides", "botprofile.vpk")
-	_ = BackupOnce(dst)
+	if backup {
+		_ = BackupOnce(dst)
+	}
 	if err := CopyFileAtomic(src, dst); err != nil {
 		return err
 	}

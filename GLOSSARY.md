@@ -35,3 +35,11 @@ _Avoid_: Project page
 **Upstream patch repository**:
 The GitHub repository `ed0ard/CS2-Bot-Improver` that publishes **Upstream patches**.
 _Avoid_: Project page
+
+**Verification catalog**:
+The signed list of **Upstream patches** that maintainers verified in game for recorded CS2 builds.
+_Avoid_: Seed list, release list
+
+**Verified Upstream patch**:
+An **Upstream patch** in the **Verification catalog** whose recorded CS2 metadata and content probes match the selected CS2 installation.
+_Avoid_: Compatible patch, latest patch

@@ -33,6 +33,15 @@ type updateService interface {
 	Relaunch()
 	LatestUpstreamTag(context.Context) (string, error)
 }
+type upstreamPatchService interface {
+	FetchUpstreamCatalog(context.Context) (core.Catalog, error)
+	InstallUpstreamPatch(context.Context, string, core.CatalogEntry, func(int64, int64)) error
+}
+
+const (
+	upstreamCatalogURL          = "https://raw.githubusercontent.com/hu3rror/cs2-Bot-Improver-Panel/upstream-catalog/verified.json"
+	upstreamCatalogSignatureURL = upstreamCatalogURL + ".sig"
+)
 
 type mygoUpdateService struct{}
 
@@ -64,6 +73,17 @@ func (mygoUpdateService) Relaunch() {
 func (mygoUpdateService) LatestUpstreamTag(ctx context.Context) (string, error) {
 	return core.LatestReleaseTag(ctx)
 }
+func (mygoUpdateService) FetchUpstreamCatalog(ctx context.Context) (core.Catalog, error) {
+	pub, err := core.CatalogPublicKey()
+	if err != nil {
+		return core.Catalog{}, err
+	}
+	return core.FetchCatalog(ctx, upstreamCatalogURL, upstreamCatalogSignatureURL, pub)
+}
+
+func (mygoUpdateService) InstallUpstreamPatch(ctx context.Context, csgo string, entry core.CatalogEntry, progress func(int64, int64)) error {
+	return core.InstallUpstreamPatch(ctx, csgo, entry, progress)
+}
 
 func (a *App) runOnUI(fn func()) {
 	if a.win != nil {
@@ -92,6 +112,10 @@ func (a *App) performUpdateCheck() {
 			a.updateInfo.Set(nil)
 			a.updateState.Set(updateCheckUpToDate)
 		})
+	}
+	if svc, ok := a.updates.(upstreamPatchService); ok {
+		catalog := a.resolveUpstreamCatalog(svc)
+		a.runOnUI(func() { a.setUpstreamCatalog(catalog) })
 	}
 	tag, err := a.updates.LatestUpstreamTag(context.Background())
 	if err != nil {
@@ -220,6 +244,199 @@ func (a *App) updateDialog() {
 			ui.Show(a.updating, func() {
 				ui.Text(a.T("updates.progress"))
 				ui.ProgressBar(func() float64 { return a.updateProgress.Get() }).Label(a.T("updates.progress"))
+			})
+		})
+	})
+}
+
+func (a *App) resolveUpstreamCatalog(svc upstreamPatchService) core.Catalog {
+	seed, err := core.SeedCatalog()
+	if err != nil {
+		log.Printf("upstream seed catalog: %v", err)
+		return core.Catalog{}
+	}
+	catalog, err := svc.FetchUpstreamCatalog(context.Background())
+	if err != nil {
+		log.Printf("upstream catalog fetch: %v", err)
+		return seed
+	}
+	if err := core.ValidateCatalog(catalog); err != nil {
+		log.Printf("upstream catalog rejected: %v", err)
+		return seed
+	}
+	return catalog
+}
+
+func (a *App) setUpstreamCatalog(catalog core.Catalog) {
+	a.upstreamCatalog.Set(catalog)
+	a.upstreamCatalogRev++
+	a.refreshUpstreamStatus(a.csgoPath(), true)
+	a.refresh(false)
+}
+
+func catalogEntryByTag(catalog core.Catalog, tag string) (core.CatalogEntry, bool) {
+	for _, entry := range catalog.Entries {
+		if entry.Tag == tag {
+			return entry, true
+		}
+	}
+	return core.CatalogEntry{}, false
+}
+
+func (a *App) refreshUpstreamStatus(csgo string, force bool) {
+	if csgo == "" {
+		a.upstreamInstalled.Set(core.InstalledPatch{State: core.InstalledStateNotInstalled})
+		a.upstreamVerified.Set(nil)
+		a.upstreamStatusCSGO = ""
+		a.upstreamStatusRev = a.upstreamCatalogRev
+		return
+	}
+	if !force && a.upstreamStatusCSGO == csgo && a.upstreamStatusRev == a.upstreamCatalogRev {
+		return
+	}
+	catalog := a.upstreamCatalog.Peek()
+	a.upstreamInstalled.Set(core.DetectInstalledPatch(csgo, catalog))
+	if entry, ok := core.FindVerifiedEntry(csgo, catalog); ok {
+		a.upstreamVerified.Set(&entry)
+	} else {
+		a.upstreamVerified.Set(nil)
+	}
+	a.upstreamStatusCSGO = csgo
+	a.upstreamStatusRev = a.upstreamCatalogRev
+}
+
+func (a *App) upstreamActionEntry() *core.CatalogEntry {
+	entry := a.upstreamVerified.Get()
+	if entry == nil {
+		return nil
+	}
+	if _, ok := a.updates.(upstreamPatchService); !ok {
+		return nil
+	}
+	installed := a.upstreamInstalled.Get()
+	if installed.State == core.InstalledStateInstalled && installed.Tag == entry.Tag {
+		return nil
+	}
+	return entry
+}
+
+func (a *App) upstreamActionLabel() string {
+	entry := a.upstreamActionEntry()
+	if entry == nil {
+		return ""
+	}
+	key := "upstream.install"
+	if a.upstreamInstalled.Get().State == core.InstalledStateInstalled {
+		key = "upstream.update"
+	}
+	return a.Tf(key, map[string]string{"tag": entry.Tag})
+}
+
+func (a *App) upstreamInstalledLabel() string {
+	installed := a.upstreamInstalled.Get()
+	switch installed.State {
+	case core.InstalledStateInstalled:
+		return a.Tf("upstream.installed", map[string]string{"tag": installed.Tag})
+	case core.InstalledStateUnknown:
+		return a.T("upstream.unknownInstalled")
+	default:
+		return a.T("upstream.notInstalled")
+	}
+}
+
+func (a *App) upstreamVerifiedLabel() string {
+	entry := a.upstreamVerified.Get()
+	if entry == nil {
+		return a.T("upstream.noVerified")
+	}
+	return a.Tf("upstream.verified", map[string]string{"tag": entry.Tag})
+}
+
+func (a *App) upstreamConfirmTitle(entry core.CatalogEntry) string {
+	if a.upstreamInstalled.Get().State == core.InstalledStateInstalled {
+		return a.Tf("upstream.confirmUpdate", map[string]string{"tag": entry.Tag})
+	}
+	return a.Tf("upstream.confirmInstall", map[string]string{"tag": entry.Tag})
+}
+
+func (a *App) openUpstreamInstall(entry *core.CatalogEntry) {
+	if entry == nil {
+		return
+	}
+	a.upstreamTarget.Set(entry)
+	a.upstreamOpen.Set(true)
+}
+
+func (a *App) installUpstreamPatch() {
+	entry := a.upstreamTarget.Peek()
+	if entry == nil || a.installingUpstream.Get() {
+		return
+	}
+	svc, ok := a.updates.(upstreamPatchService)
+	if !ok {
+		log.Printf("upstream patch install: service unavailable")
+		a.notice.Set(a.T("upstream.failed"))
+		return
+	}
+	csgo := a.csgoPath()
+	if csgo == "" {
+		log.Printf("upstream patch install: CS2 directory not set")
+		a.notice.Set(a.T("upstream.failed"))
+		return
+	}
+	target := *entry
+	a.installingUpstream.Set(true)
+	a.upstreamProgress.Set(-1)
+	go func() {
+		err := svc.InstallUpstreamPatch(context.Background(), csgo, target, func(done, total int64) {
+			fraction := -1.0
+			if total > 0 {
+				fraction = float64(done) / float64(total)
+			}
+			a.runOnUI(func() { a.upstreamProgress.Set(fraction) })
+		})
+		if err != nil {
+			log.Printf("upstream patch install: %v", err)
+			a.runOnUI(func() {
+				a.installingUpstream.Set(false)
+				a.upstreamOpen.Set(false)
+				a.upstreamProgress.Set(-1)
+				a.notice.Set(a.T("upstream.failed"))
+				a.refresh(false)
+			})
+			return
+		}
+		a.runOnUI(func() {
+			a.installingUpstream.Set(false)
+			a.upstreamOpen.Set(false)
+			a.upstreamProgress.Set(-1)
+			a.upstreamTarget.Set(nil)
+			a.notice.Set(a.Tf("upstream.success", map[string]string{"tag": target.Tag}))
+			a.refreshUpstreamStatus(csgo, true)
+			a.refresh(false)
+		})
+	}()
+}
+
+func (a *App) upstreamDialog() {
+	ui.Dialog(a.upstreamOpen, func(panel ui.Element) {
+		entry := a.upstreamTarget.Peek()
+		if entry == nil {
+			return
+		}
+		ui.Column().Style(s.Gap(currentTheme().Space(3)), s.Width(460)).Children(func() {
+			ui.Text(a.upstreamConfirmTitle(*entry)).Style(titleStyle())
+			ui.Text(a.T("upstream.confirmRequirement"))
+			ui.Row().Style(s.Align(s.Center)).Children(func() {
+				ui.Box().Style(s.Grow(1))
+				ui.Button(a.T("updates.cancel")).Disabled(func() bool { return a.installingUpstream.Get() }).OnClick(func() { a.upstreamOpen.Set(false) })
+				ui.Show(func() bool { return !a.installingUpstream.Get() }, func() {
+					ui.PrimaryButton(a.T("upstream.confirmButton")).OnClick(func() { a.installUpstreamPatch() })
+				})
+			})
+			ui.Show(a.installingUpstream, func() {
+				ui.Text(a.T("upstream.progress"))
+				ui.ProgressBar(func() float64 { return a.upstreamProgress.Get() }).Label(a.T("upstream.progress"))
 			})
 		})
 	})

@@ -126,6 +126,10 @@ func verifyMode(path, mode string) error {
 }
 
 func SetMode(csgo, mode string) error {
+	return setModeWith(csgo, mode, true)
+}
+
+func setModeWith(csgo, mode string, backup bool) error {
 	if mode != "online" && mode != "bots" {
 		return fmt.Errorf("unknown mode: %s", mode)
 	}
@@ -180,7 +184,9 @@ func SetMode(csgo, mode string) error {
 	}
 
 	if updated != string(b) {
-		_ = BackupOnce(path)
+		if backup {
+			_ = BackupOnce(path)
+		}
 		if err := WriteFileAtomic(path, []byte(updated), 0o644); err != nil {
 			return err
 		}

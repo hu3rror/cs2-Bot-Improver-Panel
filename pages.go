@@ -436,9 +436,16 @@ func (a *App) settingsPage() {
 							ui.Icon(githubIcon).Style(s.Width(16), s.Height(16))
 						})
 					})
+					ui.Text(func() string { return a.upstreamInstalledLabel() }).Style(muted)
+					ui.Text(func() string { return a.upstreamVerifiedLabel() }).Style(muted)
 				})
-				ui.Show(func() bool { return a.upstreamHasUpdate.Get() && a.upstreamTag.Get() != "" }, func() {
-					ui.Button(a.T("updates.open")).OnClick(func() { a.openUpstreamRelease() })
+				ui.Row().Style(s.Gap(currentTheme().Space(2)), s.Align(s.Center)).Children(func() {
+					ui.Show(func() bool { return a.upstreamActionEntry() != nil }, func() {
+						ui.Button(func() string { return a.upstreamActionLabel() }).OnClick(func() { a.openUpstreamInstall(a.upstreamActionEntry()) })
+					})
+					ui.Show(func() bool { return a.upstreamHasUpdate.Get() && a.upstreamTag.Get() != "" }, func() {
+						ui.Button(a.T("updates.open")).OnClick(func() { a.openUpstreamRelease() })
+					})
 				})
 			})
 			ui.Column().Style(s.Gap(currentTheme().Space(1.5))).Children(func() {

@@ -58,6 +58,10 @@ func readCoreJSON(csgo string) (map[string]any, error) {
 }
 
 func ReconcileCoreJSON(csgo string, skins bool) error {
+	return reconcileCoreJSON(csgo, skins, true)
+}
+
+func reconcileCoreJSON(csgo string, skins bool, backup bool) error {
 	path := coreJSONPath(csgo)
 	data, err := readCoreJSON(csgo)
 	if err != nil {
@@ -68,8 +72,10 @@ func ReconcileCoreJSON(csgo string, skins bool) error {
 		return nil
 	}
 	data["FollowCS2ServerGuidelines"] = desired
-	if err := BackupOnce(path); err != nil {
-		return err
+	if backup {
+		if err := BackupOnce(path); err != nil {
+			return err
+		}
 	}
 	out, err := json.MarshalIndent(data, "", "  ")
 	if err != nil {

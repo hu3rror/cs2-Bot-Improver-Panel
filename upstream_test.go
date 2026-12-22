@@ -1,0 +1,513 @@
+package main
+
+import (
+	"context"
+	"crypto/sha256"
+	"encoding/binary"
+	"encoding/hex"
+	"errors"
+	"math"
+	"os"
+	"path/filepath"
+	"strings"
+	"sync/atomic"
+	"testing"
+	"time"
+
+	"github.com/egoist/mygo/ui"
+
+	"github.com/hu3rror/cs2-Bot-Improver-Panel/internal/core"
+)
+
+type fakeUpstreamService struct {
+	*fakeUpdateService
+	catalog      core.Catalog
+	catalogErr   error
+	fetchFn      func(context.Context) (core.Catalog, error)
+	installFn    func(context.Context, string, core.CatalogEntry, func(int64, int64)) error
+	catalogCalls atomic.Int32
+	installCalls atomic.Int32
+	installCSGO  string
+	installEntry core.CatalogEntry
+}
+
+func (f *fakeUpstreamService) FetchUpstreamCatalog(ctx context.Context) (core.Catalog, error) {
+	f.catalogCalls.Add(1)
+	if f.fetchFn != nil {
+		return f.fetchFn(ctx)
+	}
+	return f.catalog, f.catalogErr
+}
+
+func (f *fakeUpstreamService) InstallUpstreamPatch(ctx context.Context, csgo string, entry core.CatalogEntry, progress func(int64, int64)) error {
+	f.installCalls.Add(1)
+	f.installCSGO = csgo
+	f.installEntry = entry
+	if f.installFn != nil {
+		return f.installFn(ctx, csgo, entry, progress)
+	}
+	return nil
+}
+
+func upstreamTestPE64(t *testing.T, code []byte) []byte {
+	t.Helper()
+	const (
+		peOff      = 0x80
+		rawOffset  = 0x200
+		optSize    = 0xF0
+		sectionOff = peOff + 4 + 20 + optSize
+	)
+	data := make([]byte, rawOffset+len(code))
+	copy(data[rawOffset:], code)
+	data[0], data[1] = 'M', 'Z'
+	binary.LittleEndian.PutUint32(data[0x3c:0x40], peOff)
+	copy(data[peOff:peOff+4], []byte{'P', 'E', 0, 0})
+	coff := peOff + 4
+	binary.LittleEndian.PutUint16(data[coff:coff+2], 0x8664)
+	binary.LittleEndian.PutUint16(data[coff+2:coff+4], 1)
+	binary.LittleEndian.PutUint16(data[coff+16:coff+18], optSize)
+	opt := coff + 20
+	binary.LittleEndian.PutUint16(data[opt:opt+2], 0x20b)
+	sec := sectionOff
+	binary.LittleEndian.PutUint32(data[sec+8:sec+12], uint32(len(code)))
+	binary.LittleEndian.PutUint32(data[sec+16:sec+20], uint32(len(code)))
+	binary.LittleEndian.PutUint32(data[sec+20:sec+24], rawOffset)
+	binary.LittleEndian.PutUint32(data[sec+36:sec+40], 0x20000000)
+	return data
+}
+
+func writeUpstreamTestCS2Tree(t *testing.T, buildID string) string {
+	t.Helper()
+	root := t.TempDir()
+	game := filepath.Join(root, "steamapps", "common", "Counter-Strike Global Offensive", "game")
+	csgo := filepath.Join(game, "csgo")
+	if err := os.MkdirAll(filepath.Join(csgo, "bin", "win64"), 0o755); err != nil {
+		t.Fatal(err)
+	}
+	if err := os.MkdirAll(filepath.Join(game, "bin", "win64"), 0o755); err != nil {
+		t.Fatal(err)
+	}
+	manifest := "\"AppState\"\n{\n\t\"appid\"\t\t\"730\"\n\t\"buildid\"\t\t\"" + buildID + "\"\n}\n"
+	if err := os.WriteFile(filepath.Join(root, "steamapps", "appmanifest_730.acf"), []byte(manifest), 0o644); err != nil {
+		t.Fatal(err)
+	}
+	if err := os.WriteFile(filepath.Join(csgo, "pak01_dir.vpk"), []byte("vpk"), 0o644); err != nil {
+		t.Fatal(err)
+	}
+	steamInf := "\xef\xbb\xbfClientVersion=2000955\r\nServerVersion=2000955\r\nPatchVersion=1.42.0.2\r\nSourceRevision=11349698\r\n"
+	if err := os.WriteFile(filepath.Join(csgo, "steam.inf"), []byte(steamInf), 0o644); err != nil {
+		t.Fatal(err)
+	}
+	code := []byte{0x48, 0x89, 0x54, 0x24, 0x08, 0x90, 0x90}
+	if err := os.WriteFile(filepath.Join(csgo, "bin", "win64", "server.dll"), upstreamTestPE64(t, code), 0o644); err != nil {
+		t.Fatal(err)
+	}
+	if err := os.WriteFile(filepath.Join(game, "bin", "win64", "engine2.dll"), upstreamTestPE64(t, []byte{0xAA, 0xBB}), 0o644); err != nil {
+		t.Fatal(err)
+	}
+	return csgo
+}
+
+func upstreamTestSHA(s string) string {
+	sum := sha256.Sum256([]byte(s))
+	return hex.EncodeToString(sum[:])
+}
+
+func upstreamTestEntry(t *testing.T, tag, buildID, markerContent string) core.CatalogEntry {
+	t.Helper()
+	probes := []core.Probe{{
+		Name:    "addons/Bot/gamedata/gamedata.json:Sig",
+		Module:  "server.dll",
+		Pattern: "48 89 54 24 ?",
+	}}
+	return core.CatalogEntry{
+		Tag: tag,
+		Asset: core.CatalogAsset{
+			Name:   tag + ".zip",
+			URL:    "https://example.com/" + tag + ".zip",
+			Size:   1,
+			SHA256: upstreamTestSHA("archive"),
+		},
+		Files: []core.CatalogFile{{
+			Path:   "addons/marker.dll",
+			Size:   int64(len(markerContent)),
+			SHA256: upstreamTestSHA(markerContent),
+		}},
+		Markers: []core.CatalogFile{{
+			Path:   "addons/marker.dll",
+			Size:   int64(len(markerContent)),
+			SHA256: upstreamTestSHA(markerContent),
+		}},
+		Probes: probes,
+		Verification: core.Verification{
+			BuildID:        buildID,
+			ProbeSetSHA256: core.ProbeSetHash(probes),
+		},
+	}
+}
+
+func upstreamTestCatalog(t *testing.T, entries ...core.CatalogEntry) core.Catalog {
+	t.Helper()
+	c := core.Catalog{Version: core.CatalogVersion, Entries: entries}
+	if err := core.ValidateCatalog(c); err != nil {
+		t.Fatalf("invalid test catalog: %v", err)
+	}
+	return c
+}
+
+func writeMarker(t *testing.T, csgo, content string) {
+	t.Helper()
+	if err := os.MkdirAll(filepath.Join(csgo, "addons"), 0o755); err != nil {
+		t.Fatal(err)
+	}
+	if err := os.WriteFile(filepath.Join(csgo, "addons", "marker.dll"), []byte(content), 0o644); err != nil {
+		t.Fatal(err)
+	}
+}
+
+func upstreamTestApp(t *testing.T, svc updateService, csgo string) (*App, *ui.Tester) {
+	t.Helper()
+	cfg := core.DefaultConfig()
+	cfg.FirstRunDone = true
+	cfg.Language = "english"
+	cfg.CSGOPath = csgo
+	a := newApp(filepath.Join(t.TempDir(), "config.json"), cfg)
+	a.updates = svc
+	a.refresh(true)
+	tt := ui.NewTester(a.view, 980, 1200)
+	tt.Frame()
+	return a, tt
+}
+
+func loadUpstreamCatalog(t *testing.T, a *App, q *uiQueue, svc *fakeUpstreamService) {
+	t.Helper()
+	a.checkUpdatesOnce()
+	waitFor(t, "upstream catalog UI update", func() bool {
+		return svc.catalogCalls.Load() == 1 && q.pending() >= 1
+	})
+	q.drain()
+}
+
+func TestUpstreamCatalogFailureKeepsSeedAndRejectsInvalidRemote(t *testing.T) {
+	csgo := writeUpstreamTestCS2Tree(t, "27459479")
+	entry := upstreamTestEntry(t, "v9.9.9", "27459479", "marker-v999")
+	invalid := core.Catalog{Version: core.CatalogVersion, Entries: []core.CatalogEntry{entry, entry}}
+	base := &fakeUpdateService{upstreamTag: "v9.9.9"}
+	svc := &fakeUpstreamService{fakeUpdateService: base, fetchFn: func(context.Context) (core.Catalog, error) {
+		return invalid, nil
+	}}
+	a, tt := upstreamTestApp(t, svc, csgo)
+	q := queueUpdates(a)
+	loadUpstreamCatalog(t, a, q, svc)
+	showSettingsPage(t, a, tt)
+	if tt.HasText(a.Tf("upstream.verified", map[string]string{"tag": "v9.9.9"})) || tt.HasText(a.Tf("upstream.install", map[string]string{"tag": "v9.9.9"})) {
+		t.Fatalf("invalid remote catalog enabled install: %v", tt.Texts())
+	}
+	if !tt.HasText(a.T("upstream.noVerified")) {
+		t.Fatalf("missing no-verified state: %v", tt.Texts())
+	}
+
+	failSvc := &fakeUpstreamService{fakeUpdateService: &fakeUpdateService{}, fetchFn: func(context.Context) (core.Catalog, error) {
+		return core.Catalog{}, errors.New("offline")
+	}}
+	a2, tt2 := upstreamTestApp(t, failSvc, csgo)
+	q2 := queueUpdates(a2)
+	loadUpstreamCatalog(t, a2, q2, failSvc)
+	showSettingsPage(t, a2, tt2)
+	if !tt2.HasText(a2.T("upstream.notInstalled")) {
+		t.Fatalf("fallback seed state missing after fetch failure: %v", tt2.Texts())
+	}
+}
+
+func TestUpstreamPatchStatesAndActionVisibility(t *testing.T) {
+	t.Run("not installed install action", func(t *testing.T) {
+		csgo := writeUpstreamTestCS2Tree(t, "27459479")
+		entry := upstreamTestEntry(t, "v1.4.10", "27459479", "marker-v1")
+		svc := &fakeUpstreamService{
+			fakeUpdateService: &fakeUpdateService{upstreamTag: "v1.4.10"},
+			catalog:           upstreamTestCatalog(t, entry),
+		}
+		a, tt := upstreamTestApp(t, svc, csgo)
+		q := queueUpdates(a)
+		loadUpstreamCatalog(t, a, q, svc)
+		showSettingsPage(t, a, tt)
+		if !tt.HasText(a.T("upstream.notInstalled")) {
+			t.Fatalf("not-installed state missing: %v", tt.Texts())
+		}
+		if !tt.HasText(a.Tf("upstream.verified", map[string]string{"tag": "v1.4.10"})) {
+			t.Fatalf("verified state missing: %v", tt.Texts())
+		}
+		if _, ok := tt.AccessByRole(ui.RoleButton, a.Tf("upstream.install", map[string]string{"tag": "v1.4.10"})); !ok {
+			t.Fatalf("install action missing: %v", tt.AccessAll())
+		}
+	})
+
+	t.Run("installed same tag hides action", func(t *testing.T) {
+		csgo := writeUpstreamTestCS2Tree(t, "27459479")
+		entry := upstreamTestEntry(t, "v1.4.10", "27459479", "marker-v1")
+		writeMarker(t, csgo, "marker-v1")
+		svc := &fakeUpstreamService{
+			fakeUpdateService: &fakeUpdateService{upstreamTag: "v1.4.10"},
+			catalog:           upstreamTestCatalog(t, entry),
+		}
+		a, tt := upstreamTestApp(t, svc, csgo)
+		q := queueUpdates(a)
+		loadUpstreamCatalog(t, a, q, svc)
+		showSettingsPage(t, a, tt)
+		if !tt.HasText(a.Tf("upstream.installed", map[string]string{"tag": "v1.4.10"})) {
+			t.Fatalf("installed state missing: %v", tt.Texts())
+		}
+		if _, ok := tt.AccessByRole(ui.RoleButton, a.Tf("upstream.install", map[string]string{"tag": "v1.4.10"})); ok {
+			t.Fatalf("install action shown for installed tag: %v", tt.AccessAll())
+		}
+		if _, ok := tt.AccessByRole(ui.RoleButton, a.Tf("upstream.update", map[string]string{"tag": "v1.4.10"})); ok {
+			t.Fatalf("update action shown for installed tag: %v", tt.AccessAll())
+		}
+	})
+
+	t.Run("unknown installed state", func(t *testing.T) {
+		csgo := writeUpstreamTestCS2Tree(t, "27459479")
+		entry := upstreamTestEntry(t, "v1.4.10", "27459479", "marker-v1")
+		writeMarker(t, csgo, "different")
+		svc := &fakeUpstreamService{
+			fakeUpdateService: &fakeUpdateService{upstreamTag: "v1.4.10"},
+			catalog:           upstreamTestCatalog(t, entry),
+		}
+		a, tt := upstreamTestApp(t, svc, csgo)
+		q := queueUpdates(a)
+		loadUpstreamCatalog(t, a, q, svc)
+		showSettingsPage(t, a, tt)
+		if !tt.HasText(a.T("upstream.unknownInstalled")) {
+			t.Fatalf("unknown installed state missing: %v", tt.Texts())
+		}
+	})
+
+	t.Run("newer verified entry shows update", func(t *testing.T) {
+		csgo := writeUpstreamTestCS2Tree(t, "27459479")
+		oldEntry := upstreamTestEntry(t, "v1.4.10", "27459479", "marker-v1")
+		newEntry := upstreamTestEntry(t, "v1.4.11", "27459479", "marker-v2")
+		writeMarker(t, csgo, "marker-v1")
+		svc := &fakeUpstreamService{
+			fakeUpdateService: &fakeUpdateService{upstreamTag: "v1.4.11"},
+			catalog:           upstreamTestCatalog(t, newEntry, oldEntry),
+		}
+		a, tt := upstreamTestApp(t, svc, csgo)
+		q := queueUpdates(a)
+		loadUpstreamCatalog(t, a, q, svc)
+		showSettingsPage(t, a, tt)
+		if !tt.HasText(a.Tf("upstream.installed", map[string]string{"tag": "v1.4.10"})) {
+			t.Fatalf("installed old tag missing: %v", tt.Texts())
+		}
+		if !tt.HasText(a.Tf("upstream.verified", map[string]string{"tag": "v1.4.11"})) {
+			t.Fatalf("verified newest tag missing: %v", tt.Texts())
+		}
+		if _, ok := tt.AccessByRole(ui.RoleButton, a.Tf("upstream.update", map[string]string{"tag": "v1.4.11"})); !ok {
+			t.Fatalf("update action missing: %v", tt.AccessAll())
+		}
+	})
+
+	t.Run("unverified newer release keeps link without install", func(t *testing.T) {
+		csgo := writeUpstreamTestCS2Tree(t, "27459479")
+		entry := upstreamTestEntry(t, "v1.4.10", "999", "marker-v1")
+		svc := &fakeUpstreamService{
+			fakeUpdateService: &fakeUpdateService{upstreamTag: "v1.4.99"},
+			catalog:           upstreamTestCatalog(t, entry),
+		}
+		a, tt := upstreamTestApp(t, svc, csgo)
+		q := queueUpdates(a)
+		loadUpstreamCatalog(t, a, q, svc)
+		showSettingsPage(t, a, tt)
+		if !tt.HasText(a.T("upstream.noVerified")) {
+			t.Fatalf("no-verified state missing: %v", tt.Texts())
+		}
+		if _, ok := tt.AccessByRole(ui.RoleButton, a.T("updates.open")); !ok {
+			t.Fatalf("release link missing for unverified newer release: %v", tt.AccessAll())
+		}
+		if _, ok := tt.AccessByRole(ui.RoleButton, a.Tf("upstream.install", map[string]string{"tag": "v1.4.99"})); ok {
+			t.Fatalf("install action shown for unverified release: %v", tt.AccessAll())
+		}
+	})
+
+	t.Run("verified key requires build metadata match", func(t *testing.T) {
+		csgo := writeUpstreamTestCS2Tree(t, "27459479")
+		entry := upstreamTestEntry(t, "v1.4.10", "12345", "marker-v1")
+		svc := &fakeUpstreamService{
+			fakeUpdateService: &fakeUpdateService{upstreamTag: "v1.4.10"},
+			catalog:           upstreamTestCatalog(t, entry),
+		}
+		a, tt := upstreamTestApp(t, svc, csgo)
+		q := queueUpdates(a)
+		loadUpstreamCatalog(t, a, q, svc)
+		showSettingsPage(t, a, tt)
+		if !tt.HasText(a.T("upstream.noVerified")) {
+			t.Fatalf("build mismatch should show no verified state: %v", tt.Texts())
+		}
+		if _, ok := tt.AccessByRole(ui.RoleButton, a.Tf("upstream.install", map[string]string{"tag": "v1.4.10"})); ok {
+			t.Fatalf("install action shown for build mismatch: %v", tt.AccessAll())
+		}
+	})
+}
+
+func TestUpstreamPatchInstallConfirmationProgressSuccessAndRefresh(t *testing.T) {
+	csgo := writeUpstreamTestCS2Tree(t, "27459479")
+	entry := upstreamTestEntry(t, "v1.4.10", "27459479", "marker-v1")
+	started := make(chan struct{})
+	release := make(chan struct{})
+	svc := &fakeUpstreamService{
+		fakeUpdateService: &fakeUpdateService{update: &panelUpdate{Version: "0.3.1", Notes: "Panel notes"}, upstreamTag: "v1.4.10"},
+		catalog:           upstreamTestCatalog(t, entry),
+	}
+	svc.installFn = func(_ context.Context, csgo string, got core.CatalogEntry, progress func(int64, int64)) error {
+		if got.Tag != "v1.4.10" {
+			t.Fatalf("installed tag = %q", got.Tag)
+		}
+		progress(50, 100)
+		writeMarker(t, csgo, "marker-v1")
+		close(started)
+		<-release
+		return nil
+	}
+	a, tt := upstreamTestApp(t, svc, csgo)
+	q := queueUpdates(a)
+	loadUpstreamCatalog(t, a, q, svc)
+	showSettingsPage(t, a, tt)
+	installLabel := a.Tf("upstream.install", map[string]string{"tag": "v1.4.10"})
+	if err := tt.Click(installLabel); err != nil {
+		t.Fatalf("click install: %v", err)
+	}
+	tt.Frame()
+	if !tt.HasText(a.Tf("upstream.confirmInstall", map[string]string{"tag": "v1.4.10"})) {
+		t.Fatalf("confirmation title missing: %v", tt.Texts())
+	}
+	if !tt.HasText(a.T("upstream.confirmRequirement")) {
+		t.Fatalf("confirmation requirement missing: %v", tt.Texts())
+	}
+	if _, ok := tt.AccessByRole(ui.RoleButton, a.T("upstream.confirmButton")); !ok {
+		t.Fatalf("confirm button missing: %v", tt.AccessAll())
+	}
+	if svc.installCalls.Load() != 0 {
+		t.Fatal("install started before confirmation")
+	}
+	if err := tt.Click(a.T("upstream.confirmButton")); err != nil {
+		t.Fatalf("click confirm: %v", err)
+	}
+	select {
+	case <-started:
+	case <-time.After(2 * time.Second):
+		t.Fatal("install did not start")
+	}
+	q.drain()
+	tt.Frame()
+	if !tt.HasText(a.T("upstream.progress")) {
+		t.Fatalf("progress text missing: %v", tt.Texts())
+	}
+	info, ok := tt.AccessByRole(ui.RoleProgress, a.T("upstream.progress"))
+	if !ok {
+		t.Fatalf("progress bar missing: %v", tt.AccessAll())
+	}
+	if math.Abs(info.Now-0.5) > 0.001 {
+		t.Fatalf("progress = %v, want 0.5", info.Now)
+	}
+	close(release)
+	waitFor(t, "upstream install finish", func() bool {
+		return q.pending() > 0
+	})
+	q.drain()
+	tt.Frame()
+	if svc.installCalls.Load() != 1 || svc.installCSGO != csgo || svc.installEntry.Tag != "v1.4.10" {
+		t.Fatalf("install call = %d csgo=%q entry=%q", svc.installCalls.Load(), svc.installCSGO, svc.installEntry.Tag)
+	}
+	if !tt.HasText(a.Tf("upstream.success", map[string]string{"tag": "v1.4.10"})) {
+		t.Fatalf("success notice missing: %v", tt.Texts())
+	}
+	if !tt.HasText(a.Tf("upstream.installed", map[string]string{"tag": "v1.4.10"})) {
+		t.Fatalf("installed state not refreshed: %v", tt.Texts())
+	}
+	if _, ok := tt.AccessByRole(ui.RoleButton, installLabel); ok {
+		t.Fatalf("install action stayed after success: %v", tt.AccessAll())
+	}
+	if tt.HasText(a.T("upstream.confirmRequirement")) {
+		t.Fatalf("confirmation dialog stayed open: %v", tt.Texts())
+	}
+	if !tt.HasText("Update v0.3.1") || svc.checkCalls.Load() != 1 {
+		t.Fatalf("panel update behavior changed: %v calls=%d", tt.Texts(), svc.checkCalls.Load())
+	}
+}
+
+func TestUpstreamPatchInstallFailureShowsLocalizedNoticeWithoutDetail(t *testing.T) {
+	csgo := writeUpstreamTestCS2Tree(t, "27459479")
+	entry := upstreamTestEntry(t, "v1.4.11", "27459479", "marker-v2")
+	writeMarker(t, csgo, "marker-v1")
+	oldEntry := upstreamTestEntry(t, "v1.4.10", "27459479", "marker-v1")
+	svc := &fakeUpstreamService{
+		fakeUpdateService: &fakeUpdateService{upstreamTag: "v1.4.11"},
+		catalog:           upstreamTestCatalog(t, entry, oldEntry),
+		installFn: func(context.Context, string, core.CatalogEntry, func(int64, int64)) error {
+			return errors.New("secret /internal/path")
+		},
+	}
+	a, tt := upstreamTestApp(t, svc, csgo)
+	q := queueUpdates(a)
+	loadUpstreamCatalog(t, a, q, svc)
+	showSettingsPage(t, a, tt)
+	updateLabel := a.Tf("upstream.update", map[string]string{"tag": "v1.4.11"})
+	if err := tt.Click(updateLabel); err != nil {
+		t.Fatalf("click update: %v", err)
+	}
+	tt.Frame()
+	if !tt.HasText(a.Tf("upstream.confirmUpdate", map[string]string{"tag": "v1.4.11"})) {
+		t.Fatalf("update confirmation title missing: %v", tt.Texts())
+	}
+	if err := tt.Click(a.T("upstream.confirmButton")); err != nil {
+		t.Fatalf("click confirm: %v", err)
+	}
+	waitFor(t, "upstream install failure UI", func() bool {
+		return q.pending() > 0
+	})
+	q.drain()
+	tt.Frame()
+	if !tt.HasText(a.T("upstream.failed")) {
+		t.Fatalf("localized failure notice missing: %v", tt.Texts())
+	}
+	if tt.HasText("secret /internal/path") {
+		t.Fatalf("raw error leaked to UI: %v", tt.Texts())
+	}
+	if tt.HasText(a.T("upstream.confirmRequirement")) {
+		t.Fatalf("confirmation dialog stayed open after failure: %v", tt.Texts())
+	}
+	if _, ok := tt.AccessByRole(ui.RoleButton, updateLabel); !ok {
+		t.Fatalf("update action missing after failure: %v", tt.AccessAll())
+	}
+}
+
+func TestUpstreamPatchButtonsLocalized(t *testing.T) {
+	csgo := writeUpstreamTestCS2Tree(t, "27459479")
+	entry := upstreamTestEntry(t, "v1.4.10", "27459479", "marker-v1")
+	svc := &fakeUpstreamService{
+		fakeUpdateService: &fakeUpdateService{upstreamTag: "v1.4.10"},
+		catalog:           upstreamTestCatalog(t, entry),
+	}
+	cfg := core.DefaultConfig()
+	cfg.FirstRunDone = true
+	cfg.Language = "schinese"
+	cfg.CSGOPath = csgo
+	a := newApp(filepath.Join(t.TempDir(), "config.json"), cfg)
+	a.updates = svc
+	a.refresh(true)
+	q := queueUpdates(a)
+	tt := ui.NewTester(a.view, 980, 1200)
+	tt.Frame()
+	a.checkUpdatesOnce()
+	waitFor(t, "chinese catalog update", func() bool {
+		return svc.catalogCalls.Load() == 1 && q.pending() > 0
+	})
+	q.drain()
+	showSettingsPage(t, a, tt)
+	installLabel := a.Tf("upstream.install", map[string]string{"tag": "v1.4.10"})
+	if strings.TrimSpace(installLabel) == "" {
+		t.Fatal("empty localized install label")
+	}
+	if !tt.HasText(installLabel) {
+		t.Fatalf("localized install label %q missing: %v", installLabel, tt.Texts())
+	}
+}

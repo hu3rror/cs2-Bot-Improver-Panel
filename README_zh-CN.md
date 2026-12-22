@@ -3,7 +3,7 @@
 
   # CS2 Bot Improver Panel
 
-  用于管理 Counter-Strike 2 安装中 CS2 Bot Improver 配置的原生 Windows 桌面面板。
+  用于管理并安装 Counter-Strike 2 中 CS2 Bot Improver 配置的原生 Windows 桌面面板。
 
   [English](README.md) | [简体中文](README_zh-CN.md)
 </div>
@@ -14,19 +14,26 @@
 ## 概述
 
 CS2 Bot Improver Panel 是用 Go 和 [mygo](https://github.com/egoist/mygo) 构建的
-桌面应用。它管理 [CS2 Bot Improver](https://github.com/ed0ard/CS2-Bot-Improver)：
-这是一个改进 Counter-Strike 2 机器人的 mod。面板会探测已安装的 Upstream patch，
-提供模式、预设、Bot loadout 和规则等控制项，并把对应的修改写入 CS2 的
-`game/csgo` 目录。
+桌面应用。它管理与安装 [CS2 Bot Improver](https://github.com/ed0ard/CS2-Bot-Improver)：
+这是一个改进 Counter-Strike 2 机器人的 mod。面板会安装和更新已验证的 Upstream patch，
+探测已安装的 Upstream patch 版本，并提供模式、预设、Bot loadout 和规则等控制项。
 
 Upstream patch 就是 CS2 Bot Improver mod 本身。Panel software 的版本和 Upstream
-patch 的版本分开管理。面板本身不安装 CS2 Bot Improver 或游戏文件；全新安装请前往
-[ed0ard/CS2-Bot-Improver](https://github.com/ed0ard/CS2-Bot-Improver)。
+patch 的版本分开管理。面板只安装签名验证目录中针对当前 CS2 build 验证过的 Upstream
+patch；尚未在游戏内验证的新上游版本不会自动开放安装。
 
 ## 功能
 
 - **游戏目录探测**：从 Steam 库查找 CS2 安装目录，支持自定义路径，并检查预期的
   CS2 Bot Improver 文件和放错位置的文件。
+- **已验证 Upstream patch 安装和更新**：显示已安装的 Upstream patch 版本（或未安装、未知）、
+  针对当前 CS2 build 最新验证的目录条目，以及安装或更新按钮。安装前检查 CS2 build、
+  元数据、内容探针、压缩包大小和哈希以及安全目标路径；安装时下载、在 CS2 目录外暂存并
+  校验，保留面板管理的设置，失败时回滚。不在目录清单中的文件（例如 `autoexec.cfg`）
+  不会被改动。
+- **兼容性目录**：使用带签名的目录条目，记录每个 build 的元数据、预期探针结果和精确文件
+  清单。远程目录下载失败或内容无效时记录日志并继续使用内嵌种子目录。探针提取会排除
+  CounterStrikeSharp 共享 gamedata。
 - **游戏模式**：在 Online mode 和 Bot mode 之间切换，更新 `gameinfo.gi` 和 Steam
   的 `-insecure` 启动项；如果 Steam 正在运行，会重新应用启动项；也可以直接启动 CS2。
 - **Bot 难度**：通过复制对应的 `botprofile.vpk` 覆盖文件，在 Low、Medium、High
@@ -42,7 +49,8 @@ patch 的版本分开管理。面板本身不安装 CS2 Bot Improver 或游戏�
 - **语言**：内置 29 种界面语言，并在首次运行时可选择语言。
 - **更新**：检查并安装带签名的 Panel software 更新，同时显示
   [ed0ard/CS2-Bot-Improver](https://github.com/ed0ard/CS2-Bot-Improver) 的最新
-  Upstream patch tag。只有检测到新的 Upstream patch tag 时才显示上游发布页按钮。
+  Upstream patch tag。检测到新的 Upstream patch tag 时显示上游发布页按钮，即使该版本
+  尚未在验证目录中验证。
 - **托盘与单实例**：关闭窗口会隐藏到系统托盘；再次启动时会唤起已运行的面板。
 
 ## 安装
@@ -51,21 +59,23 @@ Windows amd64 版本发布在
 [Releases](https://github.com/hu3rror/cs2-Bot-Improver-Panel/releases/latest) 页面。
 可以下载安装程序（`cs2bi-panel-setup-<version>-amd64.exe`）或 `.tar.gz` 压缩包。
 
-使用前需要先安装 CS2 和
-[CS2 Bot Improver 的 Upstream patch](https://github.com/ed0ard/CS2-Bot-Improver)，
-确保 CS2 的 `game/csgo` 目录下存在预期文件。
+在面板中安装 Upstream patch 前，需要先安装 CS2 并选择其 `game/csgo` 目录。如果当前
+CS2 build 没有已验证的目录条目，面板会阻止安装，并保留上游发布页链接供你查看。
 
 ## 使用
 
 1. 启动面板并选择界面语言。
 2. 确认探测到的 `game/csgo` 目录；如果没有找到或有多个安装，需要手动选择。
-3. 在 Overview 页面切换模式、选择难度、调整瞄准和投掷物预设，并启动 CS2。
-4. 使用 Drop Knives、Bot loadout 和 Rules 编辑机器人配置，使用 Console commands 复制控制台命令。
-5. 对提示需要重启的修改，重启 CS2 后生效。
+3. 在 Settings 中查看已安装的 Upstream patch 状态和当前 CS2 build 的已验证条目。关闭
+   CS2 后使用安装或更新按钮并确认目标 tag。
+4. 在 Overview 页面切换模式、选择难度、调整瞄准和投掷物预设，并启动 CS2。
+5. 使用 Drop Knives、Bot loadout 和 Rules 编辑机器人配置，使用 Console commands 复制控制台命令。
+6. 对提示需要重启的修改，重启 CS2 后生效。
 
 > [!NOTE]
-> 面板会直接修改所选 CS2 目录中的文件并更新 Steam 启动项。修改文件前会保留一次
-> `.bak` 备份。请检查 CS2 目录，并在需要时重启 CS2。
+> 面板会直接修改所选 CS2 目录中的文件并更新 Steam 启动项。安装 Upstream patch 时只替换
+> 目录清单中的文件，并在事务期间保留自动回滚快照。修改文件前会保留一次 `.bak` 备份。
+> 请检查 CS2 目录，并在需要时重启 CS2。
 
 ## 开发
 
@@ -92,15 +102,46 @@ go run ./tools/genicon
 CI 会在 Ubuntu、Windows 和 macOS 上运行测试、`go vet ./...` 和 `go build ./...`。
 推送 `v*` tag 会通过 Release workflow 构建 Windows 发布产物。
 
+### Upstream patch 目录工作流
+
+面板从 `upstream-catalog` 分支读取 `verified.json` 和 `verified.json.sig`，并通过
+`https://raw.githubusercontent.com/hu3rror/cs2-Bot-Improver-Panel/upstream-catalog/verified.json`
+下载。面板内嵌目录公钥和初始种子目录。
+
+维护者使用 `Upstream catalog` workflow（`.github/workflows/upstream-catalog.yml`）发布条目：
+
+1. 在记录的 CS2 build 上于游戏内验证 Upstream patch。
+2. 在仓库中配置受保护的 `upstream-verified` GitHub Environment，设置必需审核者和仅允许
+   默认分支部署，并配置与 `MYGO_UPDATER_PRIVATE_KEY` 分开的
+   `UPSTREAM_CATALOG_PRIVATE_KEY` secret。
+3. 触发 workflow，填写发布 tag、build ID、可选的 `steam.inf` 字段，并确认已完成游戏内
+   手动验证。
+4. 批准受保护的 `publish` job。它会合并准备好的条目、对目录原始字节签名、用内嵌公钥验证
+   签名，并只把 `verified.json` 和 `verified.json.sig` 推送到 `upstream-catalog` 分支。
+
+目录工具与面板复用同一套核心验证逻辑：
+
+```sh
+go run ./tools/catalog prepare -archive patch.zip -tag v1.4.10 -build-id 27459479 -out entry.json
+go run ./tools/catalog merge -base verified.json -update entry.json -out verified.json
+go run ./tools/catalog sign -catalog verified.json -out verified.json.sig
+go run ./tools/catalog verify -catalog verified.json -signature verified.json.sig
+go run ./tools/catalog keygen -private-out private.key -public-out public.key
+```
+
+`sign` 读取 `UPSTREAM_CATALOG_PRIVATE_KEY`；`verify` 默认使用内嵌公钥，也可以通过
+`-public-key` 指定。
+
 ### 目录结构
 
 - `main.go`、`pages.go`、`view.go`、`i18n.go`、`commands.go`：界面与应用流程
 - `tray.go`：托盘图标、单实例激活、关闭到托盘
-- `updates.go`：Panel software 更新检查和 Upstream patch 提示
-- `internal/core`：配置、游戏文件、Steam 探测、启动项、备份与维护
+- `updates.go`：Panel software 更新、Upstream patch 目录与安装流程
+- `internal/core`：配置、目录、压缩包检查、兼容性探针、安装事务、游戏文件、Steam 探测、启动项、备份与维护
 - `data`：内嵌命令列表、语言词典、刀具图片、托盘图标
 - `resources/icon.png`：应用图标
 - `tools/genicon`：图标生成器
+- `tools/catalog`：目录 prepare、merge、sign、verify 和密钥生成命令
 
 项目术语见 [GLOSSARY.md](GLOSSARY.md)，架构决定见
 [docs/adr](docs/adr)。

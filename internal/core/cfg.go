@@ -139,6 +139,10 @@ type cfgWrite struct {
 }
 
 func modifyAll(csgo string, fn func([]string) []string) error {
+	return modifyAllWith(csgo, true, fn)
+}
+
+func modifyAllWith(csgo string, backup bool, fn func([]string) []string) error {
 	if csgo == "" {
 		return errors.New("CS2 directory not set")
 	}
@@ -186,8 +190,10 @@ func modifyAll(csgo string, fn func([]string) []string) error {
 		return errors.Join(errs...)
 	}
 	for _, w := range pending {
-		if err := BackupOnce(w.path); err != nil {
-			return errors.Join(err, rollback())
+		if backup {
+			if err := BackupOnce(w.path); err != nil {
+				return errors.Join(err, rollback())
+			}
 		}
 		if err := WriteFileAtomic(w.path, w.next, w.mode); err != nil {
 			return errors.Join(err, rollback())
@@ -262,7 +268,11 @@ func lastCommand(csgo, command string) (string, bool) {
 }
 
 func setCommands(csgo string, values map[string]string) error {
-	return modifyAll(csgo, func(lines []string) []string {
+	return setCommandsWith(csgo, true, values)
+}
+
+func setCommandsWith(csgo string, backup bool, values map[string]string) error {
+	return modifyAllWith(csgo, backup, func(lines []string) []string {
 		for command, value := range values {
 			cmd := command
 			lines = replaceMatching(lines, func(f []string) bool { return f[0] == cmd }, cmd+" "+value)
@@ -487,6 +497,10 @@ func ReadBotItems(csgo string) BotItemsState {
 	return state
 }
 func SetBotItem(csgo, key string, on bool) error {
+	return setBotItemWith(csgo, key, on, true)
+}
+
+func setBotItemWith(csgo, key string, on bool, backup bool) error {
 	if !validBotItem(key) {
 		return fmt.Errorf("unknown bot item %q", key)
 	}
@@ -494,9 +508,9 @@ func SetBotItem(csgo, key string, on bool) error {
 		if csgo == "" {
 			return errors.New("CS2 directory not set")
 		}
-		return ReconcileCoreJSON(csgo, on)
+		return reconcileCoreJSON(csgo, on, backup)
 	}
-	return modifyAll(csgo, func(lines []string) []string {
+	return modifyAllWith(csgo, backup, func(lines []string) []string {
 		return replaceMatching(lines, botItemMatch(key), botItemLine(key, on))
 	})
 }
@@ -617,8 +631,8 @@ func ReadRules(csgo string) RulesState {
 	return state
 }
 
-func setCvarValues(csgo string, def ruleDef, value string) error {
-	return modifyAll(csgo, func(lines []string) []string {
+func setCvarValuesWith(csgo string, def ruleDef, value string, backup bool) error {
+	return modifyAllWith(csgo, backup, func(lines []string) []string {
 		for _, cvar := range def.cvars {
 			c := cvar
 			lines = replaceMatching(lines, func(f []string) bool { return f[0] == c }, c+" "+value)
@@ -628,6 +642,10 @@ func setCvarValues(csgo string, def ruleDef, value string) error {
 }
 
 func SetRule(csgo, key string, on bool) error {
+	return setRuleWith(csgo, key, on, true)
+}
+
+func setRuleWith(csgo, key string, on bool, backup bool) error {
 	def, ok := findRule(key)
 	if !ok || def.kind != "bool" {
 		return fmt.Errorf("unknown boolean rule %q", key)
@@ -636,24 +654,31 @@ func SetRule(csgo, key string, on bool) error {
 	if on {
 		value = "1"
 	}
-	return setCvarValues(csgo, def, value)
+	return setCvarValuesWith(csgo, def, value, backup)
 }
 
 func SetC4Timer(csgo string, seconds int) error {
+	return setC4TimerWith(csgo, seconds, true)
+}
+
+func setC4TimerWith(csgo string, seconds int, backup bool) error {
 	if seconds < 10 || seconds > 999 {
 		return ErrInvalidC4Timer
 	}
 	def, _ := findRule("c4_timer")
-	return setCvarValues(csgo, def, strconv.Itoa(seconds))
+	return setCvarValuesWith(csgo, def, strconv.Itoa(seconds), backup)
+}
+func SetMolotovMultiplier(csgo string, value float64) error {
+	return setMolotovWith(csgo, value, true)
 }
 
-func SetMolotovMultiplier(csgo string, value float64) error {
+func setMolotovWith(csgo string, value float64, backup bool) error {
 	if value < 0 || math.IsNaN(value) || math.IsInf(value, 0) {
 		return ErrInvalidMolotovMultiplier
 	}
 	damage := value * 40
 	def, _ := findRule("molotov_multiplier")
-	return setCvarValues(csgo, def, strconv.FormatFloat(damage, 'f', -1, 64))
+	return setCvarValuesWith(csgo, def, strconv.FormatFloat(damage, 'f', -1, 64), backup)
 }
 
 func ResetRules(csgo string) error {
@@ -772,6 +797,10 @@ func CfgInconsistencies(csgo string) []string {
 }
 
 func SetDropKnives(csgo, bindKey string, ids []string, enabled bool) error {
+	return setDropKnivesWith(csgo, bindKey, ids, enabled, true)
+}
+
+func setDropKnivesWith(csgo, bindKey string, ids []string, enabled, backup bool) error {
 	if !validBindKey(bindKey) {
 		return fmt.Errorf("invalid bind key %q", bindKey)
 	}
@@ -804,7 +833,7 @@ func SetDropKnives(csgo, bindKey string, ids []string, enabled bool) error {
 	if enabled {
 		enable = "1"
 	}
-	return modifyAll(csgo, func(lines []string) []string {
+	return modifyAllWith(csgo, backup, func(lines []string) []string {
 		lines = replaceMatching(lines, func(f []string) bool {
 			if len(f) < 2 {
 				return false
@@ -820,11 +849,15 @@ func SetDropKnives(csgo, bindKey string, ids []string, enabled bool) error {
 }
 
 func SetDropKnivesEnabled(csgo string, enabled bool) error {
+	return setDropKnivesEnabledWith(csgo, enabled, true)
+}
+
+func setDropKnivesEnabledWith(csgo string, enabled bool, backup bool) error {
 	value := "0"
 	if enabled {
 		value = "1"
 	}
-	return modifyAll(csgo, func(lines []string) []string {
+	return modifyAllWith(csgo, backup, func(lines []string) []string {
 		return replaceMatching(lines, func(f []string) bool { return f[0] == "mp_drop_knife_enable" }, "mp_drop_knife_enable "+value)
 	})
 }
