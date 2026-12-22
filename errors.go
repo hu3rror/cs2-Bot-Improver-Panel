@@ -1,0 +1,76 @@
+package main
+
+import (
+	"encoding/json"
+	"errors"
+	"os"
+	"strings"
+
+	"github.com/hu3rror/cs2-Bot-Improver-Panel/internal/core"
+)
+
+type appError struct {
+	Code     string
+	Category string
+	Detail   string
+}
+
+var knownErrorCategories = map[string]bool{
+	"path": true, "permission": true, "steam": true, "parse": true,
+	"io": true, "config": true, "internal": true,
+}
+
+type errorRule struct {
+	prefix   string
+	code     string
+	category string
+}
+
+var errorRules = []errorRule{
+	{"CS2 directory not set", "E1001", "path"},
+	{"bot config files not found", "E1002", "path"},
+	{"game mode unknown", "E1003", "parse"},
+	{"mode source missing: ", "E1004", "path"},
+	{"difficulty source missing: ", "E1005", "path"},
+	{"backup/Online/gameinfo.gi still has bot search paths", "E1006", "path"},
+	{"backup/WithBots/gameinfo.gi has no bot search paths", "E1007", "path"},
+	{"gameinfo.gi did not switch to bots", "E1008", "io"},
+	{"gameinfo.gi did not switch to online", "E1009", "io"},
+	{"difficulty copy verification failed", "E1010", "io"},
+	{"steam executable not found", "E1011", "steam"},
+	{"steam root not found", "E1012", "steam"},
+	{"launch steam: ", "E1013", "steam"},
+	{core.LaunchOptionsErrorPrefix, "E1014", "steam"},
+	{"c4 timer must be between 10 and 999", "E1015", "config"},
+	{"molotov multiplier must be 0 or more", "E1016", "config"},
+	{"unknown mode ", "E1017", "config"},
+	{"unknown difficulty level ", "E1018", "config"},
+	{"unknown aim preset ", "E1019", "config"},
+	{"unknown nades preset ", "E1020", "config"},
+	{"unknown bot item ", "E1021", "config"},
+	{"unknown boolean rule ", "E1022", "config"},
+	{"unknown knife subclass ", "E1023", "config"},
+	{"invalid bind key ", "E1024", "config"},
+	{"save config: ", "E1025", "config"},
+	{"core.json is not a JSON object", "E1026", "parse"},
+}
+
+func classifyError(err error) appError {
+	msg := err.Error()
+	for _, rule := range errorRules {
+		if strings.HasPrefix(msg, rule.prefix) {
+			return appError{Code: rule.code, Category: rule.category, Detail: msg}
+		}
+	}
+	var syntax *json.SyntaxError
+	if errors.As(err, &syntax) || strings.Contains(msg, "invalid character") || strings.Contains(msg, "unexpected end of JSON") {
+		return appError{Code: "E1031", Category: "parse", Detail: msg}
+	}
+	if errors.Is(err, os.ErrPermission) {
+		return appError{Code: "E1030", Category: "permission", Detail: msg}
+	}
+	if errors.Is(err, os.ErrNotExist) {
+		return appError{Code: "E1032", Category: "path", Detail: msg}
+	}
+	return appError{Code: "E1099", Category: "internal", Detail: msg}
+}

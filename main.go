@@ -1,0 +1,963 @@
+package main
+
+import (
+	"errors"
+	"fmt"
+	"log"
+	"math"
+	"os"
+	"path/filepath"
+	"reflect"
+	"strconv"
+	"strings"
+	"sync/atomic"
+	"time"
+
+	"github.com/egoist/mygo"
+	"github.com/egoist/mygo/ui"
+
+	"github.com/hu3rror/cs2-Bot-Improver-Panel/internal/core"
+)
+
+const appName = "CS2 Bot Improver Panel"
+
+type App struct {
+	win               *mygo.Window
+	cfgPath           string
+	cfg               core.Config
+	notice            *ui.Signal[string]
+	page              *ui.Signal[string]
+	csgo              *ui.Signal[string]
+	dir               *ui.Signal[core.Directory]
+	files             *ui.Signal[core.FilesReport]
+	mode              *ui.Signal[core.ModeInfo]
+	diff              *ui.Signal[core.DifficultyInfo]
+	presets           *ui.Signal[core.PresetsState]
+	items             *ui.Signal[core.BotItemsState]
+	rules             *ui.Signal[core.RulesState]
+	knives            *ui.Signal[core.DropKnivesState]
+	inconsistent      *ui.Signal[[]string]
+	language          *ui.Signal[string]
+	langRev           *ui.Signal[int]
+	appearance        *ui.Signal[int]
+	firstRun          *ui.Signal[bool]
+	updates           updateService
+	updateInfo        *ui.Signal[*panelUpdate]
+	updateOpen        *ui.Signal[bool]
+	updating          *ui.Signal[bool]
+	updateProgress    *ui.Signal[float64]
+	upstreamTag       *ui.Signal[string]
+	upstreamHasUpdate *ui.Signal[bool]
+	updateState       *ui.Signal[updateCheckState]
+	checkInFlight     atomic.Bool
+	postUI            func(func())
+	applyTheme        func(mygo.ThemeSource)
+
+	modeIdx, diffIdx, aimIdx, nadesIdx *ui.Signal[int]
+
+	skins, profiles, agents, music, weapons, knivesItem, gloves, stickers, charms *ui.Signal[bool]
+	ruleOvertime, ruleFriendly, ruleBoosting, ruleBhop                            *ui.Signal[bool]
+	c4Text, molotovText                                                           *ui.Signal[string]
+
+	pendingMode, pendingDiff, pendingAim, pendingNades, pendingItems *ui.Signal[bool]
+	pendingRules, pendingKnives                                      *ui.Signal[bool]
+	pendingBot                                                       map[string]*ui.Signal[bool]
+	capturing                                                        *ui.Signal[bool]
+	errOpen                                                          *ui.Signal[bool]
+	errValue                                                         *ui.Signal[appError]
+	missingOpen                                                      *ui.Signal[bool]
+	startupCleanupDone                                               bool
+	launchOptionsReapply                                             bool
+	quitting                                                         bool
+	tray                                                             *mygo.Tray
+	showPending                                                      bool
+}
+
+var (
+	aimValues   = []string{"head", "mixed", "body"}
+	nadesValues = []string{"max", "more", "normal", "less", "off"}
+)
+
+const noDifficultySelection = -1
+
+func indexOf(list []string, value string) int {
+	for i, v := range list {
+		if v == value {
+			return i
+		}
+	}
+	return 0
+}
+
+func equalValue[T any](a, b T) bool {
+	return reflect.DeepEqual(a, b)
+}
+
+func newApp(cfgPath string, cfg core.Config) *App {
+	lang := cfg.Language
+	if lang == "" {
+		lang = "english"
+	}
+	a := &App{
+		cfgPath:           cfgPath,
+		cfg:               cfg,
+		applyTheme:        mygo.Theme.SetSource,
+		notice:            ui.NewSignal(""),
+		page:              ui.NewSignal(pageDashboard),
+		csgo:              ui.NewSignal(cfg.CSGOPath),
+		dir:               ui.NewSignalFunc(core.Directory{}, equalValue[core.Directory]),
+		files:             ui.NewSignalFunc(core.FilesReport{}, equalValue[core.FilesReport]),
+		mode:              ui.NewSignal(core.ModeInfo{}),
+		diff:              ui.NewSignalFunc(core.DifficultyInfo{}, equalValue[core.DifficultyInfo]),
+		presets:           ui.NewSignalFunc(core.PresetsState{}, equalValue[core.PresetsState]),
+		items:             ui.NewSignalFunc(core.BotItemsState{}, equalValue[core.BotItemsState]),
+		rules:             ui.NewSignalFunc(core.RulesState{}, equalValue[core.RulesState]),
+		knives:            ui.NewSignalFunc(core.DropKnivesState{}, equalValue[core.DropKnivesState]),
+		inconsistent:      ui.NewSignalFunc([]string{}, equalValue[[]string]),
+		language:          ui.NewSignal(lang),
+		langRev:           ui.NewSignal(0),
+		appearance:        ui.NewSignal(indexOf(core.AppearanceValues, cfg.Appearance)),
+		firstRun:          ui.NewSignal(!cfg.FirstRunDone),
+		updates:           mygoUpdateService{},
+		updateInfo:        ui.NewSignal[*panelUpdate](nil),
+		updateOpen:        ui.NewSignal(false),
+		updating:          ui.NewSignal(false),
+		updateProgress:    ui.NewSignal(-1.0),
+		upstreamTag:       ui.NewSignal(""),
+		upstreamHasUpdate: ui.NewSignal(false),
+		updateState:       ui.NewSignal(updateCheckIdle),
+
+		modeIdx:  ui.NewSignal(indexOf([]string{"online", "bots"}, cfg.Mode)),
+		diffIdx:  ui.NewSignal(indexOf(core.DifficultyLevels, cfg.Difficulty)),
+		aimIdx:   ui.NewSignal(indexOf(aimValues, cfg.Aim)),
+		nadesIdx: ui.NewSignal(indexOf(nadesValues, cfg.Nades)),
+
+		skins:      ui.NewSignal(cfg.BotItems.Skins),
+		profiles:   ui.NewSignal(cfg.BotItems.Profiles),
+		agents:     ui.NewSignal(cfg.BotItems.Agents),
+		music:      ui.NewSignal(cfg.BotItems.Music),
+		weapons:    ui.NewSignal(cfg.BotItems.Weapons),
+		knivesItem: ui.NewSignal(cfg.BotItems.Knives),
+		gloves:     ui.NewSignal(cfg.BotItems.Gloves),
+		stickers:   ui.NewSignal(cfg.BotItems.Stickers),
+		charms:     ui.NewSignal(cfg.BotItems.Charms),
+
+		ruleOvertime: ui.NewSignal(cfg.Rules.Overtime),
+		ruleFriendly: ui.NewSignal(cfg.Rules.FriendlyFire),
+		ruleBoosting: ui.NewSignal(cfg.Rules.Boosting),
+		ruleBhop:     ui.NewSignal(cfg.Rules.Bhop),
+		c4Text:       ui.NewSignal(strconv.Itoa(cfg.Rules.C4Timer)),
+		molotovText:  ui.NewSignal(strconv.FormatFloat(cfg.Rules.MolotovMultiplier, 'f', -1, 64)),
+
+		pendingMode:   ui.NewSignal(cfg.Pending.Mode),
+		pendingDiff:   ui.NewSignal(cfg.Pending.Difficulty),
+		pendingAim:    ui.NewSignal(cfg.Pending.Aim),
+		pendingNades:  ui.NewSignal(cfg.Pending.Nades),
+		pendingItems:  ui.NewSignal(cfg.Pending.Items),
+		pendingRules:  ui.NewSignal(cfg.Pending.Rules),
+		pendingKnives: ui.NewSignal(cfg.Pending.Knives),
+		pendingBot:    map[string]*ui.Signal[bool]{},
+		capturing:     ui.NewSignal(false),
+		errOpen:       ui.NewSignal(false),
+		errValue:      ui.NewSignal(appError{}),
+		missingOpen:   ui.NewSignal(false),
+	}
+	for _, key := range core.BotItemKeys {
+		a.pendingBot[key] = ui.NewSignal(cfg.Pending.BotItems[key])
+	}
+	return a
+}
+
+func (a *App) csgoPath() string {
+	return a.csgo.Peek()
+}
+
+func (a *App) dirValid(path string) bool {
+	return core.IsCSGO(path)
+}
+
+func (a *App) refresh(full bool) {
+	csgo := a.csgoPath()
+	hadSelection := csgo != ""
+	if full {
+		d := core.Detect(a.cfg.CustomPaths)
+		a.dir.Set(d)
+		if csgo == "" && d.Valid {
+			csgo = a.adoptDetectedDirectory(d)
+		}
+		if csgo != "" && !core.IsCSGO(csgo) {
+			a.invalidateDirectory()
+			csgo = ""
+		}
+		if !a.startupCleanupDone {
+			a.startupCleanupDone = true
+			if csgo != "" {
+				_, _ = core.CleanupBackups(csgo)
+			}
+		}
+		if csgo != "" {
+			_, _ = a.syncLaunchOptions(csgo)
+		}
+	} else {
+		if csgo != "" && !core.IsCSGO(csgo) {
+			a.invalidateDirectory()
+			csgo = ""
+		}
+		d := core.Detect(a.cfg.CustomPaths)
+		a.dir.Set(d)
+		if !hadSelection && d.Valid {
+			csgo = a.adoptDetectedDirectory(d)
+		}
+		a.reapplyLaunchOptions(csgo)
+	}
+	if csgo != "" {
+		a.files.Set(core.ValidateFiles(csgo))
+	} else {
+		a.files.Set(core.FilesReport{})
+	}
+
+	mode := core.ReadMode(csgo, a.cfg.Mode)
+	diff := core.ReadDifficulty(csgo)
+	presets := core.ReadPresets(csgo)
+	items := core.ReadBotItems(csgo)
+	skinsSynced := items.SkinsAvailable && items.Skins != a.skins.Peek()
+	if !items.SkinsAvailable {
+		items.Skins = a.skins.Peek()
+	}
+	rules := core.ReadRules(csgo)
+	knives := core.ReadDropKnives(csgo)
+	inconsistent := core.CfgInconsistencies(csgo)
+	a.inconsistent.Set(inconsistent)
+
+	a.mode.Set(mode)
+	a.diff.Set(diff)
+	a.presets.Set(presets)
+	a.items.Set(items)
+	a.rules.Set(rules)
+	a.knives.Set(knives)
+
+	modeSel := mode.Current
+	if modeSel != "online" && modeSel != "bots" {
+		modeSel = a.cfg.Mode
+	}
+	diffSel := noDifficultySelection
+	for i, level := range core.DifficultyLevels {
+		if level == diff.Current {
+			diffSel = i
+			break
+		}
+	}
+	a.modeIdx.Set(indexOf([]string{"online", "bots"}, modeSel))
+	a.diffIdx.Set(diffSel)
+	a.aimIdx.Set(indexOf(aimValues, presets.Aim))
+	a.nadesIdx.Set(indexOf(nadesValues, presets.Nades))
+	a.setItems(items)
+	a.setRuleSignals(rules)
+	if full && !a.capturing.Peek() {
+		a.c4Text.Set(strconv.Itoa(rules.C4Timer))
+		a.molotovText.Set(strconv.FormatFloat(rules.MolotovMultiplier, 'f', -1, 64))
+	}
+	pendingCleared := a.clearPending(mode, diff, presets, items, rules, knives)
+	if skinsSynced || pendingCleared {
+		a.saveConfig()
+	}
+}
+
+func (a *App) setItems(items core.BotItemsState) {
+	a.skins.Set(items.Skins)
+	a.profiles.Set(items.Profiles)
+	a.agents.Set(items.Agents)
+	a.music.Set(items.Music)
+	a.weapons.Set(items.Weapons)
+	a.knivesItem.Set(items.Knives)
+	a.gloves.Set(items.Gloves)
+	a.stickers.Set(items.Stickers)
+	a.charms.Set(items.Charms)
+}
+
+func (a *App) setRuleSignals(rules core.RulesState) {
+	a.ruleOvertime.Set(rules.Overtime)
+	a.ruleFriendly.Set(rules.FriendlyFire)
+	a.ruleBoosting.Set(rules.Boosting)
+	a.ruleBhop.Set(rules.Bhop)
+}
+
+func (a *App) clearPending(mode core.ModeInfo, diff core.DifficultyInfo, presets core.PresetsState, items core.BotItemsState, rules core.RulesState, knives core.DropKnivesState) bool {
+	changed := false
+	clear := func(sig *ui.Signal[bool], running bool) {
+		if !running && sig.Peek() {
+			sig.Set(false)
+			changed = true
+		}
+	}
+	clear(a.pendingMode, mode.CS2Running)
+	clear(a.pendingDiff, diff.CS2Running)
+	clear(a.pendingAim, presets.CS2Running)
+	clear(a.pendingNades, presets.CS2Running)
+	clear(a.pendingItems, items.CS2Running)
+	for _, sig := range a.pendingBot {
+		clear(sig, items.CS2Running)
+	}
+	clear(a.pendingRules, rules.CS2Running)
+	clear(a.pendingKnives, knives.CS2Running)
+	return changed
+}
+
+func (a *App) saveConfig() {
+	cfg := a.cfg
+	cfg.CSGOPath = a.csgo.Peek()
+	cfg.Language = a.language.Peek()
+	cfg.Appearance = a.appearanceCode()
+	cfg.CustomPaths = a.cfg.CustomPaths
+	diff := a.diff.Peek()
+	if diff.Current != "" {
+		cfg.Difficulty = diff.Current
+	}
+	presets := a.presets.Peek()
+	if presets.CfgPresent {
+		cfg.Aim = presets.Aim
+		cfg.Nades = presets.Nades
+	}
+	items := a.items.Peek()
+	if items.CfgPresent {
+		cfg.BotItems = core.BotItems{
+			Skins: a.skins.Peek(), Profiles: a.profiles.Peek(), Agents: a.agents.Peek(), Music: a.music.Peek(),
+			Weapons: a.weapons.Peek(), Knives: a.knivesItem.Peek(), Gloves: a.gloves.Peek(),
+			Stickers: a.stickers.Peek(), Charms: a.charms.Peek(),
+		}
+	}
+	rules := a.rules.Peek()
+	if rules.CfgPresent {
+		cfg.Rules = core.Rules{
+			Overtime: a.ruleOvertime.Peek(), FriendlyFire: a.ruleFriendly.Peek(),
+			Boosting: a.ruleBoosting.Peek(), Bhop: a.ruleBhop.Peek(),
+			C4Timer: rules.C4Timer, MolotovMultiplier: rules.MolotovMultiplier,
+		}
+	}
+	knives := a.knives.Peek()
+	if knives.CfgPresent {
+		cfg.DropKnifeBind = knives.BindKey
+		cfg.DropKnifeSubclasses = core.StringList(append([]string{}, knives.Selected...))
+		cfg.DropKnivesEnabled = knives.Enabled
+	}
+	pending := core.PendingState{
+		Mode: a.pendingMode.Peek(), Difficulty: a.pendingDiff.Peek(),
+		Aim: a.pendingAim.Peek(), Nades: a.pendingNades.Peek(),
+		Items: a.pendingItems.Peek(), Rules: a.pendingRules.Peek(),
+		Knives: a.pendingKnives.Peek(),
+	}
+	for key, sig := range a.pendingBot {
+		if sig.Peek() {
+			if pending.BotItems == nil {
+				pending.BotItems = map[string]bool{}
+			}
+			pending.BotItems[key] = true
+		}
+	}
+	cfg.Pending = pending
+	a.cfg = cfg
+	if err := core.SaveConfig(a.cfgPath, cfg); err != nil {
+		a.fail(fmt.Errorf("save config: %w", err))
+	}
+}
+
+func (a *App) appearanceCode() string {
+	return core.AppearanceValues[a.appearance.Peek()]
+}
+
+func (a *App) applyAppearance() {
+	a.applyTheme(mygo.ThemeSource(a.appearanceCode()))
+}
+
+func (a *App) setAppearance() {
+	a.saveConfig()
+	a.applyAppearance()
+}
+
+func (a *App) adoptDetectedDirectory(d core.Directory) string {
+	csgo := d.Selected
+	a.csgo.Set(csgo)
+	a.saveDirectoryConfig()
+	if a.notice.Peek() == a.T("notice.invalidDir") {
+		a.notice.Set("")
+	}
+	return csgo
+}
+
+func (a *App) invalidateDirectory() {
+	a.notice.Set(a.T("notice.invalidDir"))
+	a.csgo.Set("")
+	a.saveDirectoryConfig()
+}
+
+func (a *App) saveDirectoryConfig() {
+	a.cfg.CSGOPath = a.csgo.Peek()
+	if err := core.SaveConfig(a.cfgPath, a.cfg); err != nil {
+		a.fail(fmt.Errorf("save config: %w", err))
+	}
+}
+
+func (a *App) fail(err error) {
+	if err == nil {
+		return
+	}
+	a.errValue.Set(classifyError(err))
+	a.errOpen.Set(true)
+}
+
+func (a *App) clearError() {
+	a.errOpen.Set(false)
+}
+
+func (a *App) errorMessage() string {
+	e := a.errValue.Get()
+	if strings.HasPrefix(e.Detail, core.LaunchOptionsErrorPrefix) {
+		return a.errTextMsg(e.Detail)
+	}
+	if knownErrorCategories[e.Category] {
+		return a.T("errcat." + e.Category)
+	}
+	return e.Detail
+}
+
+func (a *App) copyErrorCode() {
+	e := a.errValue.Get()
+	a.copyText(e.Code + " — " + e.Detail)
+}
+
+func (a *App) errText(err error) string {
+	if err == nil {
+		return ""
+	}
+	return a.errTextMsg(err.Error())
+}
+
+func (a *App) errTextMsg(msg string) string {
+	switch msg {
+	case "CS2 directory not set":
+		return a.T("err.dirNotSet")
+	case "bot config files not found":
+		return a.T("err.cfgMissing")
+	case "game mode unknown":
+		return a.T("err.modeUnknown")
+	case "difficulty copy verification failed":
+		return a.T("err.diffVerify")
+	case "steam executable not found":
+		return a.T("err.steamNotFound")
+	case "steam root not found":
+		return a.T("err.steamRootNotFound")
+	case "backup/Online/gameinfo.gi still has bot search paths":
+		return a.T("err.onlineHasBots")
+	case "backup/WithBots/gameinfo.gi has no bot search paths":
+		return a.T("err.botsNoPaths")
+	case "gameinfo.gi did not switch to bots":
+		return a.T("err.modeSwitchBots")
+	case "gameinfo.gi did not switch to online":
+		return a.T("err.modeSwitchOnline")
+	case "c4 timer must be between 10 and 999":
+		return a.T("err.c4Range")
+	case "molotov multiplier must be 0 or more":
+		return a.T("err.molotovRange")
+	}
+	value := func(prefix string) (string, bool) {
+		if !strings.HasPrefix(msg, prefix) {
+			return "", false
+		}
+		return strings.Trim(strings.TrimSpace(strings.TrimPrefix(msg, prefix)), `"`), true
+	}
+	if v, ok := value("unknown mode "); ok {
+		return a.Tf("err.unknownMode", map[string]string{"value": v})
+	}
+	if v, ok := value("unknown difficulty level "); ok {
+		return a.Tf("err.unknownDifficulty", map[string]string{"value": v})
+	}
+	if v, ok := value("unknown aim preset "); ok {
+		return a.Tf("err.unknownAim", map[string]string{"value": v})
+	}
+	if v, ok := value("unknown nades preset "); ok {
+		return a.Tf("err.unknownNades", map[string]string{"value": v})
+	}
+	if v, ok := value("unknown bot item "); ok {
+		return a.Tf("err.unknownBotItem", map[string]string{"value": v})
+	}
+	if v, ok := value("unknown boolean rule "); ok {
+		return a.Tf("err.unknownRule", map[string]string{"value": v})
+	}
+	if v, ok := value("unknown knife subclass "); ok {
+		return a.Tf("err.unknownKnife", map[string]string{"value": v})
+	}
+	if v, ok := value("invalid bind key "); ok {
+		return a.Tf("err.invalidBind", map[string]string{"value": v})
+	}
+	if v, ok := value("mode source missing: "); ok {
+		return a.Tf("err.modeSourceMissing", map[string]string{"err": v})
+	}
+	if v, ok := value("difficulty source missing: "); ok {
+		return a.Tf("err.difficultyMissing", map[string]string{"err": v})
+	}
+	if v, ok := value("launch steam: "); ok {
+		return a.Tf("err.launchSteam", map[string]string{"err": v})
+	}
+	if v, ok := value(core.LaunchOptionsErrorPrefix); ok {
+		return a.Tf("err.updateLaunchOptions", map[string]string{"err": v})
+	}
+	return msg
+}
+
+func (a *App) toast(msg string) {
+	if a.win == nil {
+		ui.Current().Toast(msg)
+		return
+	}
+	a.win.Update(func() { ui.Current().Toast(msg) })
+}
+
+func (a *App) desiredInsecure() bool {
+	return a.cfg.DesiredInsecure()
+}
+
+func (a *App) syncLaunchOptions(csgo string) (int, error) {
+	n, err := core.ReconcileLaunchOptions(csgo, a.desiredInsecure())
+	if err == nil && n > 0 && core.SteamRunning() {
+		a.launchOptionsReapply = true
+		a.notice.Set(a.T("notice.steamRunningLaunchOptions"))
+	}
+	return n, err
+}
+
+func (a *App) reportLaunchOptionsFailure(err error) {
+	a.fail(fmt.Errorf("%s%w", core.LaunchOptionsErrorPrefix, err))
+	text := a.Tf("notice.launchOptionsFailed", map[string]string{"err": a.errText(err)})
+	a.notice.Set(text)
+}
+
+func (a *App) reapplyLaunchOptions(csgo string) {
+	if !a.launchOptionsReapply || csgo == "" || core.SteamRunning() {
+		return
+	}
+	a.launchOptionsReapply = false
+	if _, err := core.ReconcileLaunchOptions(csgo, a.desiredInsecure()); err != nil {
+		a.reportLaunchOptionsFailure(err)
+		return
+	}
+	if a.notice.Peek() == a.T("notice.steamRunningLaunchOptions") {
+		a.notice.Set("")
+	}
+}
+
+func (a *App) applyMode(i int) {
+	csgo := a.csgoPath()
+	if csgo == "" {
+		return
+	}
+	mode := []string{"online", "bots"}[i]
+	if err := core.SetMode(csgo, mode); err != nil {
+		a.fail(err)
+		a.refresh(false)
+		return
+	}
+	a.modeIdx.Set(i)
+	a.cfg.SetMode(mode)
+	launchErr := false
+	if _, err := a.syncLaunchOptions(csgo); err != nil {
+		a.reportLaunchOptionsFailure(err)
+		launchErr = true
+	}
+	if core.CS2Running() {
+		a.pendingMode.Set(true)
+	} else if !launchErr {
+		a.toast(a.T("toast.modeChanged"))
+	}
+	if !launchErr && a.launchOptionsReapply && core.SteamRunning() {
+		a.notice.Set(a.T("notice.steamRunningLaunchOptions"))
+	}
+	a.refresh(false)
+	a.saveConfig()
+}
+
+func (a *App) applyDifficulty(i int) {
+	if i < 0 || i >= len(core.DifficultyLevels) {
+		return
+	}
+	csgo := a.csgoPath()
+	if csgo == "" {
+		return
+	}
+	level := core.DifficultyLevels[i]
+	if err := core.SetDifficulty(csgo, level); err != nil {
+		a.fail(err)
+		a.refresh(false)
+		return
+	}
+	if core.CS2Running() {
+		a.pendingDiff.Set(true)
+	} else {
+		a.toast(a.T("toast.difficultyChanged"))
+	}
+	a.refresh(false)
+	a.saveConfig()
+}
+
+func (a *App) applyAim(i int) {
+	csgo := a.csgoPath()
+	if csgo == "" {
+		return
+	}
+	if err := core.SetAim(csgo, aimValues[i]); err != nil {
+		a.fail(err)
+		a.refresh(false)
+		return
+	}
+	if core.CS2Running() {
+		a.pendingAim.Set(true)
+	} else {
+		a.toast(a.T("toast.aimChanged"))
+	}
+	a.refresh(false)
+	a.saveConfig()
+}
+
+func (a *App) applyNades(i int) {
+	csgo := a.csgoPath()
+	if csgo == "" {
+		return
+	}
+	if err := core.SetNades(csgo, nadesValues[i]); err != nil {
+		a.fail(err)
+		a.refresh(false)
+		return
+	}
+	if core.CS2Running() {
+		a.pendingNades.Set(true)
+	} else {
+		a.toast(a.T("toast.nadesChanged"))
+	}
+	a.refresh(false)
+	a.saveConfig()
+}
+
+func (a *App) applyBotItem(key string, on bool) {
+	csgo := a.csgoPath()
+	if csgo == "" {
+		return
+	}
+	if err := core.SetBotItem(csgo, key, on); err != nil {
+		a.fail(err)
+		if key == "skins" {
+			a.skins.Set(a.items.Get().Skins)
+		}
+		a.refresh(false)
+		return
+	}
+	if core.CS2Running() {
+		a.pendingItems.Set(true)
+		if sig := a.pendingBot[key]; sig != nil {
+			sig.Set(true)
+		}
+	} else {
+		a.toast(a.T("toast.botItemsChanged"))
+	}
+	a.refresh(false)
+	a.saveConfig()
+}
+
+func (a *App) applyRule(key string, on bool) {
+	csgo := a.csgoPath()
+	if csgo == "" {
+		return
+	}
+	if err := core.SetRule(csgo, key, on); err != nil {
+		a.fail(err)
+		a.refresh(false)
+		return
+	}
+	if core.CS2Running() {
+		a.pendingRules.Set(true)
+	} else {
+		a.toast(a.T("toast.rulesChanged"))
+	}
+	a.refresh(false)
+	a.saveConfig()
+}
+
+func (a *App) applyC4() {
+	csgo := a.csgoPath()
+	if csgo == "" {
+		return
+	}
+	saved := core.ReadRules(csgo)
+	restore := func() {
+		a.c4Text.Set(strconv.Itoa(saved.C4Timer))
+	}
+	n, err := strconv.Atoi(strings.TrimSpace(a.c4Text.Peek()))
+	if err != nil || n < 10 || n > 999 {
+		a.notice.Set(a.T("notice.c4Invalid"))
+		restore()
+		return
+	}
+	if n == saved.C4Timer {
+		return
+	}
+	if err := core.SetC4Timer(csgo, n); err != nil {
+		if errors.Is(err, core.ErrInvalidC4Timer) {
+			a.notice.Set(a.T("notice.c4Invalid"))
+			restore()
+			return
+		}
+		a.fail(err)
+		return
+	}
+	if core.CS2Running() {
+		a.pendingRules.Set(true)
+	} else {
+		a.toast(a.T("toast.rulesChanged"))
+	}
+	a.refresh(false)
+	a.saveConfig()
+}
+
+func (a *App) applyMolotov() {
+	csgo := a.csgoPath()
+	if csgo == "" {
+		return
+	}
+	saved := core.ReadRules(csgo)
+	restore := func() {
+		a.molotovText.Set(strconv.FormatFloat(saved.MolotovMultiplier, 'f', -1, 64))
+	}
+	v, err := strconv.ParseFloat(strings.TrimSpace(a.molotovText.Peek()), 64)
+	if err != nil || v < 0 || math.IsNaN(v) || math.IsInf(v, 0) {
+		a.notice.Set(a.T("notice.molotovInvalid"))
+		restore()
+		return
+	}
+	if v == saved.MolotovMultiplier {
+		return
+	}
+	if err := core.SetMolotovMultiplier(csgo, v); err != nil {
+		if errors.Is(err, core.ErrInvalidMolotovMultiplier) {
+			a.notice.Set(a.T("notice.molotovInvalid"))
+			restore()
+			return
+		}
+		a.fail(err)
+		return
+	}
+	if core.CS2Running() {
+		a.pendingRules.Set(true)
+	} else {
+		a.toast(a.T("toast.rulesChanged"))
+	}
+	a.refresh(false)
+	a.saveConfig()
+}
+
+func (a *App) applyDropKnives(key string, ids []string, enabled bool) bool {
+	csgo := a.csgoPath()
+	if csgo == "" {
+		return false
+	}
+	if err := core.SetDropKnives(csgo, key, ids, enabled); err != nil {
+		a.fail(err)
+		a.refresh(false)
+		return false
+	}
+	if core.CS2Running() {
+		a.pendingKnives.Set(true)
+	} else {
+		a.toast(a.T("toast.dropKnivesChanged"))
+	}
+	a.refresh(false)
+	a.saveConfig()
+	return true
+}
+
+func (a *App) applyDropKnivesEnabled(on bool) {
+	csgo := a.csgoPath()
+	if csgo == "" {
+		return
+	}
+	if err := core.SetDropKnivesEnabled(csgo, on); err != nil {
+		a.fail(err)
+		a.refresh(false)
+		return
+	}
+	if core.CS2Running() {
+		a.pendingKnives.Set(true)
+	} else {
+		a.toast(a.T("toast.dropKnivesChanged"))
+	}
+	a.refresh(false)
+	a.saveConfig()
+}
+
+func (a *App) launch() {
+	csgo := a.csgoPath()
+	if csgo == "" {
+		a.notice.Set(a.T("notice.chooseDirFirst"))
+		return
+	}
+	steamRunning := core.SteamRunning()
+	res, err := core.LaunchCS2(csgo, a.desiredInsecure())
+	if err != nil {
+		a.fail(err)
+		return
+	}
+	if res.Updated > 0 && steamRunning {
+		a.launchOptionsReapply = true
+		a.notice.Set(a.T("notice.steamRunningLaunchOptions"))
+	}
+	if res.Insecure {
+		a.toast(a.T("toast.launchingBot"))
+	} else {
+		a.toast(a.T("toast.launching"))
+	}
+}
+
+func (a *App) chooseDirectory() {
+	if a.win == nil {
+		return
+	}
+	title := a.T("dir.chooseTitle")
+	go func() {
+		paths, err := mygo.Dialog.Open(mygo.OpenDialogOptions{
+			Parent:    a.win,
+			Title:     title,
+			Directory: true,
+		})
+		if err != nil {
+			a.win.Update(func() { a.notice.Set(err.Error()) })
+			return
+		}
+		if len(paths) == 0 {
+			return
+		}
+		a.win.Update(func() { a.setDirectory(paths[0]) })
+	}()
+}
+
+func (a *App) setDirectory(path string) {
+	normalized := core.NormalizeCSGO(path)
+	if !core.IsCSGO(normalized) {
+		a.notice.Set(a.T("notice.invalidFolder"))
+		return
+	}
+	found := false
+	for _, p := range a.cfg.CustomPaths {
+		if core.SamePath(p, normalized) {
+			normalized = p
+			found = true
+			break
+		}
+	}
+	if !found {
+		a.cfg.CustomPaths = append(a.cfg.CustomPaths, normalized)
+	}
+	a.csgo.Set(normalized)
+	a.notice.Set("")
+	a.refresh(true)
+	a.saveDirectoryConfig()
+	a.toast(a.T("toast.folderSet"))
+}
+
+func (a *App) openDirectory() {
+	csgo := a.csgoPath()
+	if csgo == "" || !a.dirValid(csgo) {
+		return
+	}
+	if err := mygo.Shell.OpenPath(csgo); err != nil {
+		a.fail(err)
+	}
+}
+
+func (a *App) poll() {
+	if a.win != nil && (!a.win.IsVisible() || a.win.IsMinimized()) {
+		a.reapplyLaunchOptions(a.csgoPath())
+		return
+	}
+	a.refresh(false)
+}
+
+func (a *App) startPolling() {
+	go func() {
+		ticker := time.NewTicker(time.Second)
+		defer ticker.Stop()
+		for range ticker.C {
+			if a.win == nil {
+				continue
+			}
+			a.win.Update(a.poll)
+		}
+	}()
+}
+
+func main() {
+	mygo.App.SetName(appName)
+	if !mygo.App.RequestSingleInstanceLock() {
+		return
+	}
+	userData, err := mygo.App.Path(mygo.PathUserData)
+	if err != nil {
+		log.Fatal(err)
+	}
+	cfgPath := filepath.Join(userData, "config.json")
+	oldDir, _ := os.UserConfigDir()
+	oldPath := filepath.Join(oldDir, "com.cs2botimprover.panel", "config.json")
+	_ = core.MigrateConfig(oldPath, cfgPath)
+	cfg, err := core.LoadConfig(cfgPath)
+	if err != nil {
+		log.Printf("config: %v", err)
+	}
+	a := newApp(cfgPath, cfg)
+	a.applyAppearance()
+	mygo.App.OnSecondInstance(func([]string, string) { a.showWindow() })
+	mygo.App.OnBeforeQuit(func(*mygo.QuitEvent) { a.quitting = true })
+	a.refresh(true)
+
+	mygo.App.WhenReady(func() {
+		a.win = mygo.NewWindow(mygo.WindowOptions{
+			Title:             appName,
+			Width:             980,
+			Height:            700,
+			MinWidth:          780,
+			MinHeight:         560,
+			TitleBarStyle:     mygo.TitleBarHidden,
+			TitleBarHeight:    52,
+			HideWindowButtons: true,
+			StateKey:          "main",
+			BackgroundColor:   "light-dark(#f5f5f7, #1c1c1e)",
+			Content:           ui.View(a.view),
+		})
+		a.setupTray()
+		a.win.OnClose(func(e *mygo.CloseEvent) {
+			if a.quitting || a.tray == nil {
+				return
+			}
+			e.PreventDefault()
+			a.win.Hide()
+		})
+		a.win.OnShow(func() { a.refresh(false) })
+		a.win.OnRestore(func() { a.refresh(false) })
+		if a.showPending {
+			a.showPending = false
+			a.showWindow()
+		}
+		a.startPolling()
+		a.startUpdateCheck()
+	})
+	if err := mygo.App.Run(); err != nil {
+		log.Fatal(err)
+	}
+}
+
+func (a *App) setLanguage(code string) {
+	a.language.Set(code)
+	a.firstRun.Set(false)
+	a.cfg.Language = code
+	a.cfg.FirstRunDone = true
+	a.saveConfig()
+	a.langRev.Update(func(i int) int { return i + 1 })
+	if a.tray != nil {
+		a.tray.SetMenu(a.trayMenu())
+	}
+}

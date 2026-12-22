@@ -1,0 +1,163 @@
+package main
+
+import (
+	"errors"
+	"os"
+	"path/filepath"
+	"strings"
+	"testing"
+
+	"github.com/egoist/mygo/ui"
+
+	"github.com/hu3rror/cs2-Bot-Improver-Panel/internal/core"
+)
+
+func errorModalApp(t *testing.T, lang string) (*App, *ui.Tester) {
+	t.Helper()
+	cfg := core.DefaultConfig()
+	cfg.FirstRunDone = true
+	cfg.Language = lang
+	a := newApp(filepath.Join(t.TempDir(), "config.json"), cfg)
+	tt := ui.NewTester(a.view, 980, 700)
+	tt.Frame()
+	return a, tt
+}
+
+func TestErrorModalLocalizesInternalCategoryAndKeepsDetailCopy(t *testing.T) {
+	a, tt := errorModalApp(t, "schinese")
+	a.fail(errors.New("raw boom detail"))
+	tt.Frame()
+	if !tt.HasText(a.T("errcat.internal")) {
+		t.Fatalf("internal category not localized: %v", tt.Texts())
+	}
+	if tt.HasText("raw boom detail") {
+		t.Fatalf("internal detail shown as main message: %v", tt.Texts())
+	}
+	if !tt.HasText("E1099") {
+		t.Fatalf("internal code missing: %v", tt.Texts())
+	}
+	if err := tt.Click(a.T("err.copyCode")); err != nil {
+		t.Fatalf("copy error code: %v", err)
+	}
+	if got := tt.Clipboard(); got != "E1099 — raw boom detail" {
+		t.Fatalf("copied text = %q", got)
+	}
+}
+
+func TestErrorModalKeepsKnownCategoryBehavior(t *testing.T) {
+	a, tt := errorModalApp(t, "english")
+	a.fail(errors.New("steam executable not found"))
+	tt.Frame()
+	if !tt.HasText("Steam installation was not found.") {
+		t.Fatalf("known category message missing: %v", tt.Texts())
+	}
+}
+
+func TestClassifyErrorInternalAndLaunchOptions(t *testing.T) {
+	internal := classifyError(errors.New("raw boom detail"))
+	if internal.Code != "E1099" || internal.Category != "internal" {
+		t.Fatalf("internal classification = %+v", internal)
+	}
+	launch := classifyError(errors.New("update launch options: blocked"))
+	if launch.Code != "E1014" || launch.Category != "steam" {
+		t.Fatalf("launch options classification = %+v", launch)
+	}
+}
+
+func brokenLaunchOptionsFixture(t *testing.T) (*App, *ui.Tester) {
+	t.Helper()
+	requireIsolatedSteam(t)
+	root := t.TempDir()
+	csgo := filepath.Join(root, "steamapps", "common", "Counter-Strike Global Offensive", "game", "csgo")
+	if err := os.MkdirAll(filepath.Join(csgo, "cfg"), 0o755); err != nil {
+		t.Fatal(err)
+	}
+	original := "SearchPaths\n{\n\tGame_LowViolence\tcsgo_lv // Perfect World content override\n\n\tGame\tcsgo\n\tGame\tcore\n}\n"
+	if err := os.WriteFile(filepath.Join(csgo, "gameinfo.gi"), []byte(original), 0o644); err != nil {
+		t.Fatal(err)
+	}
+	badVdf := filepath.Join(root, "userdata", "111", "config", "localconfig.vdf")
+	if err := os.MkdirAll(badVdf, 0o755); err != nil {
+		t.Fatal(err)
+	}
+	cfg := core.DefaultConfig()
+	cfg.FirstRunDone = true
+	cfg.CSGOPath = csgo
+	cfg.Language = "english"
+	cfg.SetMode("online")
+	a := newApp(filepath.Join(t.TempDir(), "config.json"), cfg)
+	a.refresh(true)
+	tt := ui.NewTester(a.view, 980, 700)
+	tt.Frame()
+	return a, tt
+}
+
+func assertLaunchOptionsModal(t *testing.T, a *App, tt *ui.Tester) {
+	t.Helper()
+	tt.Frame()
+	if !tt.HasText("E1014") {
+		t.Fatalf("E1014 missing: %v", tt.Texts())
+	}
+	if !tt.HasText("Could not update Steam launch options:") {
+		t.Fatalf("localized launch-options message missing: %v", tt.Texts())
+	}
+	if err := tt.Click(a.T("err.copyCode")); err != nil {
+		t.Fatalf("copy error code: %v", err)
+	}
+	clip := tt.Clipboard()
+	if !strings.HasPrefix(clip, "E1014 — update launch options: ") {
+		t.Fatalf("copied E1014 text = %q", clip)
+	}
+}
+
+func TestLaunchFailureShowsE1014AndLocalizedMessage(t *testing.T) {
+	a, tt := brokenLaunchOptionsFixture(t)
+	if err := tt.Click("Start CS2"); err != nil {
+		t.Fatalf("click launch: %v", err)
+	}
+	assertLaunchOptionsModal(t, a, tt)
+}
+
+func TestModeSwitchLaunchOptionsFailureShowsE1014AndLocalizedMessage(t *testing.T) {
+	a, tt := brokenLaunchOptionsFixture(t)
+	if err := tt.Click("Play against bots"); err != nil {
+		t.Fatalf("click bot mode: %v", err)
+	}
+	assertLaunchOptionsModal(t, a, tt)
+}
+
+func TestDeferredLaunchOptionsFailureShowsE1014AndLocalizedMessage(t *testing.T) {
+	a, tt := brokenLaunchOptionsFixture(t)
+	a.launchOptionsReapply = true
+	a.refresh(false)
+	assertLaunchOptionsModal(t, a, tt)
+}
+
+func TestLocalizedVisibleLabels(t *testing.T) {
+	a, tt := errorModalApp(t, "english")
+	a.csgo.Set("/some/csgo")
+	a.mode.Set(core.ModeInfo{OnlinePresent: true, BotsPresent: true, UserCount: 2})
+	tt.Frame()
+	if !hasAccessDescription(tt, "online file ready, bot file ready") {
+		t.Fatalf("english mode info missing: %v", tt.Texts())
+	}
+	a.setLanguage("schinese")
+	tt.Frame()
+	if !hasAccessDescription(tt, "在线文件就绪，机器人文件就绪") {
+		t.Fatalf("schinese mode info missing: %v", tt.Texts())
+	}
+	for _, lang := range Languages {
+		if got := translate(lang.Code, "dir.chooseTitle"); got == "" || got == "dir.chooseTitle" {
+			t.Errorf("%s: dir.chooseTitle = %q", lang.Code, got)
+		}
+	}
+}
+
+func hasAccessDescription(tt *ui.Tester, want string) bool {
+	for _, info := range tt.AccessAll() {
+		if strings.Contains(info.Description, want) {
+			return true
+		}
+	}
+	return false
+}

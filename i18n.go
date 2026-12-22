@@ -1,0 +1,289 @@
+package main
+
+import (
+	"embed"
+	"encoding/json"
+	"strings"
+)
+
+type Language struct {
+	Code   string
+	Native string
+}
+
+var Languages = []Language{
+	{"brazilian", "Brasileiro"},
+	{"bulgarian", "Български"},
+	{"czech", "Čeština"},
+	{"danish", "Dansk"},
+	{"dutch", "Nederlands"},
+	{"english", "English"},
+	{"finnish", "Suomi"},
+	{"french", "Français"},
+	{"german", "Deutsch"},
+	{"greek", "Ελληνικά"},
+	{"hungarian", "Magyar"},
+	{"indonesian", "Indonesia"},
+	{"italian", "Italiano"},
+	{"japanese", "日本語"},
+	{"koreana", "한국어"},
+	{"latam", "Latinoamérica"},
+	{"norwegian", "Norsk"},
+	{"polish", "Polski"},
+	{"portuguese", "Português"},
+	{"schinese", "简体中文"},
+	{"tchinese", "繁體中文"},
+	{"romanian", "Română"},
+	{"russian", "Русский"},
+	{"spanish", "Español"},
+	{"swedish", "Svenska"},
+	{"thai", "ไทย"},
+	{"turkish", "Türkçe"},
+	{"ukrainian", "Українська"},
+	{"vietnamese", "Tiếng Việt"},
+}
+
+//go:embed data/i18n.json
+var i18nJSON []byte
+
+//go:embed data/extra/*.json
+var extraDictFiles embed.FS
+
+var dictionaries map[string]map[string]string
+
+var extraEN = map[string]string{
+	"nav.overview":                     "Overview",
+	"app.running":                      "Running",
+	"app.closed":                       "Not running",
+	"st.cs2":                           "CS2",
+	"app.update":                       "Update v{tag}",
+	"updates.title":                    "Updates",
+	"updates.panel":                    "Panel software",
+	"updates.upstream":                 "Upstream patch",
+	"updates.upstreamLatest":           "Latest: {tag}",
+	"updates.upToDate":                 "Up to date",
+	"updates.open":                     "Open release page",
+	"updates.check":                    "Check for updates",
+	"updates.checking":                 "Checking...",
+	"updates.confirmTitle":             "Update Panel software?",
+	"updates.install":                  "Install update",
+	"updates.cancel":                   "Cancel",
+	"updates.progress":                 "Downloading update...",
+	"updates.checkFailed":              "Could not check for Panel software updates.",
+	"updates.installFailed":            "Could not install the Panel software update.",
+	"common.dismiss":                   "Dismiss",
+	"dir.chooseTitle":                  "Choose Counter-Strike 2 game/csgo folder",
+	"dir.candidates":                   "Found more than one installation. Pick one:",
+	"mode.desc":                        "Online keeps the normal game mode. Bot mode loads the bot addons and uses -insecure.",
+	"mode.info":                        "Game info: {text}",
+	"mode.separator":                   ", ",
+	"mode.onlineReady":                 "online file ready",
+	"mode.botsReady":                   "bot file ready",
+	"mode.steamUsers":                  "{n} Steam users",
+	"mode.noFiles":                     "No online or bot gameinfo backup was found.",
+	"diff.desc":                        "Switches the bot profile packed into overrides/botprofile.vpk.",
+	"diff.active":                      "Active: {level}",
+	"diff.none":                        "No active bot profile.",
+	"diff.low":                         "Low",
+	"diff.medium":                      "Medium",
+	"diff.high":                        "High",
+	"aim.head":                         "Head",
+	"aim.mixed":                        "Mixed",
+	"aim.body":                         "Body",
+	"nades.max":                        "Max",
+	"nades.more":                       "More",
+	"nades.normal":                     "Normal",
+	"nades.less":                       "Less",
+	"nades.off":                        "Off",
+	"bi.weapons":                       "Weapons",
+	"bi.knives":                        "Knives",
+	"bi.gloves":                        "Gloves",
+	"bi.stickers":                      "Stickers",
+	"bi.charms":                        "Charms",
+	"bi.desc":                          "Each toggle writes a bot_randomizer line into all three bot configs. Profiles uses bh_identity_mode.",
+	"rules.title":                      "Rules",
+	"rules.game":                       "Game rules",
+	"rules.overtime":                   "Overtime",
+	"rules.friendly":                   "Friendly fire",
+	"rules.boosting":                   "Boosting / solid enemies",
+	"rules.bhop":                       "Bunny hopping",
+	"rules.desc":                       "Written to the bot configs after the gamemode config, so these values win.",
+	"rules.numbers":                    "Numbers",
+	"rules.c4":                         "C4 timer",
+	"rules.c4hint":                     "mp_c4timer, 10 to 999 seconds",
+	"rules.molotov":                    "Molotov multiplier",
+	"rules.molotovhint":                "inferno_damage and inferno_damage_ct, 0 or more",
+	"rules.reset":                      "Reset all rules",
+	"settings.install":                 "Installation",
+	"settings.noFolder":                "No game/csgo folder selected.",
+	"settings.choose":                  "Choose folder",
+	"settings.open":                    "Open folder",
+	"settings.language":                "Language",
+	"settings.appearance":              "Appearance",
+	"appearance.system":                "System",
+	"appearance.light":                 "Light",
+	"appearance.dark":                  "Dark",
+	"settings.about":                   "About",
+	"settings.aboutText":               "CS2 Bot Improver panel, rewritten with mygo native UI.",
+	"settings.version":                 "Version {v}",
+	"settings.devs":                    "Contributors",
+	"settings.panelRepo":               "Panel software repository",
+	"settings.upstreamRepo":            "Upstream patch repository",
+	"first.title":                      "Choose your language",
+	"pre.aimDesc":                      "Written as bot_aim in all three bot configs.",
+	"pre.nadesDesc":                    "Written as bot_nades in all three bot configs.",
+	"pre.teamsDesc":                    "Copy a ready-made bot_add block into the CS2 console.",
+	"pre.copyBlock":                    "Copy block",
+	"pre.dropDesc":                     "Binds subclass_create commands to one key, and writes mp_drop_knife_enable.",
+	"pre.enabled":                      "Drop knives enabled",
+	"pre.bindKey":                      "Bind key",
+	"pre.noKnives":                     "No knives selected",
+	"pre.selectedCount":                "{n} selected",
+	"pre.cancel":                       "Cancel",
+	"side.label":                       "Side",
+	"tb.maximize":                      "Maximize",
+	"notice.invalidDir":                "The configured CS2 directory is not valid.",
+	"notice.cfgInconsistent":           "Bot config files are inconsistent: {fields}",
+	"notice.launchOptionsFailed":       "Mode changed, but Steam launch options were not updated: {err}",
+	"notice.steamRunningLaunchOptions": "Steam is running. Launch options were updated, but Steam may overwrite them when it exits. The panel will apply them again.",
+	"notice.c4Invalid":                 "C4 timer must be a whole number from 10 to 999.",
+	"notice.molotovInvalid":            "Molotov damage must be a number of 0 or more.",
+	"notice.chooseDirFirst":            "Choose the CS2 directory first.",
+	"notice.invalidFolder":             "That is not a valid CS2 game/csgo folder.",
+	"toast.modeChanged":                "Mode changed",
+	"toast.difficultyChanged":          "Bot difficulty changed",
+	"toast.aimChanged":                 "Aim preset changed",
+	"toast.nadesChanged":               "Grenade preset changed",
+	"toast.botItemsChanged":            "Bot items changed",
+	"toast.rulesChanged":               "Rules changed",
+	"toast.dropKnivesChanged":          "Drop knives changed",
+	"toast.rulesReset":                 "Rules reset",
+	"toast.folderSet":                  "CS2 folder set",
+	"toast.launchingBot":               "Launching CS2 in bot mode",
+	"toast.launching":                  "Launching CS2",
+	"err.dirNotSet":                    "CS2 directory is not set.",
+	"err.cfgMissing":                   "Bot config files were not found.",
+	"err.modeUnknown":                  "The current game mode is unknown.",
+	"err.modeSourceMissing":            "Mode source is missing: {err}",
+	"err.difficultyMissing":            "Difficulty source is missing: {err}",
+	"err.onlineHasBots":                "backup/Online/gameinfo.gi still has bot search paths.",
+	"err.botsNoPaths":                  "backup/WithBots/gameinfo.gi has no bot search paths.",
+	"err.modeSwitchBots":               "gameinfo.gi did not switch to bots.",
+	"err.modeSwitchOnline":             "gameinfo.gi did not switch to online.",
+	"err.invalidBind":                  "Invalid bind key: {value}",
+	"err.c4Range":                      "C4 timer must be between 10 and 999.",
+	"err.molotovRange":                 "Molotov multiplier must be 0 or more.",
+	"err.unknownMode":                  "Unknown mode: {value}",
+	"err.unknownDifficulty":            "Unknown difficulty: {value}",
+	"err.unknownAim":                   "Unknown aim preset: {value}",
+	"err.unknownNades":                 "Unknown nades preset: {value}",
+	"err.unknownBotItem":               "Unknown bot item: {value}",
+	"err.unknownRule":                  "Unknown rule: {value}",
+	"err.unknownKnife":                 "Unknown knife: {value}",
+	"err.diffVerify":                   "Difficulty copy verification failed.",
+	"err.steamNotFound":                "Steam executable was not found.",
+	"err.steamRootNotFound":            "Steam root was not found.",
+	"err.launchSteam":                  "Could not launch Steam: {err}",
+	"err.updateLaunchOptions":          "Could not update Steam launch options: {err}",
+	"tray.show":                        "Show panel",
+	"tray.quit":                        "Quit",
+}
+
+func init() {
+	if err := json.Unmarshal(i18nJSON, &dictionaries); err != nil {
+		dictionaries = map[string]map[string]string{}
+	}
+	en := dictionaries["english"]
+	if en == nil {
+		en = map[string]string{}
+		dictionaries["english"] = en
+	}
+	for k, v := range extraEN {
+		if _, ok := en[k]; !ok {
+			en[k] = v
+		}
+	}
+	for _, lang := range Languages {
+		d := dictionaries[lang.Code]
+		if d == nil {
+			d = map[string]string{}
+			dictionaries[lang.Code] = d
+		}
+		if lang.Code == "english" {
+			continue
+		}
+		b, err := extraDictFiles.ReadFile("data/extra/" + lang.Code + ".json")
+		if err != nil {
+			continue
+		}
+		var extra map[string]string
+		if json.Unmarshal(b, &extra) != nil {
+			continue
+		}
+		for k, v := range extra {
+			if _, ok := d[k]; !ok {
+				d[k] = v
+			}
+		}
+	}
+}
+func translate(lang, key string) string {
+	if d := dictionaries[lang]; d != nil {
+		if v, ok := d[key]; ok && v != "" {
+			return v
+		}
+	}
+	if v, ok := dictionaries["english"][key]; ok {
+		return v
+	}
+	return key
+}
+
+func fill(text string, params map[string]string) string {
+	for k, v := range params {
+		text = strings.ReplaceAll(text, "{"+k+"}", v)
+	}
+	return text
+}
+
+func (a *App) T(key string) string {
+	return translate(a.language.Get(), key)
+}
+
+func (a *App) Tf(key string, params map[string]string) string {
+	return fill(a.T(key), params)
+}
+
+func languageCodes() []string {
+	out := make([]string, len(Languages))
+	for i, l := range Languages {
+		out[i] = l.Code
+	}
+	return out
+}
+
+func languageNative(code string) string {
+	for _, l := range Languages {
+		if l.Code == code {
+			return l.Native
+		}
+	}
+	return code
+}
+
+func languageNames() []string {
+	out := make([]string, len(Languages))
+	for i, l := range Languages {
+		out[i] = l.Native
+	}
+	return out
+}
+
+func languageCode(native string) string {
+	for _, l := range Languages {
+		if l.Native == native {
+			return l.Code
+		}
+	}
+	return "english"
+}
