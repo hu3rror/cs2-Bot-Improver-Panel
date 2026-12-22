@@ -1,0 +1,235 @@
+GAME MODE
+scouts_on
+scouts_off
+
+CONNECTION
+status
+
+BOT AIM STYLE
+
+bot_aim head
+bot_aim mixed
+bot_aim body
+
+BOT NADE THROWING
+
+bot_nades max
+bot_nades more
+bot_nades normal
+bot_nades less
+bot_nades off
+
+BOT MANAGEMENT
+
+bot_kick
+bot_kick t
+bot_kick ct
+bot_add
+bot_add_t
+bot_add_ct
+bot_quota
+mp_restartgame 1
+
+ADD TEAMS
+
+1. 1win
+
+bot_add_ct "ArtFr0st";bot_add_ct "Ax1Le";bot_add_ct "BELCHONOKK";bot_add_ct "fame";bot_add_ct "nafany";mp_teamlogo_1 nologo;mp_teamname_1 1win
+
+bot_add_t "ArtFr0st";bot_add_t "Ax1Le";bot_add_t "BELCHONOKK";bot_add_t "fame";bot_add_t "nafany";mp_teamlogo_2 nologo;mp_teamname_2 1win
+
+2. 100 Thieves
+
+bot_add_ct "device";bot_add_ct "Gizmy";bot_add_ct "poiii";bot_add_ct "rain";bot_add_ct "sirah";mp_teamlogo_1 thv;mp_teamname_1 100 Thieves
+
+bot_add_t "device";bot_add_t "Gizmy";bot_add_t "poiii";bot_add_t "rain";bot_add_t "sirah";mp_teamlogo_2 thv;mp_teamname_2 100 Thieves
+
+3. B8
+
+bot_add_ct "npl";bot_add_ct "s1zzi";bot_add_ct "kensizor";bot_add_ct "alex666";bot_add_ct "esenthial";mp_teamlogo_1 b8;mp_teamname_1 B8
+
+bot_add_t "npl";bot_add_t "s1zzi";bot_add_t "kensizor";bot_add_t "alex666";bot_add_t "esenthial";mp_teamlogo_2 b8;mp_teamname_2 B8
+
+4. BetBoom
+
+bot_add_ct "Boombl4";bot_add_ct "d1Ledez";bot_add_ct "Magnojez";bot_add_ct "S1ren";bot_add_ct "zorte";mp_teamlogo_1 bb;mp_teamname_1 BetBoom
+
+bot_add_t "Boombl4";bot_add_t "d1Ledez";bot_add_t "Magnojez";bot_add_t "S1ren";bot_add_t "zorte";mp_teamlogo_2 bb;mp_teamname_2 BetBoom
+
+5. BIG
+
+bot_add_ct "blameF";bot_add_ct "faveN";bot_add_ct "gr1ks";bot_add_ct "JDC";bot_add_ct "tabseN";mp_teamlogo_1 big;mp_teamname_1 BIG
+
+bot_add_t "blameF";bot_add_t "faveN";bot_add_t "gr1ks";bot_add_t "JDC";bot_add_t "tabseN";mp_teamlogo_2 big;mp_teamname_2 BIG
+
+6. Envy
+
+bot_add_ct "Maka";bot_add_ct "misutaaa";bot_add_ct "Lucky";bot_add_ct "Kursy";bot_add_ct "Graviti";mp_teamlogo_1 nv;mp_teamname_1 Envy
+
+bot_add_t "Maka";bot_add_t "misutaaa";bot_add_t "Lucky";bot_add_t "Kursy";bot_add_t "Graviti";mp_teamlogo_2 nv;mp_teamname_2 Envy
+
+7. Eternal Fire
+
+bot_add_ct "MisteM";bot_add_ct "regali";bot_add_ct "jottAAA";bot_add_ct "Kvem";bot_add_ct "soulfly";mp_teamlogo_1 eter;mp_teamname_1 Eternal Fire
+
+bot_add_t "MisteM";bot_add_t "regali";bot_add_t "jottAAA";bot_add_t "Kvem";bot_add_t "soulfly";mp_teamlogo_2 eter;mp_teamname_2 Eternal Fire
+
+8. Falcons
+
+bot_add_ct "karrigan";bot_add_ct "kyousuke";bot_add_ct "m0NESY";bot_add_ct "NiKo";bot_add_ct "TeSeS";mp_teamlogo_1 fal;mp_teamname_1 Falcons
+
+bot_add_t "karrigan";bot_add_t "kyousuke";bot_add_t "m0NESY";bot_add_t "NiKo";bot_add_t "TeSeS";mp_teamlogo_2 fal;mp_teamname_2 Falcons
+
+9. FlyQuest
+
+bot_add_ct "aliStair";bot_add_ct "INS";bot_add_ct "Vexite";bot_add_ct "jks";bot_add_ct "nettik";mp_teamlogo_1 fq;mp_teamname_1 FlyQuest
+
+bot_add_t "aliStair";bot_add_t "INS";bot_add_t "Vexite";bot_add_t "jks";bot_add_t "nettik";mp_teamlogo_2 fq;mp_teamname_2 FlyQuest
+
+10. fnatic
+
+bot_add_ct "cairne";bot_add_ct "fEAR";bot_add_ct "jackasmo";bot_add_ct "jambo";bot_add_ct "mazay";mp_teamlogo_1 fntc;mp_teamname_1 fnatic
+
+bot_add_t "cairne";bot_add_t "fEAR";bot_add_t "jackasmo";bot_add_t "jambo";bot_add_t "mazay";mp_teamlogo_2 fntc;mp_teamname_2 fnatic
+
+11. FURIA
+
+bot_add_ct "FalleN";bot_add_ct "KSCERATO";bot_add_ct "molodoy";bot_add_ct "YEKINDAR";bot_add_ct "yuurih";mp_teamlogo_1 furi;mp_teamname_1 FURIA
+
+bot_add_t "FalleN";bot_add_t "KSCERATO";bot_add_t "molodoy";bot_add_t "YEKINDAR";bot_add_t "yuurih";mp_teamlogo_2 furi;mp_teamname_2 FURIA
+
+12. FUT
+
+bot_add_ct "dem0n";bot_add_ct "dziugss";bot_add_ct "Krabeni";bot_add_ct "SunPayus";bot_add_ct "xfl0ud";mp_teamlogo_1 fut;mp_teamname_1 FUT
+
+bot_add_t "dem0n";bot_add_t "dziugss";bot_add_t "Krabeni";bot_add_t "SunPayus";bot_add_t "xfl0ud";mp_teamlogo_2 fut;mp_teamname_2 FUT
+
+13. G2
+
+bot_add_ct "HeavyGod";bot_add_ct "huNter-";bot_add_ct "MATYS";bot_add_ct "NertZ";bot_add_ct "r1nkle";mp_teamlogo_1 g2;mp_teamname_1 G2
+
+bot_add_t "HeavyGod";bot_add_t "huNter-";bot_add_t "MATYS";bot_add_t "NertZ";bot_add_t "r1nkle";mp_teamlogo_2 g2;mp_teamname_2 G2
+
+14. GamerLegion
+
+bot_add_ct "shalfey";bot_add_ct "hypex";bot_add_ct "REZ";bot_add_ct "FL4MUS";bot_add_ct "Tauson";mp_teamlogo_1 gl;mp_teamname_1 GamerLegion
+
+bot_add_t "shalfey";bot_add_t "hypex";bot_add_t "REZ";bot_add_t "FL4MUS";bot_add_t "Tauson";mp_teamlogo_2 gl;mp_teamname_2 GamerLegion
+
+15. HEROIC
+
+bot_add_ct "Chr1zN";bot_add_ct "MartinezSa";bot_add_ct "nilo";bot_add_ct "Brollan";bot_add_ct "susp";mp_teamlogo_1 hero;mp_teamname_1 HEROIC
+
+bot_add_t "Chr1zN";bot_add_t "MartinezSa";bot_add_t "nilo";bot_add_t "Brollan";bot_add_t "susp";mp_teamlogo_2 hero;mp_teamname_2 HEROIC
+
+16. Legacy
+
+bot_add_ct "arT";bot_add_ct "dumau";bot_add_ct "latto";bot_add_ct "n1ssim";bot_add_ct "try";mp_teamlogo_1 lgcy;mp_teamname_1 Legacy
+
+bot_add_t "arT";bot_add_t "dumau";bot_add_t "latto";bot_add_t "n1ssim";bot_add_t "try";mp_teamlogo_2 lgcy;mp_teamname_2 Legacy
+
+17. Liquid
+
+bot_add_ct "EliGE";bot_add_ct "Jorko";bot_add_ct "JT";bot_add_ct "malbsMd";bot_add_ct "NAF";mp_teamlogo_1 liq;mp_teamname_1 Liquid
+
+bot_add_t "EliGE";bot_add_t "Jorko";bot_add_t "JT";bot_add_t "malbsMd";bot_add_t "NAF";mp_teamlogo_2 liq;mp_teamname_2 Liquid
+
+18. MIBR
+
+bot_add_ct "insani";bot_add_ct "LNZ";bot_add_ct "nqz";bot_add_ct "tomaszin";bot_add_ct "venomzera";mp_teamlogo_1 mibr;mp_teamname_1 MIBR
+
+bot_add_t "insani";bot_add_t "LNZ";bot_add_t "nqz";bot_add_t "tomaszin";bot_add_t "venomzera";mp_teamlogo_2 mibr;mp_teamname_2 MIBR
+
+19. MOUZ
+
+bot_add_ct "PR";bot_add_ct "Spinx";bot_add_ct "torzsi";bot_add_ct "xelex";bot_add_ct "xertioN";mp_teamlogo_1 mouz;mp_teamname_1 MOUZ
+
+bot_add_t "PR";bot_add_t "Spinx";bot_add_t "torzsi";bot_add_t "xelex";bot_add_t "xertioN";mp_teamlogo_2 mouz;mp_teamname_2 MOUZ
+
+20. Natus Vincere
+
+bot_add_ct "Aleksib";bot_add_ct "b1t";bot_add_ct "iM";bot_add_ct "makazze";bot_add_ct "w0nderful";mp_teamlogo_1 navi;mp_teamname_1 Natus Vincere
+
+bot_add_t "Aleksib";bot_add_t "b1t";bot_add_t "iM";bot_add_t "makazze";bot_add_t "w0nderful";mp_teamlogo_2 navi;mp_teamname_2 Natus Vincere
+
+21. Nemiga
+
+bot_add_ct "KaiR0N-";bot_add_ct "khaN";bot_add_ct "robo";bot_add_ct "syph0";bot_add_ct "Xant3r";mp_teamlogo_1 nemi;mp_teamname_1 Nemiga
+
+bot_add_t "KaiR0N-";bot_add_t "khaN";bot_add_t "robo";bot_add_t "syph0";bot_add_t "Xant3r";mp_teamlogo_2 nemi;mp_teamname_2 Nemiga
+
+22. Ninjas in Pyjamas
+
+bot_add_ct "adamb";bot_add_ct "Krimbo";bot_add_ct "sjuush";bot_add_ct "stavn";bot_add_ct "xKacpersky";mp_teamlogo_1 nip;mp_teamname_1 Ninjas in Pyjamas
+
+bot_add_t "adamb";bot_add_t "Krimbo";bot_add_t "sjuush";bot_add_t "stavn";bot_add_t "xKacpersky";mp_teamlogo_2 nip;mp_teamname_2 Ninjas in Pyjamas
+
+23. NRG
+
+bot_add_ct "nitr0";bot_add_ct "hallzerk";bot_add_ct "Grim";bot_add_ct "Sonic";bot_add_ct "Jeorge";mp_teamlogo_1 nrg;mp_teamname_1 NRG
+
+bot_add_t "nitr0";bot_add_t "hallzerk";bot_add_t "Grim";bot_add_t "Sonic";bot_add_t "Jeorge";mp_teamlogo_2 nrg;mp_teamname_2 NRG
+
+24. OG
+
+bot_add_ct "bodyy";bot_add_ct "Chucky";bot_add_ct "spooke";bot_add_ct "Ex3rcice";bot_add_ct "nut nut";mp_teamlogo_1 og;mp_teamname_1 OG
+
+bot_add_t "bodyy";bot_add_t "Chucky";bot_add_t "spooke";bot_add_t "Ex3rcice";bot_add_t "nut nut";mp_teamlogo_2 og;mp_teamname_2 OG
+
+25. PARIVISION
+
+bot_add_ct "FL1T";bot_add_ct "HObbit";bot_add_ct "Jame";bot_add_ct "xiELO";bot_add_ct "zweih";mp_teamlogo_1 pari;mp_teamname_1 PARIVISION
+
+bot_add_t "FL1T";bot_add_t "HObbit";bot_add_t "Jame";bot_add_t "xiELO";bot_add_t "zweih";mp_teamlogo_2 pari;mp_teamname_2 PARIVISION
+
+26. Spirit
+
+bot_add_ct "donk";bot_add_ct "magixx";bot_add_ct "sh1ro";bot_add_ct "tN1R";bot_add_ct "zont1x";mp_teamlogo_1 spir;mp_teamname_1 Spirit
+
+bot_add_t "donk";bot_add_t "magixx";bot_add_t "sh1ro";bot_add_t "tN1R";bot_add_t "zont1x";mp_teamlogo_2 spir;mp_teamname_2 Spirit
+
+27. The MongolZ
+
+bot_add_ct "910";bot_add_ct "bLitz";bot_add_ct "cobrazera";bot_add_ct "nin9";bot_add_ct "Techno";mp_teamlogo_1 mngz;mp_teamname_1 The MongolZ
+
+bot_add_t "910";bot_add_t "bLitz";bot_add_t "cobrazera";bot_add_t "nin9";bot_add_t "Techno";mp_teamlogo_2 mngz;mp_teamname_2 The MongolZ
+
+28. Vitality
+
+bot_add_ct "apEX";bot_add_ct "flameZ";bot_add_ct "mezii";bot_add_ct "ropz";bot_add_ct "ZywOo";mp_teamlogo_1 vita;mp_teamname_1 Vitality
+
+bot_add_t "apEX";bot_add_t "flameZ";bot_add_t "mezii";bot_add_t "ropz";bot_add_t "ZywOo";mp_teamlogo_2 vita;mp_teamname_2 Vitality
+
+COORDINATED BUY
+
+elite
+p250
+fn57
+deagle
+cz75a
+r8
+mac10
+mp9
+mp7
+mp5sd
+ump45
+p90
+bison
+nova
+xm1014
+mag7
+sawedoff
+galilar
+famas
+ak47
+m4a1s
+m4a1
+sg556
+aug
+ssg08
+awp
+g3sg1
+scar20
+m249
+negev
+bot_buy
