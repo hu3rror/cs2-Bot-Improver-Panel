@@ -204,11 +204,11 @@ func (a *App) updateDialog() {
 		if up == nil {
 			return
 		}
-		ui.Column().Style(s.Gap(12), s.Width(460)).Children(func() {
-			ui.Text(a.T("updates.confirmTitle")).Style(title)
-			ui.Text(a.Tf("settings.version", map[string]string{"v": up.Version})).Style(body)
+		ui.Column().Style(s.Gap(currentTheme().Space(3)), s.Width(460)).Children(func() {
+			ui.Text(a.T("updates.confirmTitle")).Style(titleStyle())
+			ui.Text(a.Tf("settings.version", map[string]string{"v": up.Version}))
 			if up.Notes != "" {
-				ui.Text(up.Notes).Style(body)
+				ui.Text(up.Notes)
 			}
 			ui.Row().Style(s.Align(s.Center)).Children(func() {
 				ui.Box().Style(s.Grow(1))
@@ -218,7 +218,7 @@ func (a *App) updateDialog() {
 				})
 			})
 			ui.Show(a.updating, func() {
-				ui.Text(a.T("updates.progress")).Style(body)
+				ui.Text(a.T("updates.progress"))
 				ui.ProgressBar(func() float64 { return a.updateProgress.Get() }).Label(a.T("updates.progress"))
 			})
 		})

@@ -10,13 +10,44 @@ import (
 )
 
 var (
-	pageBG  = s.LightDark(s.Hex("#f5f5f7"), s.Hex("#1c1c1e"))
-	cardBG  = s.LightDark(s.Hex("#ffffff"), s.Hex("#2c2c2e"))
-	card    = s.Of(s.Padding(18), s.Radius(14), s.Background(cardBG), s.BorderWidth(1), s.BorderColor(s.Palette.Border), s.Gap(12))
-	title   = s.Of(s.FontSize(22), s.FontWeight(s.Bold))
-	body    = s.FontSize(14)
 	divider = s.Of(s.Width(1), s.Background(s.Palette.Border))
 )
+
+func currentTheme() *ui.Theme {
+	return ui.Current().Theme()
+}
+
+func cardStyle() s.Attr {
+	t := currentTheme()
+	return s.Of(s.Padding(t.Space(4)), s.Radius(t.Radius), s.Background(s.Palette.Background), s.BorderWidth(1), s.BorderColor(s.Palette.Border), s.Gap(t.Space(3)))
+}
+
+func sectionStyle() s.Attr {
+	return s.Of(s.Gap(currentTheme().Space(2.5)))
+}
+
+func rowStyle() s.Attr {
+	t := currentTheme()
+	return s.Of(s.Direction(s.Horizontal), s.Align(s.Center), s.Gap(t.Space(3)), s.Padding(t.Space(2.5), 0))
+}
+
+func titleStyle() s.Attr {
+	t := currentTheme()
+	return s.Of(s.FontSize(t.Rem(1.6)), s.FontWeight(s.Bold))
+}
+
+func headingStyle() s.Attr {
+	t := currentTheme()
+	return s.Of(s.FontSize(t.Rem(1.1)), s.FontWeight(s.Semibold))
+}
+
+func smallStyle() s.Attr {
+	return s.FontSize(currentTheme().Rem(0.85))
+}
+
+func tinyStyle() s.Attr {
+	return s.FontSize(currentTheme().Rem(0.75))
+}
 
 const (
 	pageDashboard = "dashboard"
@@ -38,9 +69,10 @@ var pageTitles = map[string]string{
 
 func (a *App) view() {
 	c := ui.Current()
-	c.Root().Style(s.Background(pageBG))
+	c.Root().Style(s.Background(s.Palette.Surface))
 	ui.Dynamic(func() {
 		_ = a.langRev.Get()
+		_ = ui.Current().Theme()
 		ui.Column().Style(s.Width(s.Fill), s.Height(s.Fill)).Children(func() {
 			a.titleBar()
 			ui.Row().Style(s.Width(s.Fill), s.Grow(1), s.Align(s.Stretch)).Children(func() {
@@ -57,19 +89,23 @@ func (a *App) view() {
 	})
 }
 
-func (a *App) dot(color s.Color, label string, onclick func()) {
-	ui.Box().Style(s.Of(s.Width(12), s.Height(12), s.Radius(6), s.Background(color))).
-		Role(ui.RoleButton).Focusable().Label(label).Tooltip(label).OnClick(onclick)
-}
-
 func (a *App) titleBar() {
-	ui.Row().Style(s.Of(s.Height(52), s.NoShrink(true), s.Direction(s.Horizontal), s.Align(s.Center), s.Padding(14, 16), s.Gap(12))).DragWindow().Children(func() {
-		ui.Row().Style(s.Gap(8), s.Align(s.Center)).Children(func() {
-			a.dot(s.Hex("#ff5f57"), a.T("tb.close"), func() { a.win.Close() })
-			a.dot(s.Hex("#febc2e"), a.T("tb.minimize"), func() { a.win.Minimize() })
-			a.dot(s.Hex("#28c840"), a.T("tb.maximize"), func() { a.win.ToggleMaximize() })
-		})
-		ui.Text(appName).Style(s.Of(s.FontSize(13), s.FontWeight(s.Bold)))
+	c := ui.Current()
+	bar := c.TitleBar()
+	t := c.Theme()
+	basePad := t.Space(4)
+	ui.Row().Style(s.Dynamic(func() s.Attr {
+		b := bar.Get()
+		return s.Of(
+			s.Height(max(b.Height, t.Space(13))),
+			s.NoShrink(true),
+			s.Direction(s.Horizontal),
+			s.Align(s.Center),
+			s.Padding(0, max(b.Right, basePad), 0, max(b.Left, basePad)),
+			s.Gap(t.Space(3)),
+		)
+	})).DragWindow().Children(func() {
+		ui.Text(appName).Style(s.FontWeight(s.Bold))
 		ui.Box().Style(s.Grow(1))
 		ui.Show(func() bool { return a.updateInfo.Get() != nil }, func() {
 			ui.Button(func() string { return a.updateButtonLabel() }).OnClick(func() { a.updateOpen.Set(true) })
@@ -78,41 +114,27 @@ func (a *App) titleBar() {
 	ui.Box().Style(s.Of(s.Height(1), s.Background(s.Palette.Border)))
 }
 
-func (a *App) navItem(id, key string) {
-	label := a.T(key)
-	ui.Box().Style(s.Dynamic(func() s.Attr {
-		base := s.Of(s.Direction(s.Horizontal), s.Align(s.Center), s.Gap(10), s.Padding(9, 12), s.Radius(8),
-			s.Cursor(s.CursorPointer), s.FontSize(13))
-		if a.page.Get() == id {
-			return s.Of(base, s.Background(s.Palette.Accent), s.TextColor(s.Palette.AccentText))
-		}
-		return s.Of(base, s.Hover(s.Background(s.Palette.SurfaceHover)))
-	})).Role(ui.RoleButton).Focusable().Label(label).OnClick(func() {
-		a.page.Set(id)
-	}).Children(func() {
-		ui.Text(label)
-	})
-}
-
 func (a *App) sidebar() {
-	ui.Column().Style(s.Of(s.Width(196), s.NoShrink(true), s.Padding(10, 10), s.Gap(3))).Children(func() {
-		a.navItem(pageDashboard, "nav.overview")
-		a.navItem(pagePresets, "pre.dropKnives")
-		a.navItem(pageItems, "bi.title")
-		a.navItem(pageRules, "rules.title")
-		a.navItem(pageCommands, "cmd.title")
-		a.navItem(pageSettings, "set.title")
-		ui.Box().Style(s.Grow(1))
-		ui.Text("v" + a.version()).Style(s.Of(s.FontSize(11), s.TextColor(s.Palette.TextMuted), s.Padding(8, 12)))
+	t := currentTheme()
+	ui.Column().Style(s.Of(s.Width(196), s.NoShrink(true), s.Align(s.Stretch), s.Background(s.Palette.Surface))).Children(func() {
+		ui.Sidebar(a.page, func() {
+			ui.SidebarItem(pageDashboard, nil, a.T("nav.overview"))
+			ui.SidebarItem(pagePresets, nil, a.T("pre.dropKnives"))
+			ui.SidebarItem(pageItems, nil, a.T("bi.title"))
+			ui.SidebarItem(pageRules, nil, a.T("rules.title"))
+			ui.SidebarItem(pageCommands, nil, a.T("cmd.title"))
+			ui.SidebarItem(pageSettings, nil, a.T("set.title"))
+		}).Style(s.Grow(1))
+		ui.Text("v" + a.version()).Style(s.Of(smallStyle(), s.TextColor(s.Palette.TextMuted), s.Padding(t.Space(2), t.Space(3))))
 	})
 }
 
 func (a *App) firstRunDialog() {
 	ui.Dialog(a.firstRun, func(panel ui.Element) {
-		ui.Column().Style(s.Gap(12), s.Width(560)).Children(func() {
-			ui.Text(a.T("first.title")).Style(title)
+		ui.Column().Style(s.Gap(currentTheme().Space(3)), s.Width(560)).Children(func() {
+			ui.Text(a.T("first.title")).Style(titleStyle())
 			ui.ScrollView().Style(s.Height(360)).Children(func() {
-				ui.Row().Style(s.Wrap(true), s.Gap(8)).Children(func() {
+				ui.Row().Style(s.Wrap(true), s.Gap(currentTheme().Space(2))).Children(func() {
 					for _, language := range Languages {
 						language := language
 						ui.Button(language.Native).OnClick(func() {
@@ -128,9 +150,9 @@ func (a *App) firstRunDialog() {
 
 func (a *App) errorDialog() {
 	ui.Dialog(a.errOpen, func(panel ui.Element) {
-		ui.Column().Style(s.Gap(14), s.Width(460)).Children(func() {
-			ui.Text(a.T("err.title")).Style(title)
-			ui.Text(func() string { return a.errorMessage() }).Style(body)
+		ui.Column().Style(s.Gap(currentTheme().Space(3.5)), s.Width(460)).Children(func() {
+			ui.Text(a.T("err.title")).Style(titleStyle())
+			ui.Text(func() string { return a.errorMessage() })
 			ui.Button(func() string { return a.errValue.Get().Code }).
 				Label(a.T("err.copyCode")).
 				Tooltip(a.T("err.copyCode")).
@@ -201,18 +223,18 @@ func (a *App) filesHint() string {
 }
 
 func statusBarItem(label, value func() string, status func() string) ui.Element {
-	return ui.Row().Style(s.Of(s.Direction(s.Horizontal), s.Align(s.Center), s.Gap(6), s.Padding(3, 6), s.Radius(6))).Children(func() {
+	return ui.Row().Style(s.Of(s.Direction(s.Horizontal), s.Align(s.Center), s.Gap(currentTheme().Space(1.5)), s.Padding(currentTheme().Space(0.75), currentTheme().Space(1.5)), s.Radius(currentTheme().Radius))).Children(func() {
 		statusDot(status)
-		ui.Text(label).Style(s.Of(s.FontSize(12), s.TextColor(s.Palette.TextMuted)))
-		ui.Text(value).Style(s.Of(s.FontSize(12), s.TextColor(s.Palette.Text), s.NoWrap(true)))
+		ui.Text(label).Style(s.Of(smallStyle(), s.TextColor(s.Palette.TextMuted)))
+		ui.Text(value).Style(s.Of(smallStyle(), s.TextColor(s.Palette.Text), s.NoWrap(true)))
 	})
 }
 
 func (a *App) statusBar() {
 	ui.Divider()
-	ui.Row().Style(s.Of(s.Height(32), s.NoShrink(true), s.Padding(0, 10), s.Gap(4), s.Align(s.Center), s.Background(s.Palette.Surface))).Role(ui.RoleStatus).Children(func() {
+	ui.Row().Style(s.Of(s.Height(currentTheme().Space(8)), s.NoShrink(true), s.Padding(0, currentTheme().Space(2.5)), s.Gap(currentTheme().Space(1)), s.Align(s.Center), s.Background(s.Palette.Surface))).Role(ui.RoleStatus).Children(func() {
 		statusBarItem(func() string { return a.T("st.cs2") }, a.cs2StatusText, a.cs2Status)
-		ui.Divider().Style(s.Of(s.Height(14), s.AlignSelf(s.Center)))
+		ui.Divider().Style(s.Of(s.Height(currentTheme().Space(3.5)), s.AlignSelf(s.Center)))
 		ui.Dynamic(func() {
 			tooltip := func() string {
 				if a.filesStatus() == "red" {
@@ -233,21 +255,21 @@ func (a *App) statusBar() {
 
 func (a *App) missingDialog() {
 	ui.Dialog(a.missingOpen, func(panel ui.Element) {
-		ui.Column().Style(s.Gap(12), s.Width(540)).Children(func() {
+		ui.Column().Style(s.Gap(currentTheme().Space(3)), s.Width(540)).Children(func() {
 			ui.Text(func() string {
 				return fmt.Sprintf("%s (%d)", a.T("err.missingFiles"), len(a.files.Get().Missing))
-			}).Style(s.Of(s.FontSize(18), s.FontWeight(s.Bold)))
+			}).Style(s.Of(s.FontSize(currentTheme().Rem(1.3)), s.FontWeight(s.Bold)))
 			ui.ScrollView().Style(s.Height(280)).Children(func() {
 				ui.Dynamic(func() {
 					f := a.files.Get()
 					if len(f.Misplaced) > 0 {
-						ui.Text(a.T("st.wrongLocation")).Style(s.Of(s.FontSize(12), s.FontWeight(s.Semibold), s.TextColor(s.Palette.Warning)))
+						ui.Text(a.T("st.wrongLocation")).Style(s.Of(smallStyle(), s.FontWeight(s.Semibold), s.TextColor(s.Palette.Warning)))
 						for _, p := range f.Misplaced {
-							ui.Text(p).Style(s.Of(s.FontSize(11), s.TextColor(s.Palette.Warning)))
+							ui.Text(p).Style(s.Of(tinyStyle(), s.TextColor(s.Palette.Warning)))
 						}
 					}
 					for _, p := range f.Missing {
-						ui.Text(p).Style(s.Of(s.FontSize(11), s.TextColor(s.Palette.Danger)))
+						ui.Text(p).Style(s.Of(tinyStyle(), s.TextColor(s.Palette.Danger)))
 					}
 				})
 			})
@@ -308,21 +330,21 @@ func (a *App) inconsistentFields() string {
 	return strings.Join(labels, ", ")
 }
 func (a *App) content() {
-	ui.ScrollView().Style(s.Grow(1)).Children(func() {
-		ui.Column().Style(s.Of(s.Padding(24, 28), s.Gap(16), s.Width(s.Fill))).Children(func() {
-			ui.Text(func() string { return a.T(pageTitles[a.page.Get()]) }).Style(title)
+	ui.ScrollView().Style(s.Grow(1), s.Background(s.Palette.Surface)).Children(func() {
+		ui.Column().Style(s.Of(s.Padding(currentTheme().Space(6), currentTheme().Space(7)), s.Gap(currentTheme().Space(4)), s.Width(s.Fill))).Children(func() {
+			ui.Text(func() string { return a.T(pageTitles[a.page.Get()]) }).Style(titleStyle())
 			ui.Show(func() bool { return a.notice.Get() != "" }, func() {
-				ui.Row().Style(s.Of(s.Padding(12, 14), s.Radius(10), s.Background(s.Palette.Warning), s.Align(s.Center), s.Gap(10))).Children(func() {
-					ui.Text(func() string { return a.notice.Get() }).Style(s.Of(s.FontSize(13), s.TextColor(s.Palette.Text)))
+				ui.Row().Style(s.Of(s.Padding(currentTheme().Space(3), currentTheme().Space(3.5)), s.Radius(currentTheme().Radius), s.Background(s.Palette.Warning), s.Align(s.Center), s.Gap(currentTheme().Space(2.5)))).Children(func() {
+					ui.Text(func() string { return a.notice.Get() }).Style(s.Of(s.TextColor(s.Palette.Text)))
 					ui.Box().Style(s.Grow(1))
 					ui.Button(a.T("common.dismiss")).OnClick(func() { a.notice.Set("") })
 				})
 			})
 			ui.Show(func() bool { return len(a.inconsistent.Get()) > 0 }, func() {
-				ui.Row().Style(s.Of(s.Padding(12, 14), s.Radius(10), s.Background(s.Palette.Warning), s.Align(s.Center), s.Gap(10))).Children(func() {
+				ui.Row().Style(s.Of(s.Padding(currentTheme().Space(3), currentTheme().Space(3.5)), s.Radius(currentTheme().Radius), s.Background(s.Palette.Warning), s.Align(s.Center), s.Gap(currentTheme().Space(2.5)))).Children(func() {
 					ui.Text(func() string {
 						return a.Tf("notice.cfgInconsistent", map[string]string{"fields": a.inconsistentFields()})
-					}).Style(s.Of(s.FontSize(13), s.TextColor(s.Palette.Text)))
+					}).Style(s.Of(s.TextColor(s.Palette.Text)))
 				})
 			})
 			ui.Dynamic(func() {
@@ -352,7 +374,7 @@ func (a *App) content() {
 }
 
 func (a *App) dashboardPage() {
-	ui.Column().Style(section).Children(func() {
+	ui.Column().Style(sectionStyle()).Children(func() {
 		a.modeCard()
 		a.difficultyCard()
 		a.aimCard()
@@ -456,18 +478,18 @@ func statusDot(status func() string) {
 }
 
 func infoIcon(tip func() string) ui.Element {
-	return ui.Text("ⓘ").Style(s.Of(s.FontSize(13), s.TextColor(s.Palette.TextMuted))).Tooltip(tip)
+	return ui.Text("ⓘ").Style(s.Of(smallStyle(), s.TextColor(s.Palette.TextMuted))).Tooltip(tip)
 }
 
 func (a *App) cardTitle(label string, info func() string, pending func() bool, status func() string) {
-	ui.Row().Style(s.Align(s.Center), s.Gap(8)).Children(func() {
+	ui.Row().Style(s.Align(s.Center), s.Gap(currentTheme().Space(2))).Children(func() {
 		statusDot(status)
-		ui.Text(label).Style(s.Of(s.FontSize(15), s.FontWeight(s.Semibold)))
+		ui.Text(label).Style(headingStyle())
 		if info != nil {
 			infoIcon(info)
 		}
 		ui.Show(pending, func() {
-			ui.Text(a.T("common.restart")).Style(s.Of(s.FontSize(10), s.TextColor(s.Palette.Warning)))
+			ui.Text(a.T("common.restart")).Style(s.Of(tinyStyle(), s.TextColor(s.Palette.Warning)))
 		})
 	})
 }
@@ -498,9 +520,9 @@ func (a *App) diffInfo() string {
 }
 
 func (a *App) modeCard() {
-	ui.Column().Style(card).Children(func() {
+	ui.Column().Style(cardStyle()).Children(func() {
 		a.cardTitle(a.T("mode.title"), a.modeInfo, func() bool { return a.pendingMode.Get() || a.mode.Get().Pending }, a.modeStatus)
-		ui.Row().Style(s.Gap(10), s.Align(s.Center)).Children(func() {
+		ui.Row().Style(s.Gap(currentTheme().Space(2.5)), s.Align(s.Center)).Children(func() {
 			ui.Segmented(a.modeIdx, a.T("mode.online"), a.T("mode.bot")).Label(a.T("mode.title")).Style(s.Width(240)).Disabled(func() bool { return a.csgo.Get() == "" }).
 				OnChange(func() { a.applyMode(a.modeIdx.Peek()) })
 			ui.PrimaryButton(a.T("mode.launch")).OnClick(func() { a.launch() })
@@ -509,7 +531,7 @@ func (a *App) modeCard() {
 }
 
 func (a *App) difficultyCard() {
-	ui.Column().Style(card).Children(func() {
+	ui.Column().Style(cardStyle()).Children(func() {
 		a.cardTitle(a.T("diff.title"), a.diffInfo, func() bool { return a.pendingDiff.Get() }, a.diffStatus)
 		ui.Segmented(a.diffIdx, a.T("diff.low"), a.T("diff.medium"), a.T("diff.high")).Label(a.T("diff.title")).Style(s.Width(300)).Disabled(func() bool { return a.csgo.Get() == "" || len(a.diff.Get().Available) == 0 }).
 			OnChange(func() { a.applyDifficulty(a.diffIdx.Peek()) })
@@ -517,7 +539,7 @@ func (a *App) difficultyCard() {
 }
 
 func (a *App) directoryPromptCard() {
-	ui.Column().Style(card).Children(func() {
-		ui.Text(a.T("notice.chooseDirFirst")).Style(body)
+	ui.Column().Style(cardStyle()).Children(func() {
+		ui.Text(a.T("notice.chooseDirFirst"))
 	})
 }

@@ -1,0 +1,189 @@
+package main
+
+import (
+	"path/filepath"
+	"testing"
+
+	"github.com/egoist/mygo/ui"
+
+	"github.com/hu3rror/cs2-Bot-Improver-Panel/internal/core"
+)
+
+func chromeTestApp(t *testing.T) (*App, *ui.Tester) {
+	t.Helper()
+	cfg := core.DefaultConfig()
+	cfg.FirstRunDone = true
+	cfg.Language = "english"
+	a := newApp(filepath.Join(t.TempDir(), "config.json"), cfg)
+	tt := ui.NewTester(a.view, 1000, 700)
+	tt.Frame()
+	return a, tt
+}
+
+func TestTitleBarKeepsContentClearOfSystemControls(t *testing.T) {
+	a, tt := chromeTestApp(t)
+	update := "Update v0.4.0"
+
+	if _, ok := tt.AccessByRole(ui.RoleButton, update); ok {
+		t.Fatalf("update button shown without an update: %v", tt.AccessAll())
+	}
+	for _, name := range []string{a.T("tb.close"), a.T("tb.minimize"), a.T("tb.maximize")} {
+		if _, ok := tt.AccessByRole(ui.RoleButton, name); ok {
+			t.Fatalf("custom window control %q still shown", name)
+		}
+	}
+
+	a.updateInfo.Set(&panelUpdate{Version: "0.4.0"})
+	tt.Frame()
+
+	titleRect := func() ui.Rect {
+		t.Helper()
+		info, ok := tt.AccessByRole(ui.RoleText, appName)
+		if !ok {
+			t.Fatalf("application name missing from title bar: %v", tt.Texts())
+		}
+		return info.Bounds
+	}
+	buttonRect := func() ui.Rect {
+		t.Helper()
+		info, ok := tt.AccessByRole(ui.RoleButton, update)
+		if !ok {
+			t.Fatalf("update button missing from title bar: %v", tt.AccessAll())
+		}
+		return info.Bounds
+	}
+
+	tt.SetTitleBar(ui.TitleBar{Height: 52, Left: 80, Bottom: 30, ControlsLeft: 14})
+	leftTitle := titleRect()
+	if leftTitle.X < 80 {
+		t.Fatalf("title bar text overlaps left system controls: %+v", leftTitle)
+	}
+
+	tt.SetTitleBar(ui.TitleBar{Height: 52, Right: 138, Bottom: 52})
+	rightButton := buttonRect()
+	if rightButton.X+rightButton.W > 1000-138+0.5 {
+		t.Fatalf("update button overlaps right system controls: %+v", rightButton)
+	}
+
+	tt.SetTitleBar(ui.TitleBar{Height: 80, Left: 80, Right: 138, Bottom: 80})
+	bothTitle := titleRect()
+	bothButton := buttonRect()
+	if bothTitle.X < 80 || bothButton.X+bothButton.W > 1000-138+0.5 {
+		t.Fatalf("title bar content overlaps system controls: title %+v, button %+v", bothTitle, bothButton)
+	}
+	if !tt.DragRegionAt(ui.Point{X: 500, Y: 70}) {
+		t.Fatal("title bar does not cover the height of taller system controls")
+	}
+
+	tt.SetTitleBar(ui.TitleBar{})
+	fullTitle := titleRect()
+	fullButton := buttonRect()
+	if fullTitle.X >= leftTitle.X {
+		t.Fatalf("title bar text did not move back after full screen: %+v vs %+v", fullTitle, leftTitle)
+	}
+	if fullButton.X+fullButton.W <= rightButton.X+rightButton.W {
+		t.Fatalf("update button did not move back after full screen: %+v vs %+v", fullButton, rightButton)
+	}
+	if tt.DragRegionAt(ui.Point{X: 500, Y: 70}) {
+		t.Fatal("title bar kept extra height after full screen")
+	}
+
+	if err := tt.Click(update); err != nil {
+		t.Fatalf("click update button: %v", err)
+	}
+	tt.Frame()
+	if !tt.HasText(a.T("updates.confirmTitle")) {
+		t.Fatalf("update dialog did not open: %v", tt.Texts())
+	}
+}
+
+func TestTitleBarDragsAndDoubleClicksWindow(t *testing.T) {
+	_, tt := chromeTestApp(t)
+	tt.SetTitleBar(ui.TitleBar{Height: 52, Left: 80, Right: 138, Bottom: 52})
+	point := ui.Point{X: 500, Y: 26}
+
+	tt.ClickAt(point)
+	if got := tt.WindowDrags(); got != 1 {
+		t.Fatalf("window drags after title bar click = %d, want 1", got)
+	}
+	tt.ClickCount(point, 2)
+	if got := tt.TitleBarDoubleClicks(); got != 1 {
+		t.Fatalf("title bar double clicks = %d, want 1", got)
+	}
+}
+
+func TestSidebarNavigationUsesMygoSidebar(t *testing.T) {
+	a, tt := chromeTestApp(t)
+
+	if _, ok := tt.AccessByRole(ui.RoleTree, ""); !ok {
+		t.Fatalf("sidebar is not exposed as a tree: %v", tt.AccessAll())
+	}
+	pageLabels := map[string]string{
+		a.T("nav.overview"):   pageDashboard,
+		a.T("pre.dropKnives"): pagePresets,
+		a.T("bi.title"):       pageItems,
+		a.T("rules.title"):    pageRules,
+		a.T("cmd.title"):      pageCommands,
+		a.T("set.title"):      pageSettings,
+	}
+	for label := range pageLabels {
+		if _, ok := tt.AccessByRole(ui.RoleTreeItem, label); !ok {
+			t.Fatalf("sidebar item %q is not a tree item: %v", label, tt.AccessAll())
+		}
+	}
+	selected := func(label string) bool {
+		t.Helper()
+		info, ok := tt.AccessByRole(ui.RoleTreeItem, label)
+		if !ok {
+			t.Fatalf("sidebar item %q missing: %v", label, tt.AccessAll())
+		}
+		return info.Selected
+	}
+	if !selected(a.T("nav.overview")) || selected(a.T("set.title")) {
+		t.Fatalf("initial sidebar selection is wrong: overview=%v settings=%v", selected(a.T("nav.overview")), selected(a.T("set.title")))
+	}
+
+	if err := tt.Click(a.T("pre.dropKnives")); err != nil {
+		t.Fatalf("click Drop Knives: %v", err)
+	}
+	tt.Frame()
+	if a.page.Peek() != pagePresets || !selected(a.T("pre.dropKnives")) || selected(a.T("nav.overview")) {
+		t.Fatalf("click did not switch page: page=%q selected=%v", a.page.Peek(), selected(a.T("pre.dropKnives")))
+	}
+
+	if err := tt.Click(a.T("nav.overview")); err != nil {
+		t.Fatalf("click Overview: %v", err)
+	}
+	for _, step := range []struct {
+		key  ui.Key
+		want string
+		item string
+	}{
+		{ui.KeyEnd, pageSettings, a.T("set.title")},
+		{ui.KeyHome, pageDashboard, a.T("nav.overview")},
+		{ui.KeyDown, pagePresets, a.T("pre.dropKnives")},
+		{ui.KeyDown, pageItems, a.T("bi.title")},
+		{ui.KeyUp, pagePresets, a.T("pre.dropKnives")},
+		{ui.KeyP, pageSettings, a.T("set.title")},
+	} {
+		tt.Key(0, step.key)
+		if a.page.Peek() != step.want {
+			t.Fatalf("key %v selected page %q, want %q", step.key, a.page.Peek(), step.want)
+		}
+		if !selected(step.item) {
+			t.Fatalf("key %v did not mark %q selected", step.key, step.item)
+		}
+	}
+
+	version, ok := tt.AccessByRole(ui.RoleText, "v"+a.version())
+	if !ok {
+		t.Fatalf("version label missing from sidebar footer: %v", tt.Texts())
+	}
+	lastItem, _ := tt.AccessByRole(ui.RoleTreeItem, a.T("set.title"))
+	if version.Bounds.Y < lastItem.Bounds.Y+lastItem.Bounds.H {
+		t.Fatalf("version label is not below the sidebar items: version %+v, last item %+v", version.Bounds, lastItem.Bounds)
+	}
+	if version.Bounds.X >= 196 {
+		t.Fatalf("version label is outside the sidebar: %+v", version.Bounds)
+	}
+}

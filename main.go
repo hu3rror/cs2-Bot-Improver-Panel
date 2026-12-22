@@ -916,17 +916,15 @@ func main() {
 
 	mygo.App.WhenReady(func() {
 		a.win = mygo.NewWindow(mygo.WindowOptions{
-			Title:             appName,
-			Width:             980,
-			Height:            700,
-			MinWidth:          780,
-			MinHeight:         560,
-			TitleBarStyle:     mygo.TitleBarHidden,
-			TitleBarHeight:    52,
-			HideWindowButtons: true,
-			StateKey:          "main",
-			BackgroundColor:   "light-dark(#f5f5f7, #1c1c1e)",
-			Content:           ui.View(a.view),
+			Title:          appName,
+			Width:          980,
+			Height:         700,
+			MinWidth:       780,
+			MinHeight:      560,
+			TitleBarStyle:  mygo.TitleBarHidden,
+			TitleBarHeight: 52,
+			StateKey:       "main",
+			Content:        ui.View(a.view),
 		})
 		a.setupTray()
 		a.win.OnClose(func(e *mygo.CloseEvent) {

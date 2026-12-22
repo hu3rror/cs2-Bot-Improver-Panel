@@ -1202,7 +1202,7 @@ func TestEmptyDirectoryPromptExemptsCommands(t *testing.T) {
 		}
 		settingsEntries := 0
 		for _, info := range tt.AccessAll() {
-			if info.Role == ui.RoleButton && info.Name == a.T("set.title") {
+			if info.Role == ui.RoleTreeItem && info.Name == a.T("set.title") {
 				settingsEntries++
 			}
 		}
