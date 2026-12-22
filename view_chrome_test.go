@@ -112,6 +112,24 @@ func TestTitleBarDragsAndDoubleClicksWindow(t *testing.T) {
 	}
 }
 
+func TestTitleBarShowsLogoLeftOfTitle(t *testing.T) {
+	_, tt := chromeTestApp(t)
+	info, ok := tt.AccessByRole(ui.RoleText, appName)
+	if !ok {
+		t.Fatalf("application name missing from title bar: %v", tt.Texts())
+	}
+	img := tt.Image()
+	for y := int(info.Bounds.Y); y < int(info.Bounds.Y+info.Bounds.H); y++ {
+		for x := 0; x < int(info.Bounds.X); x++ {
+			c := img.RGBAAt(x, y)
+			if c.B > 180 && int(c.B) > int(c.R)+60 && int(c.B) > int(c.G)+40 {
+				return
+			}
+		}
+	}
+	t.Fatalf("title bar logo missing left of application name at %+v", info.Bounds)
+}
+
 func TestSidebarNavigationUsesMygoSidebar(t *testing.T) {
 	a, tt := chromeTestApp(t)
 

@@ -1,6 +1,7 @@
 package main
 
 import (
+	_ "embed"
 	"fmt"
 	"strconv"
 	"strings"
@@ -9,8 +10,20 @@ import (
 	"github.com/egoist/mygo/ui"
 )
 
+//go:embed resources/icon.png
+var appIconPNG []byte
+
+func mustDecodeBitmap(data []byte) *ui.Bitmap {
+	b, err := ui.DecodeBitmap(data)
+	if err != nil {
+		panic(err)
+	}
+	return b
+}
+
 var (
 	divider = s.Of(s.Width(1), s.Background(s.Palette.Border))
+	appIcon = mustDecodeBitmap(appIconPNG)
 )
 
 func currentTheme() *ui.Theme {
@@ -105,7 +118,10 @@ func (a *App) titleBar() {
 			s.Gap(t.Space(3)),
 		)
 	})).DragWindow().Children(func() {
-		ui.Text(appName).Style(s.FontWeight(s.Bold))
+		ui.Row().Style(s.Align(s.Center), s.Gap(t.Space(2))).Children(func() {
+			ui.Image(appIcon).Style(s.Width(t.Space(5)), s.Height(t.Space(5)))
+			ui.Text(appName).Style(s.FontWeight(s.Bold))
+		})
 		ui.Box().Style(s.Grow(1))
 		ui.Show(func() bool { return a.updateInfo.Get() != nil }, func() {
 			ui.Button(func() string { return a.updateButtonLabel() }).OnClick(func() { a.updateOpen.Set(true) })
