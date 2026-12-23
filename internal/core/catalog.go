@@ -136,8 +136,8 @@ func validateCatalogEntry(e CatalogEntry) error {
 		return fmt.Errorf("%s: invalid asset size or hash", e.Tag)
 	}
 	if e.ArchiveRoot != "" {
-		root := strings.TrimSuffix(strings.ReplaceAll(e.ArchiveRoot, "\\", "/"), "/")
-		if err := ValidateRelativePath(root + "/x"); err != nil {
+		root := strings.TrimSuffix(e.ArchiveRoot, "/")
+		if err := ValidateRelativePath(root); err != nil {
 			return fmt.Errorf("%s: invalid archive root: %w", e.Tag, err)
 		}
 	}
@@ -234,6 +234,9 @@ func validateProbe(p Probe) error {
 	if hasOriginal {
 		orig, err := ParseSignaturePattern(p.ExpectedOriginal)
 		if err != nil {
+			return fmt.Errorf("probe %q expected_original: %w", p.Name, err)
+		}
+		if _, _, err := orig.anchor(); err != nil {
 			return fmt.Errorf("probe %q expected_original: %w", p.Name, err)
 		}
 		patch, err := ParseSignaturePattern(p.Patch)

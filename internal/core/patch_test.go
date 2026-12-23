@@ -4,6 +4,7 @@ import (
 	"context"
 	"crypto/sha256"
 	"encoding/hex"
+	"errors"
 	"net/http"
 	"net/http/httptest"
 	"os"
@@ -557,6 +558,189 @@ func TestInstallUpstreamPatchDownloadsAndInstalls(t *testing.T) {
 	}
 	if _, err := os.Stat(filepath.Join(csgo2, "gameinfo.gi")); !os.IsNotExist(err) {
 		t.Fatalf("gameinfo written after download failure: %v", err)
+	}
+	assertNoInstallTempDirs(t, tmpRoot)
+}
+
+func TestInstallPatchArchiveRechecksCS2RunningBeforeWrites(t *testing.T) {
+	csgo := writeTestCS2Tree(t)
+	writeTestModules(t, csgo)
+	tmpRoot := t.TempDir()
+	t.Setenv("TMPDIR", tmpRoot)
+	t.Setenv("TMP", tmpRoot)
+	t.Setenv("TEMP", tmpRoot)
+	payload := testInstallPayload()
+	entry, archivePath := installTestArchive(t, csgo, "v1.4.10", payload)
+
+	old := upstreamCS2Running
+	t.Cleanup(func() { upstreamCS2Running = old })
+	calls := 0
+	upstreamCS2Running = func() bool {
+		calls++
+		return calls > 1
+	}
+
+	err := InstallPatchArchive(csgo, entry, archivePath, nil)
+	if !errors.Is(err, ErrCS2Running) {
+		t.Fatalf("error = %v, want ErrCS2Running", err)
+	}
+	if calls < 2 {
+		t.Fatalf("CS2Running calls = %d, want recheck", calls)
+	}
+	if _, err := os.Stat(filepath.Join(csgo, "gameinfo.gi")); !os.IsNotExist(err) {
+		t.Fatalf("gameinfo written after CS2 started: %v", err)
+	}
+	assertNoInstallTempDirs(t, tmpRoot)
+}
+
+func TestInstallPatchArchiveRollsBackWhenCS2StartsBeforeSettings(t *testing.T) {
+	csgo := writeTestCS2Tree(t)
+	writeTestModules(t, csgo)
+	tmpRoot := t.TempDir()
+	t.Setenv("TMPDIR", tmpRoot)
+	t.Setenv("TMP", tmpRoot)
+	t.Setenv("TEMP", tmpRoot)
+
+	oldPayload := testInstallPayload()
+	oldEntry, oldArchive := installTestArchive(t, csgo, "v1.4.9", oldPayload)
+	if err := InstallPatchArchive(csgo, oldEntry, oldArchive, nil); err != nil {
+		t.Fatalf("install old: %v", err)
+	}
+	oldGameinfo, err := os.ReadFile(filepath.Join(csgo, "gameinfo.gi"))
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	newPayload := testInstallPayload()
+	newPayload["gameinfo.gi"] = []byte("search\n{\n\tGame\tcsgo\n}\n")
+	newPayload["cfg/added-before-stop.cfg"] = []byte("new")
+	newEntry, newArchive := installTestArchive(t, csgo, "v1.4.10", newPayload)
+
+	old := upstreamCS2Running
+	t.Cleanup(func() { upstreamCS2Running = old })
+	calls := 0
+	upstreamCS2Running = func() bool {
+		calls++
+		return calls >= 4
+	}
+
+	err = InstallPatchArchive(csgo, newEntry, newArchive, nil)
+	if !errors.Is(err, ErrCS2Running) {
+		t.Fatalf("error = %v, want ErrCS2Running", err)
+	}
+	got, readErr := os.ReadFile(filepath.Join(csgo, "gameinfo.gi"))
+	if readErr != nil || string(got) != string(oldGameinfo) {
+		t.Fatalf("gameinfo after rollback = %q, %v", got, readErr)
+	}
+	if _, statErr := os.Stat(filepath.Join(csgo, "cfg", "added-before-stop.cfg")); !os.IsNotExist(statErr) {
+		t.Fatalf("new file left after rollback: %v", statErr)
+	}
+	assertNoInstallTempDirs(t, tmpRoot)
+}
+
+func TestInstallPatchArchiveRejectsCaseVariantCatalogPath(t *testing.T) {
+	csgo := writeTestCS2Tree(t)
+	writeTestModules(t, csgo)
+	tmpRoot := t.TempDir()
+	t.Setenv("TMPDIR", tmpRoot)
+	t.Setenv("TMP", tmpRoot)
+	t.Setenv("TEMP", tmpRoot)
+
+	payload := testInstallPayload()
+	cleanArchive := writeTestZip(t, entriesForPayload("", payload))
+	entry := buildTestEntry(t, "v1.4.10", cleanArchive, "27459479")
+	variant := make(map[string][]byte, len(payload))
+	for p, data := range payload {
+		if p == "cfg/bot_buy.cfg" {
+			p = "cfg/BOT_BUY.CFG"
+		}
+		variant[p] = data
+	}
+	badArchive := writeTestZip(t, entriesForPayload("", variant))
+	data, err := os.ReadFile(badArchive)
+	if err != nil {
+		t.Fatal(err)
+	}
+	sum := sha256.Sum256(data)
+	entry.Asset.Size = int64(len(data))
+	entry.Asset.SHA256 = hex.EncodeToString(sum[:])
+
+	err = InstallPatchArchive(csgo, entry, badArchive, nil)
+	if err == nil || !strings.Contains(err.Error(), "does not match") {
+		t.Fatalf("error = %v, want path mismatch", err)
+	}
+	if _, err := os.Stat(filepath.Join(csgo, "gameinfo.gi")); !os.IsNotExist(err) {
+		t.Fatalf("gameinfo written after path mismatch: %v", err)
+	}
+	assertNoInstallTempDirs(t, tmpRoot)
+}
+
+func TestInstallPatchArchiveRejectsUnsafeDirectoryEntry(t *testing.T) {
+	csgo := writeTestCS2Tree(t)
+	writeTestModules(t, csgo)
+	tmpRoot := t.TempDir()
+	t.Setenv("TMPDIR", tmpRoot)
+	t.Setenv("TMP", tmpRoot)
+	t.Setenv("TEMP", tmpRoot)
+
+	payload := testInstallPayload()
+	cleanArchive := writeTestZip(t, entriesForPayload("", payload))
+	entry := buildTestEntry(t, "v1.4.10", cleanArchive, "27459479")
+	badEntries := append(entriesForPayload("", payload), testZipEntry{name: "../evil/"})
+	badArchive := writeTestZip(t, badEntries)
+	data, err := os.ReadFile(badArchive)
+	if err != nil {
+		t.Fatal(err)
+	}
+	sum := sha256.Sum256(data)
+	entry.Asset.Size = int64(len(data))
+	entry.Asset.SHA256 = hex.EncodeToString(sum[:])
+
+	err = InstallPatchArchive(csgo, entry, badArchive, nil)
+	if err == nil {
+		t.Fatal("InstallPatchArchive accepted unsafe directory entry")
+	}
+	if _, err := os.Stat(filepath.Join(csgo, "gameinfo.gi")); !os.IsNotExist(err) {
+		t.Fatalf("gameinfo written after unsafe directory entry: %v", err)
+	}
+	assertNoInstallTempDirs(t, tmpRoot)
+}
+
+func TestInstallPatchArchiveRejectsMalformedPriorCoreJSON(t *testing.T) {
+	csgo := writeTestCS2Tree(t)
+	writeTestModules(t, csgo)
+	tmpRoot := t.TempDir()
+	t.Setenv("TMPDIR", tmpRoot)
+	t.Setenv("TMP", tmpRoot)
+	t.Setenv("TEMP", tmpRoot)
+
+	oldPayload := testInstallPayload()
+	oldEntry, oldArchive := installTestArchive(t, csgo, "v1.4.9", oldPayload)
+	if err := InstallPatchArchive(csgo, oldEntry, oldArchive, nil); err != nil {
+		t.Fatalf("install old: %v", err)
+	}
+	markerPath := filepath.Join(csgo, "addons", "BotController", "bin", "win64", "BotController.dll")
+	oldMarker, err := os.ReadFile(markerPath)
+	if err != nil {
+		t.Fatal(err)
+	}
+	corePath := filepath.Join(csgo, "addons", "counterstrikesharp", "configs", "core.json")
+	if err := os.WriteFile(corePath, []byte("{broken"), 0o644); err != nil {
+		t.Fatal(err)
+	}
+
+	newEntry, newArchive := installTestArchive(t, csgo, "v1.4.10", testInstallPayload())
+	err = InstallPatchArchive(csgo, newEntry, newArchive, nil)
+	if err == nil {
+		t.Fatal("InstallPatchArchive accepted malformed prior core.json")
+	}
+	gotCore, readErr := os.ReadFile(corePath)
+	if readErr != nil || string(gotCore) != "{broken" {
+		t.Fatalf("core.json changed after failure = %q, %v", gotCore, readErr)
+	}
+	gotMarker, readErr := os.ReadFile(markerPath)
+	if readErr != nil || string(gotMarker) != string(oldMarker) {
+		t.Fatalf("marker changed after failure = %q, %v", gotMarker, readErr)
 	}
 	assertNoInstallTempDirs(t, tmpRoot)
 }

@@ -25,6 +25,8 @@ var (
 	ErrPatchNotCompatible = errors.New("upstream patch is not verified for this CS2 build")
 )
 
+var upstreamCS2Running = CS2Running
+
 type ArchiveInspection struct {
 	ArchiveRoot string        `json:"archive_root"`
 	Files       []CatalogFile `json:"files"`
@@ -137,14 +139,8 @@ func InspectArchive(archivePath string) (ArchiveInspection, error) {
 	var files []zipFile
 	seen := map[string]bool{}
 	for _, zf := range zr.File {
-		if zf.FileInfo().IsDir() {
-			continue
-		}
 		if zf.Mode()&os.ModeSymlink != 0 {
 			return ArchiveInspection{}, fmt.Errorf("archive contains symlink %q", zf.Name)
-		}
-		if !zf.Mode().IsRegular() {
-			return ArchiveInspection{}, fmt.Errorf("archive contains non-regular file %q", zf.Name)
 		}
 		name, err := normalizeZipName(zf.Name)
 		if err != nil {
@@ -155,6 +151,12 @@ func InspectArchive(archivePath string) (ArchiveInspection, error) {
 			return ArchiveInspection{}, fmt.Errorf("archive has duplicate path %q", name)
 		}
 		seen[key] = true
+		if zf.FileInfo().IsDir() {
+			continue
+		}
+		if !zf.Mode().IsRegular() {
+			return ArchiveInspection{}, fmt.Errorf("archive contains non-regular file %q", zf.Name)
+		}
 		files = append(files, zipFile{name: name, size: int64(zf.UncompressedSize64)})
 	}
 	if len(files) == 0 {
@@ -523,7 +525,7 @@ func preflightInstall(csgo string, entry CatalogEntry) error {
 	if csgo == "" {
 		return errors.New("CS2 directory not set")
 	}
-	if CS2Running() {
+	if upstreamCS2Running() {
 		return ErrCS2Running
 	}
 	if !IsCSGO(csgo) {
@@ -560,7 +562,10 @@ func installPatchArchiveCore(csgo string, entry CatalogEntry, archivePath string
 		return err
 	}
 	defer os.RemoveAll(stage)
-	settings := capturePatchSettings(csgo)
+	settings, err := capturePatchSettings(csgo)
+	if err != nil {
+		return err
+	}
 	var done int64
 	err = extractCatalogArchive(archivePath, entry, stage, func(f CatalogFile) {
 		done += f.Size
@@ -570,6 +575,9 @@ func installPatchArchiveCore(csgo string, entry CatalogEntry, archivePath string
 	})
 	if err != nil {
 		return err
+	}
+	if upstreamCS2Running() {
+		return ErrCS2Running
 	}
 	paths := map[string]bool{}
 	for _, f := range entry.Files {
@@ -605,6 +613,9 @@ func installPatchArchiveCore(csgo string, entry CatalogEntry, archivePath string
 		}
 		return errors.Join(cause, rollbackErr)
 	}
+	if upstreamCS2Running() {
+		return rollback(ErrCS2Running)
+	}
 	for _, f := range entry.Files {
 		target := filepath.Join(csgo, filepath.FromSlash(f.Path))
 		if err := ensureInstallDirs(csgo, path.Dir(f.Path), createdDirs); err != nil {
@@ -617,6 +628,9 @@ func installPatchArchiveCore(csgo string, entry CatalogEntry, archivePath string
 		if progress != nil {
 			progress(done)
 		}
+	}
+	if upstreamCS2Running() {
+		return rollback(ErrCS2Running)
 	}
 	if err := applyPatchSettings(csgo, settings); err != nil {
 		return rollback(err)
@@ -665,7 +679,7 @@ func extractCatalogArchive(archivePath string, entry CatalogEntry, stage string,
 		return fmt.Errorf("open archive: %w", err)
 	}
 	defer zr.Close()
-	root := strings.Trim(entry.ArchiveRoot, "/")
+	root := strings.TrimSuffix(entry.ArchiveRoot, "/")
 	want := map[string]CatalogFile{}
 	for _, f := range entry.Files {
 		if err := ValidateRelativePath(f.Path); err != nil {
@@ -678,16 +692,25 @@ func extractCatalogArchive(archivePath string, entry CatalogEntry, stage string,
 		want[key] = f
 	}
 	seen := map[string]bool{}
+	seenEntries := map[string]bool{}
 	for _, zf := range zr.File {
-		if zf.FileInfo().IsDir() {
-			continue
-		}
-		if zf.Mode()&os.ModeSymlink != 0 || !zf.Mode().IsRegular() {
+		if zf.Mode()&os.ModeSymlink != 0 {
 			return fmt.Errorf("archive contains unsupported entry %q", zf.Name)
 		}
 		name, err := normalizeZipName(zf.Name)
 		if err != nil {
 			return err
+		}
+		entryKey := strings.ToLower(name)
+		if seenEntries[entryKey] {
+			return fmt.Errorf("archive contains duplicate entry %q", name)
+		}
+		seenEntries[entryKey] = true
+		if zf.FileInfo().IsDir() {
+			continue
+		}
+		if !zf.Mode().IsRegular() {
+			return fmt.Errorf("archive contains unsupported entry %q", zf.Name)
 		}
 		if root != "" {
 			prefix := root + "/"
@@ -700,6 +723,9 @@ func extractCatalogArchive(archivePath string, entry CatalogEntry, stage string,
 		f, ok := want[key]
 		if !ok {
 			return fmt.Errorf("archive contains uncataloged file %q", name)
+		}
+		if name != f.Path {
+			return fmt.Errorf("archive entry %q does not match cataloged path %q", name, f.Path)
 		}
 		if seen[key] {
 			return fmt.Errorf("archive contains duplicate file %q", name)
@@ -903,7 +929,7 @@ type savedPatchSettings struct {
 	customProfile []byte
 }
 
-func capturePatchSettings(csgo string) savedPatchSettings {
+func capturePatchSettings(csgo string) (savedPatchSettings, error) {
 	s := savedPatchSettings{
 		hasCfg:     CfgPresent(csgo),
 		presets:    ReadPresets(csgo),
@@ -915,13 +941,15 @@ func capturePatchSettings(csgo string) savedPatchSettings {
 	}
 	if _, err := readCoreJSON(csgo); err == nil {
 		s.hasCore = true
+	} else if !errors.Is(err, os.ErrNotExist) {
+		return savedPatchSettings{}, err
 	}
 	if s.difficulty.Current == "" && s.difficulty.ActivePresent {
 		if b, err := os.ReadFile(filepath.Join(csgo, "overrides", "botprofile.vpk")); err == nil {
 			s.customProfile = b
 		}
 	}
-	return s
+	return s, nil
 }
 
 func applyPatchSettings(csgo string, s savedPatchSettings) error {

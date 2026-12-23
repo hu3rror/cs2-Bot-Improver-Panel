@@ -194,6 +194,18 @@ func TestInspectArchiveRejectsUnsafeAndInvalidArchives(t *testing.T) {
 			entries: base(testZipEntry{name: "../evil.txt", data: []byte("x")}),
 		},
 		{
+			name:    "traversal directory",
+			entries: base(testZipEntry{name: "../evil/"}),
+		},
+		{
+			name:    "absolute directory",
+			entries: base(testZipEntry{name: "/evil/"}),
+		},
+		{
+			name:    "drive directory",
+			entries: base(testZipEntry{name: "C:/evil/"}),
+		},
+		{
 			name:    "backslash traversal",
 			entries: base(testZipEntry{name: `..\evil.txt`, data: []byte("x")}),
 		},
@@ -319,5 +331,25 @@ func TestInspectArchiveDetectsRootWithoutFixedFileList(t *testing.T) {
 	}
 	if len(inspection.Files) != 2 || len(inspection.Markers) != 1 || len(inspection.Probes) != 1 {
 		t.Fatalf("inspection = files %d markers %d probes %d", len(inspection.Files), len(inspection.Markers), len(inspection.Probes))
+	}
+}
+
+func TestInspectArchiveAcceptsCleanDirectoryEntries(t *testing.T) {
+	payload := testUpstreamPayload()
+	root := "wrapper/payload"
+	entries := append([]testZipEntry{
+		{name: "wrapper/"},
+		{name: root + "/"},
+		{name: root + "/cfg/"},
+	}, entriesForPayload(root, payload)...)
+	inspection, err := InspectArchive(writeTestZip(t, entries))
+	if err != nil {
+		t.Fatalf("InspectArchive: %v", err)
+	}
+	if inspection.ArchiveRoot != root {
+		t.Fatalf("archive root = %q, want %q", inspection.ArchiveRoot, root)
+	}
+	if len(inspection.Files) != len(payload) {
+		t.Fatalf("files = %d, want %d", len(inspection.Files), len(payload))
 	}
 }

@@ -310,6 +310,22 @@ func TestCatalogValidationRejectsInvalidEntries(t *testing.T) {
 				c.Entries[0].Verification.ProbeSetSHA256 = testSHA("00")
 			},
 		},
+		{
+			name: "backslash archive root",
+			mutate: func(c *Catalog) {
+				c.Entries[0].ArchiveRoot = `root\sub`
+			},
+		},
+		{
+			name: "all wildcard expected original",
+			mutate: func(c *Catalog) {
+				p := &c.Entries[0].Probes[0]
+				p.ExpectedOriginal = "? ? ? ? ? ? ? ? ? ? ? ?"
+				p.Patch = "90 90 90 90 90 90 90 90 90 90 90 90"
+				p.Offset = 0
+				c.Entries[0].Verification.ProbeSetSHA256 = ProbeSetHash(c.Entries[0].Probes)
+			},
+		},
 	}
 	for _, tc := range cases {
 		t.Run(tc.name, func(t *testing.T) {
@@ -505,5 +521,13 @@ func TestCatalogValidationRejectsMarkerMismatch(t *testing.T) {
 	err := ValidateCatalog(Catalog{Version: CatalogVersion, Entries: []CatalogEntry{entry}})
 	if err == nil || !strings.Contains(err.Error(), "marker") {
 		t.Fatalf("ValidateCatalog error = %v, want marker mismatch", err)
+	}
+}
+
+func TestCatalogValidationAllowsTrailingSlashArchiveRoot(t *testing.T) {
+	c := testCatalog()
+	c.Entries[0].ArchiveRoot = "payload/"
+	if err := ValidateCatalog(c); err != nil {
+		t.Fatalf("ValidateCatalog: %v", err)
 	}
 }
