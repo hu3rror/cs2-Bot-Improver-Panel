@@ -161,6 +161,6 @@
   "patch.matched": "Zgodne",
   "patch.notMatched": "Niezgodne",
   "patch.probes": "Sondy: {passed}/{total} zaliczonych",
-  "patch.failed": "Nieudane sondy",
-  "patch.noFailed": "Brak nieudanych sond."
+  "patch.failed": "Nieudane kontrole",
+  "patch.noFailed": "Brak nieudanych kontroli."
 }

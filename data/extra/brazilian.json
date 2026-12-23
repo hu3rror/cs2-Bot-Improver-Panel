@@ -161,6 +161,6 @@
   "patch.matched": "Corresponde",
   "patch.notMatched": "Não corresponde",
   "patch.probes": "Sondagens: {passed}/{total} aprovadas",
-  "patch.failed": "Sondagens falharam",
-  "patch.noFailed": "Nenhuma sondagem falhou."
+  "patch.failed": "Verificações com falha",
+  "patch.noFailed": "Nenhuma verificação com falha."
 }

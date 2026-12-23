@@ -43,3 +43,7 @@ _Avoid_: Seed list, release list
 **Verified Upstream patch**:
 An **Upstream patch** in the **Verification catalog** whose recorded CS2 metadata and content probes match the selected CS2 installation.
 _Avoid_: Compatible patch, latest patch
+
+**Upstream patch inspection**:
+The recorded check of one CS2 installation against a **Verification catalog**: the detected installed **Upstream patch**, CS2 build metadata, module check results, content probe results, and the **Verified Upstream patch** entry for the current CS2 build.
+_Avoid_: Patch status, check report

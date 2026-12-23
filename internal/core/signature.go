@@ -6,7 +6,6 @@ import (
 	"encoding/hex"
 	"errors"
 	"fmt"
-	"os"
 	"path/filepath"
 	"regexp"
 	"strconv"
@@ -209,25 +208,51 @@ func verifyPatch(data []byte, m signatureMatch, p Probe) error {
 	return nil
 }
 
-type CompatibilityCheck struct {
+type ModuleCheck struct {
 	Name      string `json:"name"`
 	Supported bool   `json:"supported"`
 	Detail    string `json:"detail,omitempty"`
 }
 
+type ProbeResult struct {
+	Name      string `json:"name"`
+	Module    string `json:"module"`
+	Supported bool   `json:"supported"`
+	Detail    string `json:"detail,omitempty"`
+}
+
 type CompatibilityReport struct {
-	Supported bool                 `json:"supported"`
-	Checks    []CompatibilityCheck `json:"checks"`
+	Supported bool          `json:"supported"`
+	Modules   []ModuleCheck `json:"modules,omitempty"`
+	Probes    []ProbeResult `json:"probes,omitempty"`
 }
 
 func (r CompatibilityReport) LogText() string {
 	var b strings.Builder
 	fmt.Fprintf(&b, "supported=%t", r.Supported)
-	for _, c := range r.Checks {
-		fmt.Fprintf(&b, "\n%s supported=%t", c.Name, c.Supported)
-		if c.Detail != "" {
-			fmt.Fprintf(&b, " detail=%s", c.Detail)
+	for _, m := range r.Modules {
+		fmt.Fprintf(&b, "\n%s supported=%t", m.Name, m.Supported)
+		if m.Detail != "" {
+			fmt.Fprintf(&b, " detail=%s", m.Detail)
 		}
+	}
+	passed := 0
+	for _, p := range r.Probes {
+		if p.Supported {
+			passed++
+		}
+		fmt.Fprintf(&b, "\n%s supported=%t", p.Name, p.Supported)
+		if p.Module != "" {
+			fmt.Fprintf(&b, " module=%s", p.Module)
+		}
+		if p.Detail != "" {
+			fmt.Fprintf(&b, " detail=%s", p.Detail)
+		}
+	}
+	if len(r.Probes) == 0 {
+		fmt.Fprintf(&b, "\nprobes supported=false detail=no probes configured")
+	} else {
+		fmt.Fprintf(&b, "\nsignatures supported=%t detail=%d/%d match", passed == len(r.Probes), passed, len(r.Probes))
 	}
 	return b.String()
 }
@@ -242,84 +267,85 @@ func modulePath(csgo, module string) string {
 	return ""
 }
 
-func InspectCompatibility(csgo string, probes []Probe) CompatibilityReport {
-	report := CompatibilityReport{Supported: true}
+func inspectCompatibility(csgo string, probes []Probe) CompatibilityReport {
 	if len(probes) == 0 {
-		report.Supported = false
-		report.Checks = append(report.Checks, CompatibilityCheck{Name: "probes", Detail: "no probes configured"})
-		return report
+		return CompatibilityReport{Supported: false}
 	}
+	report := CompatibilityReport{Supported: true}
 	type moduleData struct {
 		data   []byte
 		ranges []peRange
 		err    error
-		loaded bool
 	}
 	modules := map[string]*moduleData{}
 	load := func(name string) *moduleData {
 		if m, ok := modules[name]; ok {
 			return m
 		}
-		m := &moduleData{loaded: true}
+		m := &moduleData{}
 		p := modulePath(csgo, name)
 		if p == "" {
 			m.err = fmt.Errorf("unsupported module %q", name)
-		} else if data, err := os.ReadFile(p); err != nil {
-			m.err = fmt.Errorf("read %s: %w", p, err)
-		} else if ranges, err := executableRanges(data); err != nil {
-			m.err = fmt.Errorf("%s: %w", p, err)
 		} else {
-			m.data, m.ranges = data, ranges
+			data, ranges, err := readInspectionModule(csgo, p)
+			if err != nil {
+				m.err = err
+			} else {
+				m.data, m.ranges = data, ranges
+			}
 		}
 		modules[name] = m
 		return m
 	}
 	for _, name := range []string{"server.dll", "engine2.dll"} {
 		m := load(name)
-		check := CompatibilityCheck{Name: name, Supported: m.err == nil}
+		check := ModuleCheck{Name: name, Supported: m.err == nil}
 		if m.err != nil {
 			check.Detail = m.err.Error()
 			report.Supported = false
 		} else {
 			check.Detail = fmt.Sprintf("%d executable sections", len(m.ranges))
 		}
-		report.Checks = append(report.Checks, check)
+		report.Modules = append(report.Modules, check)
 	}
-	passed := 0
 	for _, p := range probes {
+		result := ProbeResult{Name: p.Name, Module: p.Module}
 		m := load(p.Module)
 		if m.err != nil {
 			report.Supported = false
-			report.Checks = append(report.Checks, CompatibilityCheck{Name: p.Name, Detail: p.Module + ": " + m.err.Error()})
+			result.Detail = p.Module + ": " + m.err.Error()
+			report.Probes = append(report.Probes, result)
 			continue
 		}
 		matches, err := probeMatches(m.data, m.ranges, p)
 		if err != nil {
 			report.Supported = false
-			report.Checks = append(report.Checks, CompatibilityCheck{Name: p.Name, Detail: err.Error()})
+			result.Detail = err.Error()
+			report.Probes = append(report.Probes, result)
 			continue
 		}
 		if len(matches) == 0 {
 			report.Supported = false
-			report.Checks = append(report.Checks, CompatibilityCheck{Name: p.Name, Detail: "MISSING"})
+			result.Detail = "MISSING"
+			report.Probes = append(report.Probes, result)
 			continue
 		}
 		if len(matches) > 1 {
 			report.Supported = false
-			report.Checks = append(report.Checks, CompatibilityCheck{Name: p.Name, Detail: fmt.Sprintf("AMBIGUOUS (%d matches)", len(matches))})
+			result.Detail = fmt.Sprintf("AMBIGUOUS (%d matches)", len(matches))
+			report.Probes = append(report.Probes, result)
 			continue
 		}
 		if strings.TrimSpace(p.ExpectedOriginal) != "" {
 			if err := verifyPatch(m.data, matches[0], p); err != nil {
 				report.Supported = false
-				report.Checks = append(report.Checks, CompatibilityCheck{Name: p.Name, Detail: "PATCH FAIL: " + err.Error()})
+				result.Detail = "PATCH FAIL: " + err.Error()
+				report.Probes = append(report.Probes, result)
 				continue
 			}
 		}
-		passed++
-	}
-	if report.Supported {
-		report.Checks = append(report.Checks, CompatibilityCheck{Name: "signatures", Supported: true, Detail: fmt.Sprintf("%d/%d match", passed, len(probes))})
+		result.Supported = true
+		report.Probes = append(report.Probes, result)
 	}
 	return report
 }
@@ -341,18 +367,18 @@ func InspectCS2Info(csgo string) (CS2Info, error) {
 		return CS2Info{}, errors.New("locate Steam root from CS:GO directory")
 	}
 	manifestPath := filepath.Join(root, "steamapps", "appmanifest_730.acf")
-	manifest, err := os.ReadFile(manifestPath)
+	manifest, err := readInspectionFile(csgo, manifestPath)
 	if err != nil {
-		return CS2Info{}, fmt.Errorf("read %s: %w", manifestPath, err)
+		return CS2Info{}, err
 	}
 	m := buildIDPattern.FindSubmatch(manifest)
 	if len(m) != 2 {
 		return CS2Info{}, fmt.Errorf("%s has no buildid", manifestPath)
 	}
 	info := CS2Info{BuildID: string(m[1])}
-	steamInf, err := os.ReadFile(filepath.Join(csgo, "steam.inf"))
+	steamInf, err := readInspectionFile(csgo, filepath.Join(csgo, "steam.inf"))
 	if err != nil {
-		return CS2Info{}, fmt.Errorf("read steam.inf: %w", err)
+		return CS2Info{}, err
 	}
 	text := strings.TrimPrefix(string(steamInf), "\ufeff")
 	for _, line := range strings.Split(text, "\n") {

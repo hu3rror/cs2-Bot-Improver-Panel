@@ -161,6 +161,6 @@
   "patch.matched": "Cocok",
   "patch.notMatched": "Tidak cocok",
   "patch.probes": "Probe: {passed}/{total} lulus",
-  "patch.failed": "Probe gagal",
-  "patch.noFailed": "Tidak ada probe gagal."
+  "patch.failed": "Pemeriksaan gagal",
+  "patch.noFailed": "Tidak ada pemeriksaan yang gagal."
 }

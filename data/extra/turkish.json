@@ -161,6 +161,6 @@
   "patch.matched": "Eşleşiyor",
   "patch.notMatched": "Eşleşmiyor",
   "patch.probes": "Sondalar: {passed}/{total} geçti",
-  "patch.failed": "Başarısız sondalar",
-  "patch.noFailed": "Başarısız sonda yok."
+  "patch.failed": "Başarısız kontroller",
+  "patch.noFailed": "Başarısız kontrol yok."
 }

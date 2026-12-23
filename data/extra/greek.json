@@ -161,6 +161,6 @@
   "patch.matched": "Ταιριάζει",
   "patch.notMatched": "Δεν ταιριάζει",
   "patch.probes": "Δοκιμές: {passed}/{total} επιτυχείς",
-  "patch.failed": "Αποτυχημένες δοκιμές",
-  "patch.noFailed": "Καμία αποτυχημένη δοκιμή."
+  "patch.failed": "Αποτυχημένοι έλεγχοι",
+  "patch.noFailed": "Κανένας αποτυχημένος έλεγχος."
 }

@@ -161,6 +161,6 @@
   "patch.matched": "일치",
   "patch.notMatched": "일치하지 않음",
   "patch.probes": "프로브: {passed}/{total} 통과",
-  "patch.failed": "실패한 프로브",
-  "patch.noFailed": "실패한 프로브가 없습니다."
+  "patch.failed": "실패한 검사",
+  "patch.noFailed": "실패한 검사가 없습니다."
 }

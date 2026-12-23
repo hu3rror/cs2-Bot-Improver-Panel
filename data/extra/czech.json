@@ -161,6 +161,6 @@
   "patch.matched": "Shoduje se",
   "patch.notMatched": "Neshoduje se",
   "patch.probes": "Sondy: {passed}/{total} úspěšných",
-  "patch.failed": "Neúspěšné sondy",
-  "patch.noFailed": "Žádné neúspěšné sondy."
+  "patch.failed": "Neúspěšné kontroly",
+  "patch.noFailed": "Žádné neúspěšné kontroly."
 }

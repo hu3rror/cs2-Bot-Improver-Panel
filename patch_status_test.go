@@ -216,6 +216,9 @@ func TestPatchStatusVerifiedAndUpdateAction(t *testing.T) {
 	if !tt.HasText("Probes: 2/2 passed") {
 		t.Fatalf("probe count missing: %v", tt.Texts())
 	}
+	if !tt.HasText("No failed checks.") || tt.HasText("Failed checks") {
+		t.Fatalf("no-failure detail wrong: %v", tt.Texts())
+	}
 	if _, ok := tt.AccessByRole(ui.RoleButton, "Update to v1.4.11"); !ok {
 		t.Fatalf("update action missing: %v", tt.AccessAll())
 	}
@@ -288,11 +291,37 @@ func TestPatchStatusUnverifiedStates(t *testing.T) {
 		if !tt.HasText("Probes: 0/1 passed") {
 			t.Fatalf("probe count missing: %v", tt.Texts())
 		}
-		if !tt.HasText("Failed probes") || !tt.HasText("addons/test:MissingSig") || !tt.HasText("MISSING") {
+		if !tt.HasText("Failed checks") || !tt.HasText("addons/test:MissingSig") || !tt.HasText("MISSING") {
 			t.Fatalf("failed probe details missing: %v", tt.Texts())
 		}
 		if _, ok := tt.AccessByRole(ui.RoleButton, "Install v1.4.10"); ok {
 			t.Fatalf("install action shown for failed probe entry: %v", tt.AccessAll())
+		}
+		closePatchDetails(t, tt, a)
+	})
+
+	t.Run("module failure", func(t *testing.T) {
+		requireIsolatedSteam(t)
+		csgo := writeUpstreamTestCS2Tree(t, "27459479")
+		entry := upstreamTestEntry(t, "v1.4.10", "27459479", "marker-v1")
+		entry.Probes = []core.Probe{{Name: "addons/test:FirstSig", Module: "server.dll", Pattern: "48 89 54 24 ?"}}
+		entry.Verification.ProbeSetSHA256 = core.ProbeSetHash(entry.Probes)
+		writeMarker(t, csgo, "marker-v1")
+		if err := os.WriteFile(filepath.Join(csgo, "bin", "win64", "server.dll"), []byte("not a pe"), 0o644); err != nil {
+			t.Fatal(err)
+		}
+		a, tt, _, _ := loadPatchCatalogApp(t, csgo, entry)
+		label := patchButtonInfo(t, tt, a, "Unverified").Bounds
+		requirePatchDotColor(t, tt, label, statusDanger, "module failure")
+		openPatchDetails(t, tt, a, "Unverified")
+		if !tt.HasText("Probes: 0/1 passed") {
+			t.Fatalf("probe count missing: %v", tt.Texts())
+		}
+		if !tt.HasText("Failed checks") || !tt.HasText("server.dll") || tt.HasText("No failed checks.") {
+			t.Fatalf("failed module details missing: %v", tt.Texts())
+		}
+		if _, ok := tt.AccessByRole(ui.RoleButton, "Install v1.4.10"); ok {
+			t.Fatalf("install action shown for failed module: %v", tt.AccessAll())
 		}
 		closePatchDetails(t, tt, a)
 	})

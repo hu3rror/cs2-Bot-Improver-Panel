@@ -288,7 +288,7 @@ func (a *App) refreshUpstreamStatus(csgo string, force bool) {
 	if csgo == "" {
 		a.upstreamInstalled.Set(core.InstalledPatch{State: core.InstalledStateNotInstalled})
 		a.upstreamVerified.Set(nil)
-		a.upstreamPatchCheck.Set(core.InstalledPatchReport{Installed: core.InstalledPatch{State: core.InstalledStateNotInstalled}})
+		a.upstreamPatchCheck.Set(core.UpstreamPatchInspection{Installed: core.InstalledPatch{State: core.InstalledStateNotInstalled}})
 		a.upstreamStatusCSGO = ""
 		a.upstreamStatusRev = a.upstreamCatalogRev
 		return
@@ -297,14 +297,10 @@ func (a *App) refreshUpstreamStatus(csgo string, force bool) {
 		return
 	}
 	catalog := a.upstreamCatalog.Peek()
-	patchCheck := core.InspectInstalledPatch(csgo, catalog)
-	a.upstreamPatchCheck.Set(patchCheck)
-	a.upstreamInstalled.Set(patchCheck.Installed)
-	if entry, ok := core.FindVerifiedEntry(csgo, catalog); ok {
-		a.upstreamVerified.Set(&entry)
-	} else {
-		a.upstreamVerified.Set(nil)
-	}
+	inspection := core.InspectUpstreamPatch(csgo, catalog)
+	a.upstreamPatchCheck.Set(inspection)
+	a.upstreamInstalled.Set(inspection.Installed)
+	a.upstreamVerified.Set(inspection.VerifiedEntry)
 	a.upstreamStatusCSGO = csgo
 	a.upstreamStatusRev = a.upstreamCatalogRev
 }
@@ -510,17 +506,45 @@ func (a *App) patchDetailsDialog() {
 				}
 				return a.T("patch.notMatched")
 			}()}))
+			passed := 0
+			failed := 0
+			for _, module := range check.Compatibility.Modules {
+				if !module.Supported {
+					failed++
+				}
+			}
+			for _, probe := range check.Compatibility.Probes {
+				if probe.Supported {
+					passed++
+				} else {
+					failed++
+				}
+			}
 			ui.Text(a.Tf("patch.probes", map[string]string{
-				"passed": strconv.Itoa(check.ProbePassed),
-				"total":  strconv.Itoa(check.ProbeTotal),
+				"passed": strconv.Itoa(passed),
+				"total":  strconv.Itoa(len(check.Compatibility.Probes)),
 			}))
-			if len(check.FailedProbes) > 0 {
+			if failed > 0 {
 				ui.Text(a.T("patch.failed")).Style(s.Of(smallStyle(), s.FontWeight(s.Semibold), s.TextColor(s.Palette.Danger)))
 				ui.ScrollView().Style(s.Height(180)).Children(func() {
 					ui.Column().Style(s.Gap(currentTheme().Space(1.5))).Children(func() {
-						for _, failed := range check.FailedProbes {
-							ui.Text(failed.Name).Style(s.Of(smallStyle(), s.FontWeight(s.Semibold)))
-							ui.Text(failed.Detail).Style(s.Of(tinyStyle(), s.TextColor(s.Palette.Danger)))
+						for _, module := range check.Compatibility.Modules {
+							if module.Supported {
+								continue
+							}
+							ui.Text(module.Name).Style(s.Of(smallStyle(), s.FontWeight(s.Semibold)))
+							if module.Detail != "" {
+								ui.Text(module.Detail).Style(s.Of(tinyStyle(), s.TextColor(s.Palette.Danger)))
+							}
+						}
+						for _, probe := range check.Compatibility.Probes {
+							if probe.Supported {
+								continue
+							}
+							ui.Text(probe.Name).Style(s.Of(smallStyle(), s.FontWeight(s.Semibold)))
+							if probe.Detail != "" {
+								ui.Text(probe.Detail).Style(s.Of(tinyStyle(), s.TextColor(s.Palette.Danger)))
+							}
 						}
 					})
 				})

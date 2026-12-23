@@ -161,6 +161,6 @@
   "patch.matched": "Übereinstimmend",
   "patch.notMatched": "Nicht übereinstimmend",
   "patch.probes": "Probes: {passed}/{total} bestanden",
-  "patch.failed": "Fehlgeschlagene Probes",
-  "patch.noFailed": "Keine fehlgeschlagenen Probes."
+  "patch.failed": "Fehlgeschlagene Prüfungen",
+  "patch.noFailed": "Keine fehlgeschlagenen Prüfungen."
 }

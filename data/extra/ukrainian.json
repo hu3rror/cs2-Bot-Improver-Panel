@@ -161,6 +161,6 @@
   "patch.matched": "Збігається",
   "patch.notMatched": "Не збігається",
   "patch.probes": "Проби: {passed}/{total} пройдено",
-  "patch.failed": "Невдалі проби",
-  "patch.noFailed": "Невдалих проб немає."
+  "patch.failed": "Невдалі перевірки",
+  "patch.noFailed": "Невдалих перевірок немає."
 }

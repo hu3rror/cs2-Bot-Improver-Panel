@@ -538,7 +538,7 @@ func preflightInstall(csgo string, entry CatalogEntry) error {
 	if !entryMatchesInfo(entry, info) {
 		return fmt.Errorf("%w: current build %s", ErrPatchNotCompatible, info.BuildID)
 	}
-	report := InspectCompatibility(csgo, entry.Probes)
+	report := inspectCompatibility(csgo, entry.Probes)
 	if !report.Supported {
 		return fmt.Errorf("%w: %s", ErrPatchNotCompatible, report.LogText())
 	}

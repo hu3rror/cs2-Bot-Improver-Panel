@@ -161,6 +161,6 @@
   "patch.matched": "符合",
   "patch.notMatched": "不符合",
   "patch.probes": "探測：{passed}/{total} 通過",
-  "patch.failed": "失敗的探測",
-  "patch.noFailed": "沒有失敗的探測。"
+  "patch.failed": "失敗的檢查",
+  "patch.noFailed": "沒有失敗的檢查。"
 }

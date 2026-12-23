@@ -161,6 +161,6 @@
   "patch.matched": "Samsvarer",
   "patch.notMatched": "Samsvarer ikke",
   "patch.probes": "Prober: {passed}/{total} bestått",
-  "patch.failed": "Mislykkede prober",
-  "patch.noFailed": "Ingen mislykkede prober."
+  "patch.failed": "Mislykkede kontroller",
+  "patch.noFailed": "Ingen mislykkede kontroller."
 }

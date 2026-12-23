@@ -161,6 +161,6 @@
   "patch.matched": "Coincide",
   "patch.notMatched": "No coincide",
   "patch.probes": "Sondas: {passed}/{total} aprobadas",
-  "patch.failed": "Sondas fallidas",
-  "patch.noFailed": "No hay sondas fallidas."
+  "patch.failed": "Controles fallidos",
+  "patch.noFailed": "No hay controles fallidos."
 }

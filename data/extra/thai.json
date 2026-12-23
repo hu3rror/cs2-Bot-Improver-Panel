@@ -161,6 +161,6 @@
   "patch.matched": "ตรงกัน",
   "patch.notMatched": "ไม่ตรงกัน",
   "patch.probes": "โพรบ: ผ่าน {passed}/{total}",
-  "patch.failed": "โพรบที่ล้มเหลว",
-  "patch.noFailed": "ไม่มีโพรบที่ล้มเหลว"
+  "patch.failed": "การตรวจสอบที่ล้มเหลว",
+  "patch.noFailed": "ไม่มีการตรวจสอบที่ล้มเหลว"
 }

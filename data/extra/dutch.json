@@ -161,6 +161,6 @@
   "patch.matched": "Komt overeen",
   "patch.notMatched": "Komt niet overeen",
   "patch.probes": "Probes: {passed}/{total} geslaagd",
-  "patch.failed": "Mislukte probes",
-  "patch.noFailed": "Geen mislukte probes."
+  "patch.failed": "Mislukte controles",
+  "patch.noFailed": "Geen mislukte controles."
 }

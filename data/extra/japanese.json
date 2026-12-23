@@ -161,6 +161,6 @@
   "patch.matched": "一致",
   "patch.notMatched": "不一致",
   "patch.probes": "プローブ: {passed}/{total} 成功",
-  "patch.failed": "失敗したプローブ",
-  "patch.noFailed": "失敗したプローブはありません。"
+  "patch.failed": "失敗したチェック",
+  "patch.noFailed": "失敗したチェックはありません。"
 }

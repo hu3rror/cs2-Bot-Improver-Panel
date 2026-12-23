@@ -79,7 +79,7 @@ func writeModule(t *testing.T, csgo, module string, code []byte) {
 	}
 }
 
-func TestInspectCompatibilityProbeResults(t *testing.T) {
+func TestInspectUpstreamPatchCompatibilityResults(t *testing.T) {
 	pattern := "48 89 5C 24 ?"
 	serverCode := []byte{
 		0x90, 0x90, 0x90, 0x90,
@@ -87,12 +87,17 @@ func TestInspectCompatibilityProbeResults(t *testing.T) {
 		0xEB, 0xFE,
 	}
 	csgo := writeTestCS2Tree(t)
+	writeMarker(t, csgo, "marker")
 	writeModule(t, csgo, "server.dll", serverCode)
 	writeModule(t, csgo, "engine2.dll", []byte{0xAA, 0xBB, 0xCC, 0xDD, 0x11, 0x22})
 	serverPath := modulePath(csgo, "server.dll")
 	before, err := os.ReadFile(serverPath)
 	if err != nil {
 		t.Fatal(err)
+	}
+	inspect := func(probes []Probe) UpstreamPatchInspection {
+		e := inspectionTestEntry("test", "27459479", "marker", probes...)
+		return InspectUpstreamPatch(csgo, Catalog{Version: CatalogVersion, Entries: []CatalogEntry{e}})
 	}
 
 	okProbe := Probe{
@@ -103,50 +108,59 @@ func TestInspectCompatibilityProbeResults(t *testing.T) {
 		Patch:            "90 90 90 90 90",
 		Offset:           0,
 	}
-	report := InspectCompatibility(csgo, []Probe{
+	report := inspect([]Probe{
 		okProbe,
 		{Name: "engine unique", Module: "engine2.dll", Pattern: "AA BB CC ? 11"},
-	})
+	}).Compatibility
 	if !report.Supported {
 		t.Fatalf("expected compatibility, got %s", report.LogText())
+	}
+	if len(report.Modules) != 2 || report.Modules[0].Name != "server.dll" || report.Modules[1].Name != "engine2.dll" || !report.Modules[0].Supported || !report.Modules[1].Supported {
+		t.Fatalf("module results = %+v", report.Modules)
+	}
+	if len(report.Probes) != 2 || !report.Probes[0].Supported || !report.Probes[1].Supported || report.Probes[0].Module != "server.dll" || report.Probes[1].Module != "engine2.dll" {
+		t.Fatalf("probe results = %+v", report.Probes)
 	}
 	if !strings.Contains(report.LogText(), "2/2 match") {
 		t.Fatalf("report missing count: %s", report.LogText())
 	}
 
-	report = InspectCompatibility(csgo, []Probe{
+	report = inspect([]Probe{
 		{Name: "missing", Module: "server.dll", Pattern: "DE AD BE EF"},
-	})
+	}).Compatibility
 	if report.Supported || !strings.Contains(report.LogText(), "MISSING") {
 		t.Fatalf("missing probe report = %s", report.LogText())
 	}
-	report = InspectCompatibility(csgo, []Probe{
+	if len(report.Probes) != 1 || report.Probes[0].Supported || report.Probes[0].Detail != "MISSING" {
+		t.Fatalf("missing probe result = %+v", report.Probes)
+	}
+	report = inspect([]Probe{
 		{Name: "ambiguous", Module: "server.dll", Pattern: "90 90"},
-	})
+	}).Compatibility
 	if report.Supported || !strings.Contains(report.LogText(), "AMBIGUOUS") {
 		t.Fatalf("ambiguous probe report = %s", report.LogText())
 	}
 	badPatch := okProbe
 	badPatch.Name = "bad patch"
 	badPatch.ExpectedOriginal = "48 89 5C 24 09"
-	report = InspectCompatibility(csgo, []Probe{badPatch})
+	report = inspect([]Probe{badPatch}).Compatibility
 	if report.Supported || !strings.Contains(report.LogText(), "PATCH FAIL") {
 		t.Fatalf("patch mismatch report = %s", report.LogText())
 	}
 	outOfSection := okProbe
 	outOfSection.Name = "out of section"
 	outOfSection.Offset = len(serverCode)
-	report = InspectCompatibility(csgo, []Probe{outOfSection})
+	report = inspect([]Probe{outOfSection}).Compatibility
 	if report.Supported || !strings.Contains(report.LogText(), "outside executable section") {
 		t.Fatalf("out of section report = %s", report.LogText())
 	}
-	report = InspectCompatibility(csgo, nil)
-	if report.Supported {
-		t.Fatal("empty probe set reported compatible")
+	report = inspect(nil).Compatibility
+	if report.Supported || len(report.Probes) != 0 {
+		t.Fatalf("empty probe report = %+v", report)
 	}
-	report = InspectCompatibility(csgo, []Probe{{Name: "bad module", Module: "client.dll", Pattern: "AA"}})
-	if report.Supported {
-		t.Fatal("unsupported module reported compatible")
+	report = inspect([]Probe{{Name: "bad module", Module: "client.dll", Pattern: "AA"}}).Compatibility
+	if report.Supported || len(report.Probes) != 1 || report.Probes[0].Supported || !strings.Contains(report.Probes[0].Detail, "unsupported module") {
+		t.Fatalf("unsupported module report = %+v", report)
 	}
 
 	after, err := os.ReadFile(serverPath)
@@ -204,28 +218,29 @@ func testEntryWithProbes(tag, buildID string, probes ...Probe) CatalogEntry {
 	}
 }
 
-func TestFindVerifiedEntrySkipsFailedProbeEntry(t *testing.T) {
+func TestInspectUpstreamPatchSkipsFailedProbeEntry(t *testing.T) {
 	csgo := writeTestCS2Tree(t)
 	writeModule(t, csgo, "server.dll", []byte{0x48, 0x89, 0x5C, 0x24, 0x08, 0x90})
 	writeModule(t, csgo, "engine2.dll", []byte{0x11, 0x22, 0x33, 0x44})
 	goodProbe := Probe{Name: "good", Module: "server.dll", Pattern: "48 89 5C 24 ?"}
 	badProbe := Probe{Name: "bad", Module: "server.dll", Pattern: "DE AD BE EF"}
+	writeMarker(t, csgo, "installed-bad")
 
-	c := Catalog{Version: CatalogVersion, Entries: []CatalogEntry{
-		testEntryWithProbes("v1.4.11", "27459479", badProbe),
-		testEntryWithProbes("v1.4.10", "27459479", goodProbe),
-		testEntryWithProbes("v1.4.9", "27459478", goodProbe),
-	}}
-	if err := ValidateCatalog(c); err != nil {
-		t.Fatalf("fixture catalog invalid: %v", err)
+	installedBad := inspectionTestEntry("v1.4.11", "27459479", "installed-bad", badProbe)
+	goodEntry := inspectionTestEntry("v1.4.10", "27459479", "other-marker", goodProbe)
+	oldBuild := inspectionTestEntry("v1.4.9", "27459478", "old-marker", goodProbe)
+	c := testInspectionCatalog(t, installedBad, goodEntry, oldBuild)
+	inspection := InspectUpstreamPatch(csgo, c)
+	if inspection.Installed.Tag != "v1.4.11" || !inspection.MetadataMatch || inspection.Verified {
+		t.Fatalf("installed verdict = %+v", inspection)
 	}
-	entry, ok := FindVerifiedEntry(csgo, c)
-	if !ok || entry.Tag != "v1.4.10" {
-		t.Fatalf("FindVerifiedEntry = %q, %v; want v1.4.10", entry.Tag, ok)
+	if inspection.VerifiedEntry == nil || inspection.VerifiedEntry.Tag != "v1.4.10" {
+		t.Fatalf("VerifiedEntry = %+v; want v1.4.10", inspection.VerifiedEntry)
 	}
-	c.Entries = []CatalogEntry{testEntryWithProbes("v1.4.10", "27459478", goodProbe)}
-	if entry, ok := FindVerifiedEntry(csgo, c); ok {
-		t.Fatalf("FindVerifiedEntry matched wrong build: %q", entry.Tag)
+	c = testInspectionCatalog(t, oldBuild)
+	inspection = InspectUpstreamPatch(csgo, c)
+	if inspection.VerifiedEntry != nil {
+		t.Fatalf("matched wrong build: %+v", inspection.VerifiedEntry)
 	}
 }
 

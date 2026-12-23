@@ -38,80 +38,62 @@ func DetectInstalledPatch(csgo string, c Catalog) InstalledPatch {
 	return InstalledPatch{State: InstalledStateNotInstalled}
 }
 
-func FindVerifiedEntry(csgo string, c Catalog) (CatalogEntry, bool) {
-	info, err := InspectCS2Info(csgo)
-	if err != nil {
-		return CatalogEntry{}, false
-	}
-	for _, e := range c.Entries {
-		if !entryMatchesInfo(e, info) {
-			continue
-		}
-		report := InspectCompatibility(csgo, e.Probes)
-		if report.Supported {
-			return e, true
-		}
-		log.Printf("upstream patch %s incompatible with CS2 build %s: %s", e.Tag, info.BuildID, report.LogText())
-	}
-	return CatalogEntry{}, false
-}
-
-type FailedProbe struct {
-	Name   string
-	Detail string
-}
-
-type InstalledPatchReport struct {
+type UpstreamPatchInspection struct {
 	Installed     InstalledPatch
 	BuildID       string
 	MetadataMatch bool
-	ProbeTotal    int
-	ProbePassed   int
-	FailedProbes  []FailedProbe
+	Compatibility CompatibilityReport
 	Verified      bool
+	VerifiedEntry *CatalogEntry
 }
 
-func InspectInstalledPatch(csgo string, c Catalog) InstalledPatchReport {
-	report := InstalledPatchReport{Installed: DetectInstalledPatch(csgo, c)}
+func InspectUpstreamPatch(csgo string, c Catalog) UpstreamPatchInspection {
+	inspection := UpstreamPatchInspection{Installed: DetectInstalledPatch(csgo, c)}
 	if csgo == "" || !IsCSGO(csgo) {
-		return report
+		return inspection
 	}
 	info, infoErr := InspectCS2Info(csgo)
 	if infoErr == nil {
-		report.BuildID = info.BuildID
+		inspection.BuildID = info.BuildID
 	} else {
 		log.Printf("installed patch check: %v", infoErr)
 	}
-	if report.Installed.State != InstalledStateInstalled {
-		return report
+	installedIndex := -1
+	if inspection.Installed.State == InstalledStateInstalled {
+		for i, candidate := range c.Entries {
+			if candidate.Tag == inspection.Installed.Tag {
+				installedIndex = i
+				break
+			}
+		}
 	}
-	var entry CatalogEntry
-	found := false
-	for _, candidate := range c.Entries {
-		if candidate.Tag == report.Installed.Tag {
-			entry = candidate
-			found = true
+	if installedIndex >= 0 {
+		entry := c.Entries[installedIndex]
+		if infoErr == nil {
+			inspection.MetadataMatch = entryMatchesInfo(entry, info)
+		}
+		inspection.Compatibility = inspectCompatibility(csgo, entry.Probes)
+		inspection.Verified = inspection.MetadataMatch && inspection.Compatibility.Supported
+	}
+	if infoErr != nil {
+		return inspection
+	}
+	for i, e := range c.Entries {
+		if !entryMatchesInfo(e, info) {
+			continue
+		}
+		var report CompatibilityReport
+		if i == installedIndex {
+			report = inspection.Compatibility
+		} else {
+			report = inspectCompatibility(csgo, e.Probes)
+		}
+		if report.Supported {
+			selected := e
+			inspection.VerifiedEntry = &selected
 			break
 		}
+		log.Printf("upstream patch %s incompatible with CS2 build %s: %s", e.Tag, info.BuildID, report.LogText())
 	}
-	if !found {
-		return report
-	}
-	if infoErr == nil {
-		report.MetadataMatch = entryMatchesInfo(entry, info)
-	}
-	report.ProbeTotal = len(entry.Probes)
-	compat := InspectCompatibility(csgo, entry.Probes)
-	if len(entry.Probes) > 0 && len(compat.Checks) >= 2 {
-		checks := compat.Checks[2:]
-		if last := checks[len(checks)-1]; last.Name == "signatures" && last.Supported {
-			checks = checks[:len(checks)-1]
-		}
-		for _, check := range checks {
-			report.FailedProbes = append(report.FailedProbes, FailedProbe{Name: check.Name, Detail: check.Detail})
-		}
-		report.ProbePassed = report.ProbeTotal - len(report.FailedProbes)
-	}
-	report.Verified = report.MetadataMatch && compat.Supported
-	return report
+	return inspection
 }

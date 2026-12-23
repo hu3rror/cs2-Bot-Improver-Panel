@@ -161,6 +161,6 @@
   "patch.matched": "Egyezik",
   "patch.notMatched": "Nem egyezik",
   "patch.probes": "Próbák: {passed}/{total} sikeres",
-  "patch.failed": "Sikertelen próbák",
-  "patch.noFailed": "Nincs sikertelen próba."
+  "patch.failed": "Sikertelen ellenőrzések",
+  "patch.noFailed": "Nincs sikertelen ellenőrzés."
 }

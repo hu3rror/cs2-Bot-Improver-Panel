@@ -161,6 +161,6 @@
   "patch.matched": "Khớp",
   "patch.notMatched": "Không khớp",
   "patch.probes": "Đầu dò: {passed}/{total} đạt",
-  "patch.failed": "Đầu dò thất bại",
-  "patch.noFailed": "Không có đầu dò thất bại."
+  "patch.failed": "Kiểm tra thất bại",
+  "patch.noFailed": "Không có kiểm tra thất bại."
 }
