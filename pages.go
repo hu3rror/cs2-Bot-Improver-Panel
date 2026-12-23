@@ -301,14 +301,14 @@ func (a *App) rulesPage() {
 					ui.Text(a.T("rules.c4"))
 					infoIcon(func() string { return a.T("rules.c4hint") })
 				})
-				ui.TextInput(a.c4Text).OnSubmit(func() { a.applyC4() }).OnFocusLeave(func() { a.applyC4() }).Label(a.T("rules.c4")).Style(s.Width(100)).Disabled(func() bool { return !a.rules.Get().CfgPresent })
+				ui.TextInput(a.c4Text).InputMethod(false).OnSubmit(func() { a.applyC4() }).OnFocusLeave(func() { a.applyC4() }).Label(a.T("rules.c4")).Style(s.Width(100)).Disabled(func() bool { return !a.rules.Get().CfgPresent })
 			})
 			ui.Row().Style(rowStyle()).Children(func() {
 				ui.Row().Style(s.Grow(1), s.Align(s.Center), s.Gap(currentTheme().Space(1.5))).Children(func() {
 					ui.Text(a.T("rules.molotov"))
 					infoIcon(func() string { return a.T("rules.molotovhint") })
 				})
-				ui.TextInput(a.molotovText).OnSubmit(func() { a.applyMolotov() }).OnFocusLeave(func() { a.applyMolotov() }).Label(a.T("rules.molotov")).Style(s.Width(100)).Disabled(func() bool { return !a.rules.Get().CfgPresent })
+				ui.TextInput(a.molotovText).InputMethod(false).OnSubmit(func() { a.applyMolotov() }).OnFocusLeave(func() { a.applyMolotov() }).Label(a.T("rules.molotov")).Style(s.Width(100)).Disabled(func() bool { return !a.rules.Get().CfgPresent })
 			})
 		})
 		ui.Button(a.T("rules.reset")).Disabled(func() bool { return !a.rules.Get().CfgPresent }).OnClick(func() { a.resetRules() })
@@ -503,6 +503,7 @@ func (a *App) commandInput(hintKey string, numeric bool) *ui.Signal[string] {
 	value := ui.NewSignal("")
 	input := ui.TextInput(value)
 	if numeric {
+		input.InputMethod(false)
 		input.OnChange(func() {
 			raw := value.Peek()
 			filtered := strings.Map(func(r rune) rune {
