@@ -36,7 +36,7 @@ type updateService interface {
 }
 type catalogSource interface {
 	Seed() core.Catalog
-	Load(context.Context) (core.Catalog, core.CatalogLoad)
+	Load(context.Context) (core.Catalog, core.CatalogLoadResult)
 }
 
 type upstreamPatchService interface {

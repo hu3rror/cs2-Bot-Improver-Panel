@@ -17,7 +17,7 @@ const (
 	CatalogFromSeed
 )
 
-type CatalogLoad struct {
+type CatalogLoadResult struct {
 	Kind CatalogSourceKind
 	Err  error
 }
@@ -50,10 +50,10 @@ func (s TrustedCatalogSource) Seed() Catalog {
 	return s.seed
 }
 
-func (s TrustedCatalogSource) Load(ctx context.Context) (Catalog, CatalogLoad) {
+func (s TrustedCatalogSource) Load(ctx context.Context) (Catalog, CatalogLoadResult) {
 	catalog, err := fetchCatalog(ctx, s.catalogURL, s.signatureURL, s.publicKey)
 	if err != nil {
-		return s.seed, CatalogLoad{Kind: CatalogFromSeed, Err: err}
+		return s.seed, CatalogLoadResult{Kind: CatalogFromSeed, Err: err}
 	}
-	return catalog, CatalogLoad{Kind: CatalogFromRemote}
+	return catalog, CatalogLoadResult{Kind: CatalogFromRemote}
 }

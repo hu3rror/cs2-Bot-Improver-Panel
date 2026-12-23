@@ -111,13 +111,13 @@ func newApp(cfgPath string, cfg core.Config) *App {
 	if lang == "" {
 		lang = "english"
 	}
-	var catalogSource catalogSource
+	var source catalogSource
 	var seedCatalog core.Catalog
 	src, err := core.NewTrustedCatalogSource()
 	if err != nil {
 		log.Printf("upstream catalog source: %v", err)
 	} else {
-		catalogSource = src
+		source = src
 		seedCatalog = src.Seed()
 	}
 	a := &App{
@@ -141,7 +141,7 @@ func newApp(cfgPath string, cfg core.Config) *App {
 		appearance:         ui.NewSignal(indexOf(core.AppearanceValues, cfg.Appearance)),
 		firstRun:           ui.NewSignal(!cfg.FirstRunDone),
 		updates:            mygoUpdateService{},
-		catalogSource:      catalogSource,
+		catalogSource:      source,
 		updateInfo:         ui.NewSignal[*panelUpdate](nil),
 		updateOpen:         ui.NewSignal(false),
 		updating:           ui.NewSignal(false),

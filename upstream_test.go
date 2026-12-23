@@ -34,12 +34,12 @@ type fakeUpstreamService struct {
 func (f *fakeUpstreamService) Seed() core.Catalog {
 	seed, err := core.SeedCatalog()
 	if err != nil {
-		return core.Catalog{}
+		panic(err)
 	}
 	return seed
 }
 
-func (f *fakeUpstreamService) Load(ctx context.Context) (core.Catalog, core.CatalogLoad) {
+func (f *fakeUpstreamService) Load(ctx context.Context) (core.Catalog, core.CatalogLoadResult) {
 	f.catalogCalls.Add(1)
 	seed := f.Seed()
 	var catalog core.Catalog
@@ -53,9 +53,9 @@ func (f *fakeUpstreamService) Load(ctx context.Context) (core.Catalog, core.Cata
 		err = core.ValidateCatalog(catalog)
 	}
 	if err != nil {
-		return seed, core.CatalogLoad{Kind: core.CatalogFromSeed, Err: err}
+		return seed, core.CatalogLoadResult{Kind: core.CatalogFromSeed, Err: err}
 	}
-	return catalog, core.CatalogLoad{Kind: core.CatalogFromRemote}
+	return catalog, core.CatalogLoadResult{Kind: core.CatalogFromRemote}
 }
 
 func (f *fakeUpstreamService) InstallUpstreamPatch(ctx context.Context, csgo string, entry core.CatalogEntry, progress func(int64, int64)) error {
@@ -192,9 +192,7 @@ func upstreamTestApp(t *testing.T, svc updateService, csgo string) (*App, *ui.Te
 	cfg.CSGOPath = csgo
 	a := newApp(filepath.Join(t.TempDir(), "config.json"), cfg)
 	a.updates = svc
-	if cs, ok := svc.(catalogSource); ok {
-		a.catalogSource = cs
-	}
+	attachCatalogSource(a, svc)
 	a.refresh(true)
 	tt := ui.NewTester(a.view, 980, 1200)
 	tt.Frame()
@@ -515,7 +513,7 @@ func TestUpstreamPatchButtonsLocalized(t *testing.T) {
 	cfg.CSGOPath = csgo
 	a := newApp(filepath.Join(t.TempDir(), "config.json"), cfg)
 	a.updates = svc
-	a.catalogSource = svc
+	attachCatalogSource(a, svc)
 	a.refresh(true)
 	q := queueUpdates(a)
 	tt := ui.NewTester(a.view, 980, 1200)
