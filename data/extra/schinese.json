@@ -147,5 +147,20 @@
   "upstream.confirmButton": "安装补丁",
   "upstream.progress": "正在下载并安装上游补丁...",
   "upstream.success": "上游补丁 {tag} 已安装。",
-  "upstream.failed": "无法安装上游补丁。"
+  "upstream.failed": "无法安装上游补丁。",
+  "st.filesPresent": "{present}/{total} 个存在",
+  "st.patch": "补丁",
+  "st.notInstalled": "未安装",
+  "st.verified": "已验证",
+  "st.unverified": "未验证",
+  "st.patchLabel": "补丁：{state} · 打开检查详情",
+  "patch.title": "上游补丁检查",
+  "patch.unknown": "未知",
+  "patch.buildID": "CS2 构建 ID：{buildID}",
+  "patch.metadata": "构建元数据匹配：{result}",
+  "patch.matched": "匹配",
+  "patch.notMatched": "不匹配",
+  "patch.probes": "探测：{passed}/{total} 通过",
+  "patch.failed": "失败的探测",
+  "patch.noFailed": "没有失败的探测。"
 }

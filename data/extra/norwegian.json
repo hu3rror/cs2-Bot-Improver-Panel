@@ -147,5 +147,20 @@
   "upstream.confirmButton": "Installer retting",
   "upstream.progress": "Laster ned og installerer oppstrømsretting...",
   "upstream.success": "Oppstrømsretting {tag} installert.",
-  "upstream.failed": "Kunne ikke installere oppstrømsrettingen."
+  "upstream.failed": "Kunne ikke installere oppstrømsrettingen.",
+  "st.filesPresent": "{present}/{total} til stede",
+  "st.patch": "Patch",
+  "st.notInstalled": "Ikke installert",
+  "st.verified": "Verifisert",
+  "st.unverified": "Ikke verifisert",
+  "st.patchLabel": "Patch: {state} · åpne kontroll detaljer",
+  "patch.title": "Kontroll av Upstream-patch",
+  "patch.unknown": "Ukjent",
+  "patch.buildID": "CS2-build-ID: {buildID}",
+  "patch.metadata": "Build-metadata samsvar: {result}",
+  "patch.matched": "Samsvarer",
+  "patch.notMatched": "Samsvarer ikke",
+  "patch.probes": "Prober: {passed}/{total} bestått",
+  "patch.failed": "Mislykkede prober",
+  "patch.noFailed": "Ingen mislykkede prober."
 }

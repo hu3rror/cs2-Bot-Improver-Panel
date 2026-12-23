@@ -147,5 +147,20 @@
   "upstream.confirmButton": "Инсталирай корекцията",
   "upstream.progress": "Изтегляне и инсталиране на горна корекция...",
   "upstream.success": "Горна корекция {tag} е инсталирана.",
-  "upstream.failed": "Горната корекция не можа да се инсталира."
+  "upstream.failed": "Горната корекция не можа да се инсталира.",
+  "st.filesPresent": "{present}/{total} налични",
+  "st.patch": "Кръпка",
+  "st.notInstalled": "Не е инсталиран",
+  "st.verified": "Проверен",
+  "st.unverified": "Непроверен",
+  "st.patchLabel": "Кръпка: {state} · отвори подробностите за проверка",
+  "patch.title": "Проверка на Upstream кръпката",
+  "patch.unknown": "Неизвестно",
+  "patch.buildID": "ID на билда на CS2: {buildID}",
+  "patch.metadata": "Съвпадение на метаданните на билда: {result}",
+  "patch.matched": "Съвпада",
+  "patch.notMatched": "Не съвпада",
+  "patch.probes": "Проби: {passed}/{total} успешни",
+  "patch.failed": "Неуспешни проби",
+  "patch.noFailed": "Няма неуспешни проби."
 }

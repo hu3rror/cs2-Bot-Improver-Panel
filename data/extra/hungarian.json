@@ -147,5 +147,20 @@
   "upstream.confirmButton": "Javítás telepítése",
   "upstream.progress": "Upstream javítás letöltése és telepítése...",
   "upstream.success": "Az upstream javítás ({tag}) telepítve.",
-  "upstream.failed": "Az upstream javítást nem sikerült telepíteni."
+  "upstream.failed": "Az upstream javítást nem sikerült telepíteni.",
+  "st.filesPresent": "{present}/{total} jelen van",
+  "st.patch": "Patch",
+  "st.notInstalled": "Nincs telepítve",
+  "st.verified": "Ellenőrzött",
+  "st.unverified": "Nem ellenőrzött",
+  "st.patchLabel": "Patch: {state} · ellenőrzési részletek megnyitása",
+  "patch.title": "Upstream patch ellenőrzése",
+  "patch.unknown": "Ismeretlen",
+  "patch.buildID": "CS2 build azonosító: {buildID}",
+  "patch.metadata": "Build metaadat egyezés: {result}",
+  "patch.matched": "Egyezik",
+  "patch.notMatched": "Nem egyezik",
+  "patch.probes": "Próbák: {passed}/{total} sikeres",
+  "patch.failed": "Sikertelen próbák",
+  "patch.noFailed": "Nincs sikertelen próba."
 }

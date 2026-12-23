@@ -147,5 +147,20 @@
   "upstream.confirmButton": "Instalar patch",
   "upstream.progress": "Baixando e instalando o patch upstream...",
   "upstream.success": "Patch upstream {tag} instalado.",
-  "upstream.failed": "Não foi possível instalar o patch upstream."
+  "upstream.failed": "Não foi possível instalar o patch upstream.",
+  "st.filesPresent": "{present}/{total} presentes",
+  "st.patch": "Patch",
+  "st.notInstalled": "Não instalado",
+  "st.verified": "Verificado",
+  "st.unverified": "Não verificado",
+  "st.patchLabel": "Patch: {state} · abrir detalhes da verificação",
+  "patch.title": "Verificação do patch Upstream",
+  "patch.unknown": "Desconhecido",
+  "patch.buildID": "ID da build do CS2: {buildID}",
+  "patch.metadata": "Correspondência dos metadados da build: {result}",
+  "patch.matched": "Corresponde",
+  "patch.notMatched": "Não corresponde",
+  "patch.probes": "Sondagens: {passed}/{total} aprovadas",
+  "patch.failed": "Sondagens falharam",
+  "patch.noFailed": "Nenhuma sondagem falhou."
 }

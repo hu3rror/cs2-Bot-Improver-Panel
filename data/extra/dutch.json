@@ -147,5 +147,20 @@
   "upstream.confirmButton": "Patch installeren",
   "upstream.progress": "Upstreampatch downloaden en installeren...",
   "upstream.success": "Upstreampatch {tag} geïnstalleerd.",
-  "upstream.failed": "De upstreampatch kon niet worden geïnstalleerd."
+  "upstream.failed": "De upstreampatch kon niet worden geïnstalleerd.",
+  "st.filesPresent": "{present}/{total} aanwezig",
+  "st.patch": "Patch",
+  "st.notInstalled": "Niet geïnstalleerd",
+  "st.verified": "Geverifieerd",
+  "st.unverified": "Niet geverifieerd",
+  "st.patchLabel": "Patch: {state} · controledetails openen",
+  "patch.title": "Upstream-patchcontrole",
+  "patch.unknown": "Onbekend",
+  "patch.buildID": "CS2-build-ID: {buildID}",
+  "patch.metadata": "Buildmetadata-overeenkomst: {result}",
+  "patch.matched": "Komt overeen",
+  "patch.notMatched": "Komt niet overeen",
+  "patch.probes": "Probes: {passed}/{total} geslaagd",
+  "patch.failed": "Mislukte probes",
+  "patch.noFailed": "Geen mislukte probes."
 }

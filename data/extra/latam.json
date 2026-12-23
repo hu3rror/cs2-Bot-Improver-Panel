@@ -147,5 +147,20 @@
   "upstream.confirmButton": "Instalar parche",
   "upstream.progress": "Descargando e instalando el parche upstream...",
   "upstream.success": "Parche upstream {tag} instalado.",
-  "upstream.failed": "No se pudo instalar el parche upstream."
+  "upstream.failed": "No se pudo instalar el parche upstream.",
+  "st.filesPresent": "{present}/{total} presentes",
+  "st.patch": "Patch",
+  "st.notInstalled": "No instalado",
+  "st.verified": "Verificado",
+  "st.unverified": "No verificado",
+  "st.patchLabel": "Patch: {state} · abrir detalles de verificación",
+  "patch.title": "Verificación del patch Upstream",
+  "patch.unknown": "Desconocido",
+  "patch.buildID": "ID de compilación de CS2: {buildID}",
+  "patch.metadata": "Coincidencia de metadatos de compilación: {result}",
+  "patch.matched": "Coincide",
+  "patch.notMatched": "No coincide",
+  "patch.probes": "Sondas: {passed}/{total} aprobadas",
+  "patch.failed": "Sondas fallidas",
+  "patch.noFailed": "No hay sondas fallidas."
 }

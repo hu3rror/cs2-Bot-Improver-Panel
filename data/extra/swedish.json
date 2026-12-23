@@ -147,5 +147,20 @@
   "upstream.confirmButton": "Installera korrigering",
   "upstream.progress": "Laddar ner och installerar uppströmskorrigering...",
   "upstream.success": "Uppströmskorrigering {tag} installerad.",
-  "upstream.failed": "Kunde inte installera uppströmskorrigeringen."
+  "upstream.failed": "Kunde inte installera uppströmskorrigeringen.",
+  "st.filesPresent": "{present}/{total} finns",
+  "st.patch": "Patch",
+  "st.notInstalled": "Inte installerad",
+  "st.verified": "Verifierad",
+  "st.unverified": "Inte verifierad",
+  "st.patchLabel": "Patch: {state} · öppna kontrollinformation",
+  "patch.title": "Kontroll av Upstream-patch",
+  "patch.unknown": "Okänd",
+  "patch.buildID": "CS2 build-ID: {buildID}",
+  "patch.metadata": "Build-metadataöverensstämmelse: {result}",
+  "patch.matched": "Matchar",
+  "patch.notMatched": "Matchar inte",
+  "patch.probes": "Prober: {passed}/{total} godkända",
+  "patch.failed": "Misslyckade prober",
+  "patch.noFailed": "Inga misslyckade prober."
 }

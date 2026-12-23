@@ -147,5 +147,20 @@
   "upstream.confirmButton": "安裝補丁",
   "upstream.progress": "正在下載並安裝上游補丁...",
   "upstream.success": "上游補丁 {tag} 已安裝。",
-  "upstream.failed": "無法安裝上游補丁。"
+  "upstream.failed": "無法安裝上游補丁。",
+  "st.filesPresent": "{present}/{total} 已存在",
+  "st.patch": "補丁",
+  "st.notInstalled": "未安裝",
+  "st.verified": "已驗證",
+  "st.unverified": "未驗證",
+  "st.patchLabel": "補丁：{state} · 開啟檢查詳情",
+  "patch.title": "上游補丁檢查",
+  "patch.unknown": "未知",
+  "patch.buildID": "CS2 建置 ID：{buildID}",
+  "patch.metadata": "建置中繼資料比對：{result}",
+  "patch.matched": "符合",
+  "patch.notMatched": "不符合",
+  "patch.probes": "探測：{passed}/{total} 通過",
+  "patch.failed": "失敗的探測",
+  "patch.noFailed": "沒有失敗的探測。"
 }

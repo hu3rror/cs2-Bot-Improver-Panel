@@ -147,5 +147,20 @@
   "upstream.confirmButton": "ติดตั้งแพตช์",
   "upstream.progress": "กำลังดาวน์โหลดและติดตั้งแพตช์ต้นทาง...",
   "upstream.success": "ติดตั้งแพตช์ต้นทาง {tag} แล้ว",
-  "upstream.failed": "ไม่สามารถติดตั้งแพตช์ต้นทางได้"
+  "upstream.failed": "ไม่สามารถติดตั้งแพตช์ต้นทางได้",
+  "st.filesPresent": "{present}/{total} มีอยู่",
+  "st.patch": "แพตช์",
+  "st.notInstalled": "ยังไม่ได้ติดตั้ง",
+  "st.verified": "ตรวจสอบแล้ว",
+  "st.unverified": "ยังไม่ตรวจสอบ",
+  "st.patchLabel": "แพตช์: {state} · เปิดรายละเอียดการตรวจสอบ",
+  "patch.title": "การตรวจสอบแพตช์ Upstream",
+  "patch.unknown": "ไม่ทราบ",
+  "patch.buildID": "ID บิลด์ CS2: {buildID}",
+  "patch.metadata": "ความตรงกันของข้อมูลเมตาบิลด์: {result}",
+  "patch.matched": "ตรงกัน",
+  "patch.notMatched": "ไม่ตรงกัน",
+  "patch.probes": "โพรบ: ผ่าน {passed}/{total}",
+  "patch.failed": "โพรบที่ล้มเหลว",
+  "patch.noFailed": "ไม่มีโพรบที่ล้มเหลว"
 }

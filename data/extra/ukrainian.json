@@ -147,5 +147,20 @@
   "upstream.confirmButton": "Установити патч",
   "upstream.progress": "Завантаження та встановлення висхідного патча...",
   "upstream.success": "Висхідний патч {tag} встановлено.",
-  "upstream.failed": "Не вдалося встановити висхідний патч."
+  "upstream.failed": "Не вдалося встановити висхідний патч.",
+  "st.filesPresent": "{present}/{total} наявні",
+  "st.patch": "Патч",
+  "st.notInstalled": "Не встановлено",
+  "st.verified": "Перевірено",
+  "st.unverified": "Не перевірено",
+  "st.patchLabel": "Патч: {state} · відкрити деталі перевірки",
+  "patch.title": "Перевірка патча Upstream",
+  "patch.unknown": "Невідомо",
+  "patch.buildID": "ID збірки CS2: {buildID}",
+  "patch.metadata": "Збіг метаданих збірки: {result}",
+  "patch.matched": "Збігається",
+  "patch.notMatched": "Не збігається",
+  "patch.probes": "Проби: {passed}/{total} пройдено",
+  "patch.failed": "Невдалі проби",
+  "patch.noFailed": "Невдалих проб немає."
 }

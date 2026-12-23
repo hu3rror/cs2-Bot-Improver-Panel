@@ -147,5 +147,20 @@
   "upstream.confirmButton": "Installer le correctif",
   "upstream.progress": "Téléchargement et installation du correctif en amont...",
   "upstream.success": "Correctif en amont {tag} installé.",
-  "upstream.failed": "Impossible d’installer le correctif en amont."
+  "upstream.failed": "Impossible d’installer le correctif en amont.",
+  "st.filesPresent": "{present}/{total} présents",
+  "st.patch": "Patch",
+  "st.notInstalled": "Non installé",
+  "st.verified": "Vérifié",
+  "st.unverified": "Non vérifié",
+  "st.patchLabel": "Patch : {state} · ouvrir les détails de vérification",
+  "patch.title": "Vérification du patch Upstream",
+  "patch.unknown": "Inconnu",
+  "patch.buildID": "ID de build CS2 : {buildID}",
+  "patch.metadata": "Correspondance des métadonnées de build : {result}",
+  "patch.matched": "Correspond",
+  "patch.notMatched": "Ne correspond pas",
+  "patch.probes": "Sondes : {passed}/{total} réussies",
+  "patch.failed": "Sondes échouées",
+  "patch.noFailed": "Aucune sonde échouée."
 }

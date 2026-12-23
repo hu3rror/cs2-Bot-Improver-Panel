@@ -147,5 +147,20 @@
   "upstream.confirmButton": "Installér patch",
   "upstream.progress": "Downloader og installerer upstream-patch...",
   "upstream.success": "Upstream-patch {tag} installeret.",
-  "upstream.failed": "Upstream-patchen kunne ikke installeres."
+  "upstream.failed": "Upstream-patchen kunne ikke installeres.",
+  "st.filesPresent": "{present}/{total} til stede",
+  "st.patch": "Patch",
+  "st.notInstalled": "Ikke installeret",
+  "st.verified": "Verificeret",
+  "st.unverified": "Ikke verificeret",
+  "st.patchLabel": "Patch: {state} · åbn kontroloplysninger",
+  "patch.title": "Kontrol af Upstream-patch",
+  "patch.unknown": "Ukendt",
+  "patch.buildID": "CS2 build-ID: {buildID}",
+  "patch.metadata": "Build-metadata-match: {result}",
+  "patch.matched": "Matcher",
+  "patch.notMatched": "Matcher ikke",
+  "patch.probes": "Prober: {passed}/{total} bestået",
+  "patch.failed": "Fejlede prober",
+  "patch.noFailed": "Ingen fejlede prober."
 }

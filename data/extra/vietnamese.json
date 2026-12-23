@@ -147,5 +147,20 @@
   "upstream.confirmButton": "Cài đặt bản vá",
   "upstream.progress": "Đang tải xuống và cài đặt bản vá thượng nguồn...",
   "upstream.success": "Đã cài đặt bản vá thượng nguồn {tag}.",
-  "upstream.failed": "Không thể cài đặt bản vá thượng nguồn."
+  "upstream.failed": "Không thể cài đặt bản vá thượng nguồn.",
+  "st.filesPresent": "{present}/{total} hiện có",
+  "st.patch": "Bản vá",
+  "st.notInstalled": "Chưa cài đặt",
+  "st.verified": "Đã xác minh",
+  "st.unverified": "Chưa xác minh",
+  "st.patchLabel": "Bản vá: {state} · mở chi tiết kiểm tra",
+  "patch.title": "Kiểm tra bản vá Upstream",
+  "patch.unknown": "Không rõ",
+  "patch.buildID": "ID bản dựng CS2: {buildID}",
+  "patch.metadata": "Khớp siêu dữ liệu bản dựng: {result}",
+  "patch.matched": "Khớp",
+  "patch.notMatched": "Không khớp",
+  "patch.probes": "Đầu dò: {passed}/{total} đạt",
+  "patch.failed": "Đầu dò thất bại",
+  "patch.noFailed": "Không có đầu dò thất bại."
 }

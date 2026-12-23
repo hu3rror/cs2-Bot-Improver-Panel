@@ -147,5 +147,20 @@
   "upstream.confirmButton": "Установить патч",
   "upstream.progress": "Загрузка и установка восходящего патча...",
   "upstream.success": "Восходящий патч {tag} установлен.",
-  "upstream.failed": "Не удалось установить восходящий патч."
+  "upstream.failed": "Не удалось установить восходящий патч.",
+  "st.filesPresent": "{present}/{total} на месте",
+  "st.patch": "Патч",
+  "st.notInstalled": "Не установлен",
+  "st.verified": "Проверен",
+  "st.unverified": "Не проверен",
+  "st.patchLabel": "Патч: {state} · открыть детали проверки",
+  "patch.title": "Проверка патча Upstream",
+  "patch.unknown": "Неизвестно",
+  "patch.buildID": "ID сборки CS2: {buildID}",
+  "patch.metadata": "Совпадение метаданных сборки: {result}",
+  "patch.matched": "Совпадает",
+  "patch.notMatched": "Не совпадает",
+  "patch.probes": "Пробы: {passed}/{total} пройдено",
+  "patch.failed": "Неудачные пробы",
+  "patch.noFailed": "Неудачных проб нет."
 }

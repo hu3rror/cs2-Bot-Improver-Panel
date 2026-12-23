@@ -147,5 +147,20 @@
   "upstream.confirmButton": "Nainstalovat patch",
   "upstream.progress": "Stahování a instalace upstream patch...",
   "upstream.success": "Upstream patch {tag} nainstalován.",
-  "upstream.failed": "Upstream patch se nepodařilo nainstalovat."
+  "upstream.failed": "Upstream patch se nepodařilo nainstalovat.",
+  "st.filesPresent": "{present}/{total} přítomno",
+  "st.patch": "Patch",
+  "st.notInstalled": "Není nainstalován",
+  "st.verified": "Ověřeno",
+  "st.unverified": "Neověřeno",
+  "st.patchLabel": "Patch: {state} · otevřít podrobnosti ověření",
+  "patch.title": "Kontrola upstream patch",
+  "patch.unknown": "Neznámé",
+  "patch.buildID": "ID sestavení CS2: {buildID}",
+  "patch.metadata": "Shoda metadat sestavení: {result}",
+  "patch.matched": "Shoduje se",
+  "patch.notMatched": "Neshoduje se",
+  "patch.probes": "Sondy: {passed}/{total} úspěšných",
+  "patch.failed": "Neúspěšné sondy",
+  "patch.noFailed": "Žádné neúspěšné sondy."
 }

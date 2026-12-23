@@ -147,5 +147,20 @@
   "upstream.confirmButton": "Zainstaluj poprawkę",
   "upstream.progress": "Pobieranie i instalowanie poprawki upstream...",
   "upstream.success": "Poprawka upstream {tag} została zainstalowana.",
-  "upstream.failed": "Nie udało się zainstalować poprawki upstream."
+  "upstream.failed": "Nie udało się zainstalować poprawki upstream.",
+  "st.filesPresent": "{present}/{total} obecnych",
+  "st.patch": "Patch",
+  "st.notInstalled": "Nie zainstalowano",
+  "st.verified": "Zweryfikowano",
+  "st.unverified": "Niezweryfikowano",
+  "st.patchLabel": "Patch: {state} · otwórz szczegóły sprawdzania",
+  "patch.title": "Sprawdzenie łatki Upstream",
+  "patch.unknown": "Nieznane",
+  "patch.buildID": "ID kompilacji CS2: {buildID}",
+  "patch.metadata": "Zgodność metadanych kompilacji: {result}",
+  "patch.matched": "Zgodne",
+  "patch.notMatched": "Niezgodne",
+  "patch.probes": "Sondy: {passed}/{total} zaliczonych",
+  "patch.failed": "Nieudane sondy",
+  "patch.noFailed": "Brak nieudanych sond."
 }

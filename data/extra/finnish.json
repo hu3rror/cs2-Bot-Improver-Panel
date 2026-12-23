@@ -147,5 +147,20 @@
   "upstream.confirmButton": "Asenna korjaus",
   "upstream.progress": "Ladataan ja asennetaan ylävirran korjausta...",
   "upstream.success": "Ylävirran korjaus {tag} asennettu.",
-  "upstream.failed": "Ylävirran korjausta ei voitu asentaa."
+  "upstream.failed": "Ylävirran korjausta ei voitu asentaa.",
+  "st.filesPresent": "{present}/{total} paikalla",
+  "st.patch": "Patch",
+  "st.notInstalled": "Ei asennettu",
+  "st.verified": "Vahvistettu",
+  "st.unverified": "Vahvistamaton",
+  "st.patchLabel": "Patch: {state} · avaa tarkistustiedot",
+  "patch.title": "Upstream-päivityksen tarkistus",
+  "patch.unknown": "Tuntematon",
+  "patch.buildID": "CS2-koontiversion tunnus: {buildID}",
+  "patch.metadata": "Koontiversion metatietojen vastaavuus: {result}",
+  "patch.matched": "Vastaa",
+  "patch.notMatched": "Ei vastaa",
+  "patch.probes": "Koettimet: {passed}/{total} läpäisty",
+  "patch.failed": "Epäonnistuneet koettimet",
+  "patch.noFailed": "Ei epäonnistuneita koettimia."
 }

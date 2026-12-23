@@ -4,6 +4,7 @@ import (
 	"context"
 	"errors"
 	"log"
+	"strconv"
 
 	"github.com/egoist/mygo"
 	s "github.com/egoist/mygo/style"
@@ -287,6 +288,7 @@ func (a *App) refreshUpstreamStatus(csgo string, force bool) {
 	if csgo == "" {
 		a.upstreamInstalled.Set(core.InstalledPatch{State: core.InstalledStateNotInstalled})
 		a.upstreamVerified.Set(nil)
+		a.upstreamPatchCheck.Set(core.InstalledPatchReport{Installed: core.InstalledPatch{State: core.InstalledStateNotInstalled}})
 		a.upstreamStatusCSGO = ""
 		a.upstreamStatusRev = a.upstreamCatalogRev
 		return
@@ -295,7 +297,9 @@ func (a *App) refreshUpstreamStatus(csgo string, force bool) {
 		return
 	}
 	catalog := a.upstreamCatalog.Peek()
-	a.upstreamInstalled.Set(core.DetectInstalledPatch(csgo, catalog))
+	patchCheck := core.InspectInstalledPatch(csgo, catalog)
+	a.upstreamPatchCheck.Set(patchCheck)
+	a.upstreamInstalled.Set(patchCheck.Installed)
 	if entry, ok := core.FindVerifiedEntry(csgo, catalog); ok {
 		a.upstreamVerified.Set(&entry)
 	} else {
@@ -400,6 +404,7 @@ func (a *App) installUpstreamPatch() {
 			a.runOnUI(func() {
 				a.installingUpstream.Set(false)
 				a.upstreamOpen.Set(false)
+				a.patchOpen.Set(false)
 				a.upstreamProgress.Set(-1)
 				a.notice.Set(a.T("upstream.failed"))
 				a.refresh(false)
@@ -409,6 +414,7 @@ func (a *App) installUpstreamPatch() {
 		a.runOnUI(func() {
 			a.installingUpstream.Set(false)
 			a.upstreamOpen.Set(false)
+			a.patchOpen.Set(false)
 			a.upstreamProgress.Set(-1)
 			a.upstreamTarget.Set(nil)
 			log.Printf("upstream patch installed: %s", target.Tag)
@@ -438,6 +444,99 @@ func (a *App) upstreamDialog() {
 			ui.Show(a.installingUpstream, func() {
 				ui.Text(a.T("upstream.progress"))
 				ui.ProgressBar(func() float64 { return a.upstreamProgress.Get() }).Label(a.T("upstream.progress"))
+			})
+		})
+	})
+}
+
+func (a *App) patchStatus() string {
+	if a.csgo.Get() == "" {
+		return "off"
+	}
+	check := a.upstreamPatchCheck.Get()
+	switch check.Installed.State {
+	case core.InstalledStateNotInstalled:
+		return "off"
+	case core.InstalledStateInstalled:
+		if check.Verified {
+			return "green"
+		}
+	}
+	return "red"
+}
+
+func (a *App) patchHint() string {
+	if a.csgo.Get() == "" {
+		return "—"
+	}
+	check := a.upstreamPatchCheck.Get()
+	if check.Installed.State == core.InstalledStateNotInstalled {
+		return a.T("st.notInstalled")
+	}
+	if check.Installed.State == core.InstalledStateInstalled && check.Verified {
+		return a.T("st.verified")
+	}
+	return a.T("st.unverified")
+}
+
+func (a *App) patchInstalledDetail() string {
+	installed := a.upstreamPatchCheck.Get().Installed
+	switch installed.State {
+	case core.InstalledStateInstalled:
+		return a.Tf("upstream.installed", map[string]string{"tag": installed.Tag})
+	case core.InstalledStateUnknown:
+		return a.T("upstream.unknownInstalled")
+	default:
+		return a.T("upstream.notInstalled")
+	}
+}
+
+func (a *App) patchDetailsDialog() {
+	ui.Dialog(a.patchOpen, func(panel ui.Element) {
+		check := a.upstreamPatchCheck.Peek()
+		muted := s.Of(smallStyle(), s.TextColor(s.Palette.TextMuted))
+		ui.Column().Style(s.Gap(currentTheme().Space(3)), s.Width(520)).Children(func() {
+			ui.Text(a.T("patch.title")).Style(titleStyle())
+			ui.Text(func() string { return a.patchInstalledDetail() })
+			ui.Text(a.Tf("patch.buildID", map[string]string{"buildID": func() string {
+				if check.BuildID == "" {
+					return a.T("patch.unknown")
+				}
+				return check.BuildID
+			}()}))
+			ui.Text(a.Tf("patch.metadata", map[string]string{"result": func() string {
+				if check.MetadataMatch {
+					return a.T("patch.matched")
+				}
+				return a.T("patch.notMatched")
+			}()}))
+			ui.Text(a.Tf("patch.probes", map[string]string{
+				"passed": strconv.Itoa(check.ProbePassed),
+				"total":  strconv.Itoa(check.ProbeTotal),
+			}))
+			if len(check.FailedProbes) > 0 {
+				ui.Text(a.T("patch.failed")).Style(s.Of(smallStyle(), s.FontWeight(s.Semibold), s.TextColor(s.Palette.Danger)))
+				ui.ScrollView().Style(s.Height(180)).Children(func() {
+					ui.Column().Style(s.Gap(currentTheme().Space(1.5))).Children(func() {
+						for _, failed := range check.FailedProbes {
+							ui.Text(failed.Name).Style(s.Of(smallStyle(), s.FontWeight(s.Semibold)))
+							ui.Text(failed.Detail).Style(s.Of(tinyStyle(), s.TextColor(s.Palette.Danger)))
+						}
+					})
+				})
+			} else {
+				ui.Text(a.T("patch.noFailed")).Style(muted)
+			}
+			ui.Row().Style(s.Align(s.Center)).Children(func() {
+				ui.Box().Style(s.Grow(1))
+				ui.Button(a.T("common.ok")).OnClick(func() { a.patchOpen.Set(false) })
+				ui.Show(func() bool { return a.upstreamActionEntry() != nil }, func() {
+					ui.Button(func() string { return a.upstreamActionLabel() }).OnClick(func() {
+						entry := a.upstreamActionEntry()
+						a.patchOpen.Set(false)
+						a.openUpstreamInstall(entry)
+					})
+				})
 			})
 		})
 	})

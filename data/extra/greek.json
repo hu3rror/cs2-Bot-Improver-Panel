@@ -147,5 +147,20 @@
   "upstream.confirmButton": "Εγκατάσταση patch",
   "upstream.progress": "Λήψη και εγκατάσταση patch upstream...",
   "upstream.success": "Το patch upstream {tag} εγκαταστάθηκε.",
-  "upstream.failed": "Δεν ήταν δυνατή η εγκατάσταση του patch upstream."
+  "upstream.failed": "Δεν ήταν δυνατή η εγκατάσταση του patch upstream.",
+  "st.filesPresent": "{present}/{total} παρόντα",
+  "st.patch": "Patch",
+  "st.notInstalled": "Δεν έχει εγκατασταθεί",
+  "st.verified": "Επαληθευμένο",
+  "st.unverified": "Μη επαληθευμένο",
+  "st.patchLabel": "Patch: {state} · άνοιγμα λεπτομερειών ελέγχου",
+  "patch.title": "Έλεγχος Upstream patch",
+  "patch.unknown": "Άγνωστο",
+  "patch.buildID": "ID έκδοσης CS2: {buildID}",
+  "patch.metadata": "Αντιστοιχία μεταδεδομένων έκδοσης: {result}",
+  "patch.matched": "Ταιριάζει",
+  "patch.notMatched": "Δεν ταιριάζει",
+  "patch.probes": "Δοκιμές: {passed}/{total} επιτυχείς",
+  "patch.failed": "Αποτυχημένες δοκιμές",
+  "patch.noFailed": "Καμία αποτυχημένη δοκιμή."
 }

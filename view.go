@@ -99,6 +99,7 @@ func (a *App) view() {
 		a.errorDialog()
 		a.missingDialog()
 		a.updateDialog()
+		a.patchDetailsDialog()
 		a.upstreamDialog()
 	})
 }
@@ -231,7 +232,7 @@ func (a *App) filesHint() string {
 		return "—"
 	}
 	if f.OK {
-		return a.T("st.allPresent")
+		return a.Tf("st.filesPresent", map[string]string{"present": strconv.Itoa(f.Present), "total": strconv.Itoa(f.Total)})
 	}
 	if len(f.Misplaced) > 0 {
 		return a.T("st.wrongLocation")
@@ -266,6 +267,16 @@ func (a *App) statusBar() {
 					a.missingOpen.Set(true)
 				})
 			}
+		})
+		ui.Divider().Style(s.Of(s.Height(currentTheme().Space(3.5)), s.AlignSelf(s.Center)))
+		ui.Dynamic(func() {
+			state := a.patchHint()
+			label := a.Tf("st.patchLabel", map[string]string{"state": state})
+			item := statusBarItem(func() string { return a.T("st.patch") }, a.patchHint, a.patchStatus)
+			item.Style(s.Of(s.Cursor(s.CursorPointer), s.Hover(s.Background(s.Palette.SurfaceHover)))).
+				Role(ui.RoleButton).Focusable().Label(label).Tooltip(label).OnClick(func() {
+				a.patchOpen.Set(true)
+			})
 		})
 	})
 }

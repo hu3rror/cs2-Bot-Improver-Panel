@@ -55,3 +55,63 @@ func FindVerifiedEntry(csgo string, c Catalog) (CatalogEntry, bool) {
 	}
 	return CatalogEntry{}, false
 }
+
+type FailedProbe struct {
+	Name   string
+	Detail string
+}
+
+type InstalledPatchReport struct {
+	Installed     InstalledPatch
+	BuildID       string
+	MetadataMatch bool
+	ProbeTotal    int
+	ProbePassed   int
+	FailedProbes  []FailedProbe
+	Verified      bool
+}
+
+func InspectInstalledPatch(csgo string, c Catalog) InstalledPatchReport {
+	report := InstalledPatchReport{Installed: DetectInstalledPatch(csgo, c)}
+	if csgo == "" || !IsCSGO(csgo) {
+		return report
+	}
+	info, infoErr := InspectCS2Info(csgo)
+	if infoErr == nil {
+		report.BuildID = info.BuildID
+	} else {
+		log.Printf("installed patch check: %v", infoErr)
+	}
+	if report.Installed.State != InstalledStateInstalled {
+		return report
+	}
+	var entry CatalogEntry
+	found := false
+	for _, candidate := range c.Entries {
+		if candidate.Tag == report.Installed.Tag {
+			entry = candidate
+			found = true
+			break
+		}
+	}
+	if !found {
+		return report
+	}
+	if infoErr == nil {
+		report.MetadataMatch = entryMatchesInfo(entry, info)
+	}
+	report.ProbeTotal = len(entry.Probes)
+	compat := InspectCompatibility(csgo, entry.Probes)
+	if len(entry.Probes) > 0 && len(compat.Checks) >= 2 {
+		checks := compat.Checks[2:]
+		if last := checks[len(checks)-1]; last.Name == "signatures" && last.Supported {
+			checks = checks[:len(checks)-1]
+		}
+		for _, check := range checks {
+			report.FailedProbes = append(report.FailedProbes, FailedProbe{Name: check.Name, Detail: check.Detail})
+		}
+		report.ProbePassed = report.ProbeTotal - len(report.FailedProbes)
+	}
+	report.Verified = report.MetadataMatch && compat.Supported
+	return report
+}

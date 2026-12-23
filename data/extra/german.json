@@ -147,5 +147,20 @@
   "upstream.confirmButton": "Patch installieren",
   "upstream.progress": "Upstream-Patch wird heruntergeladen und installiert...",
   "upstream.success": "Upstream-Patch {tag} installiert.",
-  "upstream.failed": "Der Upstream-Patch konnte nicht installiert werden."
+  "upstream.failed": "Der Upstream-Patch konnte nicht installiert werden.",
+  "st.filesPresent": "{present}/{total} vorhanden",
+  "st.patch": "Patch",
+  "st.notInstalled": "Nicht installiert",
+  "st.verified": "Verifiziert",
+  "st.unverified": "Nicht verifiziert",
+  "st.patchLabel": "Patch: {state} · Prüfdetails öffnen",
+  "patch.title": "Upstream-Patch-Prüfung",
+  "patch.unknown": "Unbekannt",
+  "patch.buildID": "CS2-Build-ID: {buildID}",
+  "patch.metadata": "Build-Metadaten-Übereinstimmung: {result}",
+  "patch.matched": "Übereinstimmend",
+  "patch.notMatched": "Nicht übereinstimmend",
+  "patch.probes": "Probes: {passed}/{total} bestanden",
+  "patch.failed": "Fehlgeschlagene Probes",
+  "patch.noFailed": "Keine fehlgeschlagenen Probes."
 }

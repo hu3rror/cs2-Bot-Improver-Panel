@@ -147,5 +147,20 @@
   "upstream.confirmButton": "패치 설치",
   "upstream.progress": "업스트림 패치를 다운로드 및 설치하는 중...",
   "upstream.success": "업스트림 패치 {tag}이(가) 설치되었습니다.",
-  "upstream.failed": "업스트림 패치를 설치할 수 없습니다."
+  "upstream.failed": "업스트림 패치를 설치할 수 없습니다.",
+  "st.filesPresent": "{present}/{total}개 있음",
+  "st.patch": "패치",
+  "st.notInstalled": "설치되지 않음",
+  "st.verified": "검증됨",
+  "st.unverified": "검증되지 않음",
+  "st.patchLabel": "패치: {state} · 검사 세부 정보 열기",
+  "patch.title": "Upstream 패치 검사",
+  "patch.unknown": "알 수 없음",
+  "patch.buildID": "CS2 빌드 ID: {buildID}",
+  "patch.metadata": "빌드 메타데이터 일치: {result}",
+  "patch.matched": "일치",
+  "patch.notMatched": "일치하지 않음",
+  "patch.probes": "프로브: {passed}/{total} 통과",
+  "patch.failed": "실패한 프로브",
+  "patch.noFailed": "실패한 프로브가 없습니다."
 }

@@ -147,5 +147,20 @@
   "upstream.confirmButton": "Pasang patch",
   "upstream.progress": "Mengunduh dan memasang patch hulu...",
   "upstream.success": "Patch hulu {tag} terpasang.",
-  "upstream.failed": "Tidak dapat memasang patch hulu."
+  "upstream.failed": "Tidak dapat memasang patch hulu.",
+  "st.filesPresent": "{present}/{total} ada",
+  "st.patch": "Patch",
+  "st.notInstalled": "Belum terpasang",
+  "st.verified": "Terverifikasi",
+  "st.unverified": "Tidak terverifikasi",
+  "st.patchLabel": "Patch: {state} · buka detail pemeriksaan",
+  "patch.title": "Pemeriksaan patch Upstream",
+  "patch.unknown": "Tidak diketahui",
+  "patch.buildID": "ID build CS2: {buildID}",
+  "patch.metadata": "Kecocokan metadata build: {result}",
+  "patch.matched": "Cocok",
+  "patch.notMatched": "Tidak cocok",
+  "patch.probes": "Probe: {passed}/{total} lulus",
+  "patch.failed": "Probe gagal",
+  "patch.noFailed": "Tidak ada probe gagal."
 }

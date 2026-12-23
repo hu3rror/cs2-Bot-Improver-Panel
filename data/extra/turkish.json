@@ -147,5 +147,20 @@
   "upstream.confirmButton": "Yamayı yükle",
   "upstream.progress": "Üst kaynak yaması indiriliyor ve yükleniyor...",
   "upstream.success": "Üst kaynak yaması {tag} yüklendi.",
-  "upstream.failed": "Üst kaynak yaması yüklenemedi."
+  "upstream.failed": "Üst kaynak yaması yüklenemedi.",
+  "st.filesPresent": "{present}/{total} mevcut",
+  "st.patch": "Yama",
+  "st.notInstalled": "Yüklü değil",
+  "st.verified": "Doğrulandı",
+  "st.unverified": "Doğrulanmadı",
+  "st.patchLabel": "Yama: {state} · kontrol ayrıntılarını aç",
+  "patch.title": "Upstream yama kontrolü",
+  "patch.unknown": "Bilinmiyor",
+  "patch.buildID": "CS2 derleme kimliği: {buildID}",
+  "patch.metadata": "Derleme meta verisi eşleşmesi: {result}",
+  "patch.matched": "Eşleşiyor",
+  "patch.notMatched": "Eşleşmiyor",
+  "patch.probes": "Sondalar: {passed}/{total} geçti",
+  "patch.failed": "Başarısız sondalar",
+  "patch.noFailed": "Başarısız sonda yok."
 }

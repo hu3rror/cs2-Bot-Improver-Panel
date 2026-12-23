@@ -147,5 +147,20 @@
   "upstream.confirmButton": "パッチをインストール",
   "upstream.progress": "上流パッチをダウンロードしてインストール中...",
   "upstream.success": "上流パッチ {tag} をインストールしました。",
-  "upstream.failed": "上流パッチをインストールできませんでした。"
+  "upstream.failed": "上流パッチをインストールできませんでした。",
+  "st.filesPresent": "{present}/{total} 件存在",
+  "st.patch": "パッチ",
+  "st.notInstalled": "未インストール",
+  "st.verified": "検証済み",
+  "st.unverified": "未検証",
+  "st.patchLabel": "パッチ: {state} · 確認の詳細を開く",
+  "patch.title": "Upstream パッチの確認",
+  "patch.unknown": "不明",
+  "patch.buildID": "CS2 ビルド ID: {buildID}",
+  "patch.metadata": "ビルドメタデータの一致: {result}",
+  "patch.matched": "一致",
+  "patch.notMatched": "不一致",
+  "patch.probes": "プローブ: {passed}/{total} 成功",
+  "patch.failed": "失敗したプローブ",
+  "patch.noFailed": "失敗したプローブはありません。"
 }

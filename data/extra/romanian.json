@@ -147,5 +147,20 @@
   "upstream.confirmButton": "Instalează patch-ul",
   "upstream.progress": "Se descarcă și se instalează patch-ul upstream...",
   "upstream.success": "Patch-ul upstream {tag} a fost instalat.",
-  "upstream.failed": "Patch-ul upstream nu a putut fi instalat."
+  "upstream.failed": "Patch-ul upstream nu a putut fi instalat.",
+  "st.filesPresent": "{present}/{total} prezente",
+  "st.patch": "Patch",
+  "st.notInstalled": "Neinstalat",
+  "st.verified": "Verificat",
+  "st.unverified": "Neverificat",
+  "st.patchLabel": "Patch: {state} · deschide detaliile verificării",
+  "patch.title": "Verificare patch Upstream",
+  "patch.unknown": "Necunoscut",
+  "patch.buildID": "ID build CS2: {buildID}",
+  "patch.metadata": "Potrivire metadate build: {result}",
+  "patch.matched": "Potrivit",
+  "patch.notMatched": "Nepotrivit",
+  "patch.probes": "Sonde: {passed}/{total} reușite",
+  "patch.failed": "Sonde eșuate",
+  "patch.noFailed": "Nicio sondă eșuată."
 }

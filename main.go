@@ -51,6 +51,8 @@ type App struct {
 	upstreamCatalog    *ui.Signal[core.Catalog]
 	upstreamInstalled  *ui.Signal[core.InstalledPatch]
 	upstreamVerified   *ui.Signal[*core.CatalogEntry]
+	upstreamPatchCheck *ui.Signal[core.InstalledPatchReport]
+	patchOpen          *ui.Signal[bool]
 	upstreamTarget     *ui.Signal[*core.CatalogEntry]
 	upstreamOpen       *ui.Signal[bool]
 	installingUpstream *ui.Signal[bool]
@@ -144,6 +146,8 @@ func newApp(cfgPath string, cfg core.Config) *App {
 		upstreamCatalog:    ui.NewSignalFunc(seedCatalog, equalValue[core.Catalog]),
 		upstreamInstalled:  ui.NewSignalFunc(core.InstalledPatch{State: core.InstalledStateNotInstalled}, equalValue[core.InstalledPatch]),
 		upstreamVerified:   ui.NewSignalFunc((*core.CatalogEntry)(nil), equalValue[*core.CatalogEntry]),
+		upstreamPatchCheck: ui.NewSignalFunc(core.InstalledPatchReport{}, equalValue[core.InstalledPatchReport]),
+		patchOpen:          ui.NewSignal(false),
 		upstreamTarget:     ui.NewSignal[*core.CatalogEntry](nil),
 		upstreamOpen:       ui.NewSignal(false),
 		installingUpstream: ui.NewSignal(false),
