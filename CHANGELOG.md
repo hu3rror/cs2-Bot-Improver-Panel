@@ -1,3 +1,9 @@
+## 0.4.1
+
+- Recheck CS2 running state before Upstream patch writes and roll back on interruption.
+- Reject unsafe ZIP directory entries, case-variant archive paths, malformed archive roots, and all-wildcard expected original patterns.
+- Fail Upstream patch updates before writing when the existing CounterStrikeSharp core.json is malformed.
+
 ## 0.4.0
 
 - Install and update verified Upstream patches from the Settings page.
