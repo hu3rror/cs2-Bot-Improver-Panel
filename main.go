@@ -108,18 +108,26 @@ func equalValue[T any](a, b T) bool {
 }
 
 func newApp(cfgPath string, cfg core.Config) *App {
+	return newAppWithCatalogSource(cfgPath, cfg, func() (catalogSource, error) {
+		return core.NewTrustedCatalogSource()
+	})
+}
+
+func newAppWithCatalogSource(cfgPath string, cfg core.Config, newSource func() (catalogSource, error)) *App {
 	lang := cfg.Language
 	if lang == "" {
 		lang = "english"
 	}
 	var source catalogSource
-	var seedCatalog core.Catalog
-	src, err := core.NewTrustedCatalogSource()
+	seedCatalog, err := core.SeedCatalog()
+	if err != nil {
+		log.Printf("upstream seed catalog: %v", err)
+	}
+	src, err := newSource()
 	if err != nil {
 		log.Printf("upstream catalog source: %v", err)
 	} else {
 		source = src
-		seedCatalog = src.Seed()
 	}
 	a := &App{
 		cfgPath:            cfgPath,
