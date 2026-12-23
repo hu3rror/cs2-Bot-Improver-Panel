@@ -1,3 +1,10 @@
+## 0.5.1
+
+- Reduce memory usage during Upstream patch verification by streaming module reads in 1 MiB chunks.
+- Show failed module checks in the Upstream patch check details dialog.
+- Preserve the seed catalog when catalog source initialization fails.
+- Localize the panel update failure notice on the UI thread.
+
 ## 0.5.0
 
 - Show installed Upstream patch verification in the status bar with a read-only check details dialog and install or update action.
