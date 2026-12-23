@@ -255,6 +255,43 @@ func TestPanelUpdateInstallFailureShowsNoticeWithoutInternals(t *testing.T) {
 	}
 }
 
+func TestPanelUpdateInstallFailureNoticeUsesCurrentLanguage(t *testing.T) {
+	svc := &fakeUpdateService{update: &panelUpdate{Version: "0.2.0", Notes: "Fixed things"}}
+	svc.install = func(context.Context, func(int64, int64)) error {
+		return errors.New("secret /internal/path")
+	}
+	cfg := core.DefaultConfig()
+	cfg.FirstRunDone = true
+	cfg.Language = "schinese"
+	a := newApp(filepath.Join(t.TempDir(), "config.json"), cfg)
+	a.updates = svc
+	a.catalogSource = nil
+	a.upstreams = nil
+	tt := ui.NewTester(a.view, 980, 700)
+	tt.Frame()
+	q := queueUpdates(a)
+	a.checkUpdatesOnce()
+	q.drain()
+	tt.Frame()
+	if err := tt.Click(a.updateButtonLabel()); err != nil {
+		t.Fatalf("click update: %v", err)
+	}
+	tt.Frame()
+	if err := tt.Click(a.T("updates.install")); err != nil {
+		t.Fatalf("click install: %v", err)
+	}
+	q.waitPending(t)
+	q.drain()
+	tt.Frame()
+	localized := a.T("updates.installFailed")
+	if localized == translate("english", "updates.installFailed") {
+		t.Fatalf("schinese failure notice is not localized: %q", localized)
+	}
+	if !tt.HasText(localized) {
+		t.Fatalf("localized install failure notice %q missing: %v", localized, tt.Texts())
+	}
+}
+
 func TestSettingsShowsSeparatePanelAndUpstreamUpdates(t *testing.T) {
 	svc := &fakeUpdateService{upstreamTag: "v1.4.10"}
 	a, tt := updatesTestApp(t, svc)

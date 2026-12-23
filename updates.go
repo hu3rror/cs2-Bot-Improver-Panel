@@ -191,18 +191,18 @@ func (a *App) installPanelUpdate() {
 			}
 			a.runOnUI(func() { a.updateProgress.Set(fraction) })
 		})
-		finish := func(notice string) {
+		finish := func(noticeKey string) {
 			a.runOnUI(func() {
 				a.updating.Set(false)
 				a.updateOpen.Set(false)
-				if notice != "" {
-					a.notice.Set(notice)
+				if noticeKey != "" {
+					a.notice.Set(a.T(noticeKey))
 				}
 			})
 		}
 		if err != nil {
 			log.Printf("panel update install: %v", err)
-			finish(a.T("updates.installFailed"))
+			finish("updates.installFailed")
 			return
 		}
 		finish("")
