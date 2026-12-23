@@ -1,3 +1,8 @@
+## 0.4.2
+
+- Update the mygo framework to v1.0.0-beta.15 with Windows and Linux window, tray, scroll, and input fixes.
+- Disable input method composition in the C4 timer, molotov multiplier, and bot quota numeric inputs.
+
 ## 0.4.1
 
 - Recheck CS2 running state before Upstream patch writes and roll back on interruption.
