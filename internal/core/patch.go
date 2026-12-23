@@ -532,6 +532,7 @@ func preflightInstall(csgo string, entry CatalogEntry) error {
 		return errors.New("CS2 directory not found")
 	}
 	cache := newInspectionFileCache()
+	defer cache.close()
 	info, err := inspectCS2Info(cache, csgo)
 	if err != nil {
 		return err

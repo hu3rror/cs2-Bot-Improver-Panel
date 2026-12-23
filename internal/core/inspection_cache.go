@@ -2,25 +2,45 @@ package core
 
 import (
 	"fmt"
+	"io"
 	"os"
 	"path/filepath"
 )
 
+const inspectionChunkSize = 1 << 20
+
 type cachedInspectionFile struct {
-	size      int64
-	modTime   int64
-	data      []byte
-	ranges    []peRange
-	hasRanges bool
+	size    int64
+	modTime int64
+	data    []byte
+}
+
+type inspectionModule struct {
+	file    *os.File
+	size    int64
+	modTime int64
+	ranges  []peRange
+	buf     []byte
 }
 
 type inspectionFileCache struct {
-	dir   string
-	files map[string]cachedInspectionFile
+	dir     string
+	files   map[string]cachedInspectionFile
+	modules map[string]*inspectionModule
 }
 
 func newInspectionFileCache() *inspectionFileCache {
-	return &inspectionFileCache{files: map[string]cachedInspectionFile{}}
+	return &inspectionFileCache{
+		files:   map[string]cachedInspectionFile{},
+		modules: map[string]*inspectionModule{},
+	}
+}
+
+func (c *inspectionFileCache) close() {
+	for _, m := range c.modules {
+		_ = m.file.Close()
+	}
+	c.modules = map[string]*inspectionModule{}
 }
 
 func inspectionKeys(csgo, path string) (string, string, error) {
@@ -36,97 +56,91 @@ func inspectionKeys(csgo, path string) (string, string, error) {
 }
 
 func readInspectionFile(cache *inspectionFileCache, csgo, path string) ([]byte, error) {
-	data, _, err := readInspectionFileData(cache, csgo, path, false)
-	return data, err
-}
-
-func readInspectionModule(cache *inspectionFileCache, csgo, path string) ([]byte, []peRange, error) {
-	return readInspectionFileData(cache, csgo, path, true)
-}
-
-func readInspectionFileData(cache *inspectionFileCache, csgo, path string, wantRanges bool) ([]byte, []peRange, error) {
 	dirKey, fileKey, err := inspectionKeys(csgo, path)
 	if err != nil {
-		return nil, nil, err
+		return nil, err
 	}
+	cache.ensureDir(dirKey)
 	info, err := os.Stat(path)
 	if err != nil {
-		cache.deleteIfDir(dirKey, fileKey)
-		return nil, nil, fmt.Errorf("read %s: %w", path, err)
+		delete(cache.files, fileKey)
+		return nil, fmt.Errorf("read %s: %w", path, err)
 	}
 	size := info.Size()
 	modTime := info.ModTime().UnixNano()
-
-	entry, ok := cache.lookup(dirKey, fileKey, size, modTime)
-	if ok {
-		if !wantRanges || entry.hasRanges {
-			return entry.data, entry.ranges, nil
-		}
-		ranges, err := executableRanges(entry.data)
-		if err != nil {
-			cache.deleteMatching(dirKey, fileKey, size, modTime)
-			return nil, nil, fmt.Errorf("%s: %w", path, err)
-		}
-		entry.ranges = ranges
-		entry.hasRanges = true
-		cache.store(dirKey, fileKey, entry)
-		return entry.data, entry.ranges, nil
+	if entry, ok := cache.files[fileKey]; ok && entry.size == size && entry.modTime == modTime {
+		return entry.data, nil
 	}
-
 	data, err := os.ReadFile(path)
 	if err != nil {
-		cache.deleteMatching(dirKey, fileKey, size, modTime)
-		return nil, nil, fmt.Errorf("read %s: %w", path, err)
+		delete(cache.files, fileKey)
+		return nil, fmt.Errorf("read %s: %w", path, err)
 	}
-	entry = cachedInspectionFile{size: size, modTime: modTime, data: data}
-	if wantRanges {
-		ranges, err := executableRanges(data)
-		if err != nil {
-			cache.deleteMatching(dirKey, fileKey, size, modTime)
-			return nil, nil, fmt.Errorf("%s: %w", path, err)
-		}
-		entry.ranges = ranges
-		entry.hasRanges = true
-	}
-	cache.store(dirKey, fileKey, entry)
-	return entry.data, entry.ranges, nil
+	cache.files[fileKey] = cachedInspectionFile{size: size, modTime: modTime, data: data}
+	return data, nil
 }
 
-func (c *inspectionFileCache) lookup(dirKey, fileKey string, size, modTime int64) (cachedInspectionFile, bool) {
-	if c.dir != dirKey {
-		c.dir = dirKey
-		c.files = map[string]cachedInspectionFile{}
-		return cachedInspectionFile{}, false
+func readInspectionModule(cache *inspectionFileCache, csgo, path string) (*inspectionModule, error) {
+	dirKey, fileKey, err := inspectionKeys(csgo, path)
+	if err != nil {
+		return nil, err
 	}
-	entry, ok := c.files[fileKey]
-	if !ok || entry.size != size || entry.modTime != modTime {
-		return cachedInspectionFile{}, false
+	cache.ensureDir(dirKey)
+	info, err := os.Stat(path)
+	if err != nil {
+		cache.deleteModule(fileKey)
+		return nil, fmt.Errorf("read %s: %w", path, err)
 	}
-	return entry, true
+	size := info.Size()
+	modTime := info.ModTime().UnixNano()
+	if m, ok := cache.modules[fileKey]; ok && m.size == size && m.modTime == modTime {
+		return m, nil
+	}
+	cache.deleteModule(fileKey)
+	f, err := os.Open(path)
+	if err != nil {
+		return nil, fmt.Errorf("read %s: %w", path, err)
+	}
+	ranges, err := executableRangesAt(f, size)
+	if err != nil {
+		_ = f.Close()
+		return nil, fmt.Errorf("%s: %w", path, err)
+	}
+	m := &inspectionModule{file: f, size: size, modTime: modTime, ranges: ranges}
+	cache.modules[fileKey] = m
+	return m, nil
 }
 
-func (c *inspectionFileCache) store(dirKey, fileKey string, entry cachedInspectionFile) {
-	if c.dir != dirKey {
-		return
-	}
-	if existing, ok := c.files[fileKey]; ok && existing.size == entry.size && existing.modTime == entry.modTime && existing.hasRanges && !entry.hasRanges {
-		entry.ranges = existing.ranges
-		entry.hasRanges = true
-	}
-	c.files[fileKey] = entry
-}
-
-func (c *inspectionFileCache) deleteIfDir(dirKey, fileKey string) {
+func (c *inspectionFileCache) ensureDir(dirKey string) {
 	if c.dir == dirKey {
-		delete(c.files, fileKey)
+		return
+	}
+	c.close()
+	c.dir = dirKey
+	c.files = map[string]cachedInspectionFile{}
+}
+
+func (c *inspectionFileCache) deleteModule(fileKey string) {
+	if m, ok := c.modules[fileKey]; ok {
+		_ = m.file.Close()
+		delete(c.modules, fileKey)
 	}
 }
 
-func (c *inspectionFileCache) deleteMatching(dirKey, fileKey string, size, modTime int64) {
-	if c.dir != dirKey {
-		return
+func (m *inspectionModule) readAt(off int64, dst []byte) error {
+	n, err := m.file.ReadAt(dst, off)
+	if n == len(dst) {
+		return nil
 	}
-	if entry, ok := c.files[fileKey]; ok && entry.size == size && entry.modTime == modTime {
-		delete(c.files, fileKey)
+	if err == nil || err == io.EOF {
+		return io.ErrUnexpectedEOF
 	}
+	return err
+}
+
+func (m *inspectionModule) scratch(size int) []byte {
+	if cap(m.buf) < size {
+		m.buf = make([]byte, size)
+	}
+	return m.buf[:size]
 }

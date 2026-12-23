@@ -53,6 +53,7 @@ func InspectUpstreamPatch(csgo string, c Catalog) UpstreamPatchInspection {
 		return inspection
 	}
 	cache := newInspectionFileCache()
+	defer cache.close()
 	info, infoErr := inspectCS2Info(cache, csgo)
 	if infoErr == nil {
 		inspection.BuildID = info.BuildID

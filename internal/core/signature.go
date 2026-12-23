@@ -6,6 +6,7 @@ import (
 	"encoding/hex"
 	"errors"
 	"fmt"
+	"io"
 	"path/filepath"
 	"regexp"
 	"strconv"
@@ -45,38 +46,75 @@ type peRange struct {
 	size   int64
 }
 
-func executableRanges(data []byte) ([]peRange, error) {
-	if len(data) < 64 || data[0] != 'M' || data[1] != 'Z' {
+func readExactAt(r io.ReaderAt, off int64, size int) ([]byte, error) {
+	buf := make([]byte, size)
+	n, err := r.ReadAt(buf, off)
+	if n == size {
+		return buf, nil
+	}
+	if err == nil || errors.Is(err, io.EOF) {
+		return nil, io.ErrUnexpectedEOF
+	}
+	return nil, err
+}
+
+func executableRangesAt(r io.ReaderAt, fileSize int64) ([]peRange, error) {
+	if fileSize < 64 {
 		return nil, errors.New("not a PE file")
 	}
-	peOff := int64(binary.LittleEndian.Uint32(data[0x3c:0x40]))
-	if peOff < 0 || peOff+24 > int64(len(data)) {
+	header, err := readExactAt(r, 0, 64)
+	if err != nil {
+		return nil, err
+	}
+	if header[0] != 'M' || header[1] != 'Z' {
+		return nil, errors.New("not a PE file")
+	}
+	peOff := int64(binary.LittleEndian.Uint32(header[0x3c:0x40]))
+	if peOff < 0 || peOff+24 > fileSize {
 		return nil, errors.New("invalid PE header offset")
 	}
-	if data[peOff] != 'P' || data[peOff+1] != 'E' || data[peOff+2] != 0 || data[peOff+3] != 0 {
+	peHeader, err := readExactAt(r, peOff, 24)
+	if err != nil {
+		return nil, err
+	}
+	if peHeader[0] != 'P' || peHeader[1] != 'E' || peHeader[2] != 0 || peHeader[3] != 0 {
 		return nil, errors.New("missing PE signature")
 	}
-	coff := peOff + 4
-	if binary.LittleEndian.Uint16(data[coff:coff+2]) != 0x8664 {
+	coff := 4
+	if binary.LittleEndian.Uint16(peHeader[coff:coff+2]) != 0x8664 {
 		return nil, errors.New("not a x64 PE file")
 	}
-	sections := int(binary.LittleEndian.Uint16(data[coff+2 : coff+4]))
-	optSize := int(binary.LittleEndian.Uint16(data[coff+16 : coff+18]))
-	opt := coff + 20
-	if opt+2 > int64(len(data)) || binary.LittleEndian.Uint16(data[opt:opt+2]) != 0x20b {
+	sections := int(binary.LittleEndian.Uint16(peHeader[coff+2 : coff+4]))
+	optSize := int(binary.LittleEndian.Uint16(peHeader[coff+16 : coff+18]))
+	opt := peOff + int64(coff+20)
+	if opt+2 > fileSize {
+		return nil, errors.New("not a PE32+ file")
+	}
+	magic, err := readExactAt(r, opt, 2)
+	if err != nil {
+		return nil, err
+	}
+	if binary.LittleEndian.Uint16(magic) != 0x20b {
 		return nil, errors.New("not a PE32+ file")
 	}
 	table := opt + int64(optSize)
-	if table < 0 || table+int64(sections)*40 > int64(len(data)) {
+	if table < 0 || table+int64(sections)*40 > fileSize {
 		return nil, errors.New("invalid section table")
+	}
+	if sections == 0 {
+		return nil, errors.New("PE file has no executable sections")
+	}
+	sectionData, err := readExactAt(r, table, sections*40)
+	if err != nil {
+		return nil, err
 	}
 	ranges := make([]peRange, 0, sections)
 	for i := 0; i < sections; i++ {
-		s := table + int64(i)*40
-		virtualSize := int64(binary.LittleEndian.Uint32(data[s+8 : s+12]))
-		rawSize := int64(binary.LittleEndian.Uint32(data[s+16 : s+20]))
-		rawOffset := int64(binary.LittleEndian.Uint32(data[s+20 : s+24]))
-		characteristics := binary.LittleEndian.Uint32(data[s+36 : s+40])
+		s := i * 40
+		virtualSize := int64(binary.LittleEndian.Uint32(sectionData[s+8 : s+12]))
+		rawSize := int64(binary.LittleEndian.Uint32(sectionData[s+16 : s+20]))
+		rawOffset := int64(binary.LittleEndian.Uint32(sectionData[s+20 : s+24]))
+		characteristics := binary.LittleEndian.Uint32(sectionData[s+36 : s+40])
 		if characteristics&0x20000000 == 0 {
 			continue
 		}
@@ -84,7 +122,7 @@ func executableRanges(data []byte) ([]peRange, error) {
 		if virtualSize > 0 && virtualSize < size {
 			size = virtualSize
 		}
-		if size <= 0 || rawOffset < 0 || rawOffset+size > int64(len(data)) {
+		if size <= 0 || rawOffset < 0 || rawOffset+size > fileSize {
 			continue
 		}
 		ranges = append(ranges, peRange{offset: rawOffset, size: size})
@@ -147,45 +185,65 @@ type signatureMatch struct {
 	end    int64
 }
 
-func findSignatureMatches(data []byte, ranges []peRange, p SignaturePattern) ([]signatureMatch, error) {
-	anchorStart, _, err := p.anchor()
+func (m *inspectionModule) findSignatureMatches(p SignaturePattern) ([]signatureMatch, error) {
+	anchorStart, anchorLen, err := p.anchor()
 	if err != nil {
 		return nil, err
 	}
 	rawAnchor, _ := p.anchorBytes()
 	var matches []signatureMatch
 	seen := map[int64]bool{}
-	for _, r := range ranges {
+	scratch := m.scratch(inspectionChunkSize + len(p) - 1)
+	for _, r := range m.ranges {
 		start := r.offset
 		end := r.offset + r.size
-		for pos := start; pos < end; {
-			idx := bytes.Index(data[pos:end], rawAnchor)
-			if idx < 0 {
-				break
+		scanStart := start + int64(anchorStart)
+		scanEnd := end - int64(len(p)) + int64(anchorStart) + 1
+		for blockStart := scanStart; blockStart < scanEnd; {
+			blockEnd := blockStart + inspectionChunkSize
+			if blockEnd > scanEnd {
+				blockEnd = scanEnd
 			}
-			fileOff := pos + int64(idx)
-			matchOff := fileOff - int64(anchorStart)
-			if matchOff >= r.offset && matchOff+int64(len(p)) <= end && p.matchesAt(data, matchOff) {
-				if !seen[matchOff] {
+			blockLen := int(blockEnd - blockStart)
+			bufLen := blockLen + len(p) - 1
+			buf := scratch[:bufLen]
+			bufStart := blockStart - int64(anchorStart)
+			if err := m.readAt(bufStart, buf); err != nil {
+				return nil, err
+			}
+			window := buf[anchorStart : anchorStart+blockLen+anchorLen-1]
+			offset := 0
+			for offset < blockLen {
+				idx := bytes.Index(window[offset:], rawAnchor)
+				if idx < 0 {
+					break
+				}
+				rel := offset + idx
+				if rel >= blockLen {
+					break
+				}
+				matchOff := bufStart + int64(rel)
+				if !seen[matchOff] && p.matchesAt(buf, int64(rel)) {
 					seen[matchOff] = true
 					matches = append(matches, signatureMatch{offset: matchOff, end: end})
 				}
+				offset = rel + 1
 			}
-			pos = fileOff + 1
+			blockStart = blockEnd
 		}
 	}
 	return matches, nil
 }
 
-func probeMatches(data []byte, ranges []peRange, p Probe) ([]signatureMatch, error) {
+func (m *inspectionModule) probeMatches(p Probe) ([]signatureMatch, error) {
 	pat, err := ParseSignaturePattern(p.Pattern)
 	if err != nil {
 		return nil, err
 	}
-	return findSignatureMatches(data, ranges, pat)
+	return m.findSignatureMatches(pat)
 }
 
-func verifyPatch(data []byte, m signatureMatch, p Probe) error {
+func (m *inspectionModule) verifyPatch(match signatureMatch, p Probe) error {
 	original, err := ParseSignaturePattern(p.ExpectedOriginal)
 	if err != nil {
 		return err
@@ -197,12 +255,16 @@ func verifyPatch(data []byte, m signatureMatch, p Probe) error {
 	if len(original) != len(patch) {
 		return errors.New("patch length differs from expected original")
 	}
-	off := m.offset + int64(p.Offset)
-	rangeStart, rangeEnd := m.offset, m.end
+	off := match.offset + int64(p.Offset)
+	rangeStart, rangeEnd := match.offset, match.end
 	if off < rangeStart || off+int64(len(original)) > rangeEnd {
 		return errors.New("patch range is outside executable section")
 	}
-	if !original.matchesAt(data, off) {
+	buf := make([]byte, len(original))
+	if err := m.readAt(off, buf); err != nil {
+		return err
+	}
+	if !original.matchesAt(buf, 0) {
 		return errors.New("expected original bytes do not match")
 	}
 	return nil
@@ -273,8 +335,7 @@ func inspectCompatibility(cache *inspectionFileCache, csgo string, probes []Prob
 	}
 	report := CompatibilityReport{Supported: true}
 	type moduleData struct {
-		data   []byte
-		ranges []peRange
+		module *inspectionModule
 		err    error
 	}
 	modules := map[string]*moduleData{}
@@ -287,11 +348,11 @@ func inspectCompatibility(cache *inspectionFileCache, csgo string, probes []Prob
 		if p == "" {
 			m.err = fmt.Errorf("unsupported module %q", name)
 		} else {
-			data, ranges, err := readInspectionModule(cache, csgo, p)
+			module, err := readInspectionModule(cache, csgo, p)
 			if err != nil {
 				m.err = err
 			} else {
-				m.data, m.ranges = data, ranges
+				m.module = module
 			}
 		}
 		modules[name] = m
@@ -304,7 +365,7 @@ func inspectCompatibility(cache *inspectionFileCache, csgo string, probes []Prob
 			check.Detail = m.err.Error()
 			report.Supported = false
 		} else {
-			check.Detail = fmt.Sprintf("%d executable sections", len(m.ranges))
+			check.Detail = fmt.Sprintf("%d executable sections", len(m.module.ranges))
 		}
 		report.Modules = append(report.Modules, check)
 	}
@@ -317,7 +378,7 @@ func inspectCompatibility(cache *inspectionFileCache, csgo string, probes []Prob
 			report.Probes = append(report.Probes, result)
 			continue
 		}
-		matches, err := probeMatches(m.data, m.ranges, p)
+		matches, err := m.module.probeMatches(p)
 		if err != nil {
 			report.Supported = false
 			result.Detail = err.Error()
@@ -337,7 +398,7 @@ func inspectCompatibility(cache *inspectionFileCache, csgo string, probes []Prob
 			continue
 		}
 		if strings.TrimSpace(p.ExpectedOriginal) != "" {
-			if err := verifyPatch(m.data, matches[0], p); err != nil {
+			if err := m.module.verifyPatch(matches[0], p); err != nil {
 				report.Supported = false
 				result.Detail = "PATCH FAIL: " + err.Error()
 				report.Probes = append(report.Probes, result)
@@ -403,7 +464,9 @@ func inspectCS2Info(cache *inspectionFileCache, csgo string) (CS2Info, error) {
 }
 
 func InspectCS2Info(csgo string) (CS2Info, error) {
-	return inspectCS2Info(newInspectionFileCache(), csgo)
+	cache := newInspectionFileCache()
+	defer cache.close()
+	return inspectCS2Info(cache, csgo)
 }
 
 func parseOffset(v any) (int, error) {
