@@ -102,7 +102,7 @@ go test ./... -count=1 -v
 go run ./tools/genicon
 ```
 
-CI 会在 Ubuntu、Windows 和 macOS 上运行测试、`go vet ./...` 和 `go build ./...`。
+CI 会在 Ubuntu 和 Windows 上运行测试、`go vet ./...` 和 `go build ./...`。
 推送 `v*` tag 会通过 Release workflow 构建 Windows 发布产物。
 
 ### Upstream patch 目录工作流

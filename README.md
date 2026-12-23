@@ -92,8 +92,8 @@ Regenerate the application and tray icons:
 go run ./tools/genicon
 ```
 
-CI runs tests, `go vet ./...`, and `go build ./...` on Ubuntu, Windows, and
-macOS. Pushing a `v*` tag builds the Windows release artifacts through the
+CI runs tests, `go vet ./...`, and `go build ./...` on Ubuntu and Windows.
+Pushing a `v*` tag builds the Windows release artifacts through the
 Release workflow.
 
 ### Upstream patch catalog workflow
