@@ -1,3 +1,8 @@
+## 0.5.0
+
+- Show installed Upstream patch verification in the status bar with a read-only check details dialog and install or update action.
+- Show the present expected file count in the status bar Files item.
+
 ## 0.4.2
 
 - Update the mygo framework to v1.0.0-beta.15 with Windows and Linux window, tray, scroll, and input fixes.
