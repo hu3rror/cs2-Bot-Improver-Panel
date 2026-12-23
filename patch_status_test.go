@@ -82,11 +82,9 @@ func requirePatchDotColor(t *testing.T, tt *ui.Tester, label ui.Rect, want [][3]
 
 func loadPatchCatalogApp(t *testing.T, csgo string, entries ...core.CatalogEntry) (*App, *ui.Tester, *uiQueue, *fakeUpstreamService) {
 	t.Helper()
-	svc := &fakeUpstreamService{
-		fakeUpdateService: &fakeUpdateService{upstreamTag: entries[0].Tag},
-		catalog:           upstreamTestCatalog(t, entries...),
-	}
-	a, tt := upstreamTestApp(t, svc, csgo)
+	updates := &fakeUpdateService{upstreamTag: entries[0].Tag}
+	svc := &fakeUpstreamService{catalog: upstreamTestCatalog(t, entries...)}
+	a, tt := upstreamTestApp(t, updates, svc, csgo)
 	q := queueUpdates(a)
 	loadUpstreamCatalog(t, a, q, svc)
 	tt.Resize(1280, 700)
@@ -407,10 +405,8 @@ func TestPatchDetailsInstallFlowClosesDialogAndRefreshesStatus(t *testing.T) {
 	entry := upstreamTestEntry(t, "v1.4.10", "27459479", "marker-v1")
 	started := make(chan struct{})
 	release := make(chan struct{})
-	svc := &fakeUpstreamService{
-		fakeUpdateService: &fakeUpdateService{upstreamTag: "v1.4.10"},
-		catalog:           upstreamTestCatalog(t, entry),
-	}
+	updates := &fakeUpdateService{upstreamTag: "v1.4.10"}
+	svc := &fakeUpstreamService{catalog: upstreamTestCatalog(t, entry)}
 	svc.installFn = func(_ context.Context, csgo string, got core.CatalogEntry, progress func(int64, int64)) error {
 		if got.Tag != "v1.4.10" {
 			t.Fatalf("installed tag = %q", got.Tag)
@@ -421,7 +417,7 @@ func TestPatchDetailsInstallFlowClosesDialogAndRefreshesStatus(t *testing.T) {
 		<-release
 		return nil
 	}
-	a, tt := upstreamTestApp(t, svc, csgo)
+	a, tt := upstreamTestApp(t, updates, svc, csgo)
 	q := queueUpdates(a)
 	loadUpstreamCatalog(t, a, q, svc)
 	tt.Resize(1280, 700)
@@ -479,14 +475,14 @@ func TestPatchDetailsInstallFailureKeepsActionAndLocalizedNotice(t *testing.T) {
 	oldEntry := upstreamTestEntry(t, "v1.4.10", "27459479", "marker-old")
 	newEntry := upstreamTestEntry(t, "v1.4.11", "27459479", "marker-new")
 	writeMarker(t, csgo, "marker-old")
+	updates := &fakeUpdateService{upstreamTag: "v1.4.11"}
 	svc := &fakeUpstreamService{
-		fakeUpdateService: &fakeUpdateService{upstreamTag: "v1.4.11"},
-		catalog:           upstreamTestCatalog(t, newEntry, oldEntry),
+		catalog: upstreamTestCatalog(t, newEntry, oldEntry),
 		installFn: func(context.Context, string, core.CatalogEntry, func(int64, int64)) error {
 			return errors.New("secret /internal/path")
 		},
 	}
-	a, tt := upstreamTestApp(t, svc, csgo)
+	a, tt := upstreamTestApp(t, updates, svc, csgo)
 	q := queueUpdates(a)
 	loadUpstreamCatalog(t, a, q, svc)
 	tt.Resize(1280, 700)

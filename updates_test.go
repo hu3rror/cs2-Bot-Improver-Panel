@@ -112,17 +112,11 @@ func updatesTestApp(t *testing.T, svc updateService) (*App, *ui.Tester) {
 	cfg.Language = "english"
 	a := newApp(filepath.Join(t.TempDir(), "config.json"), cfg)
 	a.updates = svc
-	attachCatalogSource(a, svc)
+	a.catalogSource = nil
+	a.upstreams = nil
 	tt := ui.NewTester(a.view, 980, 700)
 	tt.Frame()
 	return a, tt
-}
-
-func attachCatalogSource(a *App, svc updateService) {
-	a.catalogSource = nil
-	if cs, ok := svc.(catalogSource); ok {
-		a.catalogSource = cs
-	}
 }
 
 func showSettingsPage(t *testing.T, a *App, tt *ui.Tester) {

@@ -74,7 +74,9 @@ func (mygoUpdateService) LatestUpstreamTag(ctx context.Context) (string, error) 
 	return core.LatestReleaseTag(ctx)
 }
 
-func (mygoUpdateService) InstallUpstreamPatch(ctx context.Context, csgo string, entry core.CatalogEntry, progress func(int64, int64)) error {
+type mygoUpstreamPatchService struct{}
+
+func (mygoUpstreamPatchService) InstallUpstreamPatch(ctx context.Context, csgo string, entry core.CatalogEntry, progress func(int64, int64)) error {
 	return core.InstallUpstreamPatch(ctx, csgo, entry, progress)
 }
 
@@ -292,7 +294,7 @@ func (a *App) upstreamActionEntry() *core.CatalogEntry {
 	if entry == nil {
 		return nil
 	}
-	if _, ok := a.updates.(upstreamPatchService); !ok {
+	if a.upstreams == nil {
 		return nil
 	}
 	installed := a.upstreamInstalled.Get()
@@ -354,8 +356,8 @@ func (a *App) installUpstreamPatch() {
 	if entry == nil || a.installingUpstream.Get() {
 		return
 	}
-	svc, ok := a.updates.(upstreamPatchService)
-	if !ok {
+	svc := a.upstreams
+	if svc == nil {
 		log.Printf("upstream patch install: service unavailable")
 		a.notice.Set(a.T("upstream.failed"))
 		return

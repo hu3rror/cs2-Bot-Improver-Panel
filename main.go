@@ -42,6 +42,7 @@ type App struct {
 	appearance         *ui.Signal[int]
 	firstRun           *ui.Signal[bool]
 	updates            updateService
+	upstreams          upstreamPatchService
 	catalogSource      catalogSource
 	updateInfo         *ui.Signal[*panelUpdate]
 	updateOpen         *ui.Signal[bool]
@@ -141,6 +142,7 @@ func newApp(cfgPath string, cfg core.Config) *App {
 		appearance:         ui.NewSignal(indexOf(core.AppearanceValues, cfg.Appearance)),
 		firstRun:           ui.NewSignal(!cfg.FirstRunDone),
 		updates:            mygoUpdateService{},
+		upstreams:          mygoUpstreamPatchService{},
 		catalogSource:      source,
 		updateInfo:         ui.NewSignal[*panelUpdate](nil),
 		updateOpen:         ui.NewSignal(false),
