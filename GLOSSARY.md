@@ -47,3 +47,8 @@ _Avoid_: Compatible patch, latest patch
 **Upstream patch inspection**:
 The recorded check of one CS2 installation against a **Verification catalog**: the detected installed **Upstream patch**, CS2 build metadata, module check results, content probe results, and the **Verified Upstream patch** entry for the current CS2 build.
 _Avoid_: Patch status, check report
+
+
+**Catalog source**:
+The source of the current **Verification catalog**: the embedded seed catalog, or the signed remote catalog when its signature and contents are valid. When the remote catalog fails, the **Catalog source** returns the seed catalog with the error.
+_Avoid_: Catalog loader, catalog fetcher

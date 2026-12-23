@@ -28,7 +28,7 @@ func CatalogPublicKey() (ed25519.PublicKey, error) {
 	return ed25519.PublicKey(raw), nil
 }
 
-func FetchCatalog(ctx context.Context, catalogURL, signatureURL string, pub ed25519.PublicKey) (Catalog, error) {
+func fetchCatalog(ctx context.Context, catalogURL, signatureURL string, pub ed25519.PublicKey) (Catalog, error) {
 	data, err := fetchCatalogBytes(ctx, catalogURL, maxCatalogSize)
 	if err != nil {
 		return Catalog{}, fmt.Errorf("fetch catalog: %w", err)

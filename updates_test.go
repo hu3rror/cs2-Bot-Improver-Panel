@@ -112,6 +112,11 @@ func updatesTestApp(t *testing.T, svc updateService) (*App, *ui.Tester) {
 	cfg.Language = "english"
 	a := newApp(filepath.Join(t.TempDir(), "config.json"), cfg)
 	a.updates = svc
+	if cs, ok := svc.(catalogSource); ok {
+		a.catalogSource = cs
+	} else {
+		a.catalogSource = nil
+	}
 	tt := ui.NewTester(a.view, 980, 700)
 	tt.Frame()
 	return a, tt

@@ -405,7 +405,7 @@ func TestSignAndVerifyCatalog(t *testing.T) {
 	}
 }
 
-func TestFetchCatalogVerifiesSignedBytes(t *testing.T) {
+func TestTrustedCatalogSourceVerifiesSignedBytes(t *testing.T) {
 	pub, priv, err := ed25519.GenerateKey(rand.Reader)
 	if err != nil {
 		t.Fatal(err)
@@ -435,52 +435,75 @@ func TestFetchCatalogVerifiesSignedBytes(t *testing.T) {
 	}))
 	defer srv.Close()
 
+	src := TrustedCatalogSource{
+		catalogURL:   srv.URL + "/verified.json",
+		signatureURL: srv.URL + "/verified.json.sig",
+		publicKey:    pub,
+		seed:         testCatalog(),
+	}
 	ctx := context.Background()
-	got, err := FetchCatalog(ctx, srv.URL+"/verified.json", srv.URL+"/verified.json.sig", pub)
-	if err != nil {
-		t.Fatalf("FetchCatalog: %v", err)
+	got, result := src.Load(ctx)
+	if result.Err != nil || result.Kind != CatalogFromRemote {
+		t.Fatalf("Load: %+v", result)
 	}
 	if len(got.Entries) != 1 || got.Entries[0].Tag != "v1.4.10" {
-		t.Fatalf("fetched catalog = %+v", got)
+		t.Fatalf("loaded catalog = %+v", got)
+	}
+	assertSeed := func(t *testing.T, name string, ctx context.Context) {
+		t.Helper()
+		got, result := src.Load(ctx)
+		if result.Kind != CatalogFromSeed || result.Err == nil {
+			t.Fatalf("%s accepted: %+v", name, result)
+		}
+		if len(got.Entries) != 1 || got.Entries[0].Tag != "v1.4.10" {
+			t.Fatalf("%s did not fall back to seed: %+v", name, got)
+		}
 	}
 
 	body = []byte(strings.Replace(string(data), "v1.4.10", "v1.4.11", 1))
-	if _, err := FetchCatalog(ctx, srv.URL+"/verified.json", srv.URL+"/verified.json.sig", pub); err == nil {
-		t.Fatal("FetchCatalog accepted modified catalog body")
-	}
+	assertSeed(t, "modified catalog body", ctx)
 	body = data
 	sigBody = []byte("bad signature\n")
-	if _, err := FetchCatalog(ctx, srv.URL+"/verified.json", srv.URL+"/verified.json.sig", pub); err == nil {
-		t.Fatal("FetchCatalog accepted invalid signature")
-	}
+	assertSeed(t, "invalid signature", ctx)
 	sigBody = sig
 	body = []byte("{not json")
 	sigBody, _ = SignCatalog(body, priv)
-	if _, err := FetchCatalog(ctx, srv.URL+"/verified.json", srv.URL+"/verified.json.sig", pub); err == nil {
-		t.Fatal("FetchCatalog accepted signed invalid catalog JSON")
+	assertSeed(t, "signed invalid catalog JSON", ctx)
+	invalid, err := json.Marshal(Catalog{Version: CatalogVersion})
+	if err != nil {
+		t.Fatal(err)
 	}
+	body = invalid
+	sigBody, _ = SignCatalog(body, priv)
+	assertSeed(t, "signed invalid catalog", ctx)
 	body = data
 	sigBody = sig
 	status = http.StatusNotFound
-	if _, err := FetchCatalog(ctx, srv.URL+"/verified.json", srv.URL+"/verified.json.sig", pub); err == nil {
-		t.Fatal("FetchCatalog accepted HTTP 404")
-	}
+	assertSeed(t, "HTTP 404", ctx)
 	status = http.StatusOK
 	canceled, cancel := context.WithCancel(ctx)
 	cancel()
-	if _, err := FetchCatalog(canceled, srv.URL+"/verified.json", srv.URL+"/verified.json.sig", pub); err == nil {
-		t.Fatal("FetchCatalog ignored canceled context")
-	}
+	assertSeed(t, "canceled context", canceled)
 }
 
-func TestFetchCatalogRejectsOversizedResponses(t *testing.T) {
+func TestTrustedCatalogSourceRejectsOversizedResponses(t *testing.T) {
 	pub, _, _ := ed25519.GenerateKey(rand.Reader)
 	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		_, _ = io.Copy(w, io.LimitReader(strings.NewReader(strings.Repeat("x", (4<<20)+100)), int64((4<<20)+100)))
 	}))
 	defer srv.Close()
-	if _, err := FetchCatalog(context.Background(), srv.URL+"/verified.json", srv.URL+"/verified.json.sig", pub); err == nil {
-		t.Fatal("FetchCatalog accepted oversized catalog")
+	src := TrustedCatalogSource{
+		catalogURL:   srv.URL + "/verified.json",
+		signatureURL: srv.URL + "/verified.json.sig",
+		publicKey:    pub,
+		seed:         testCatalog(),
+	}
+	got, result := src.Load(context.Background())
+	if result.Kind != CatalogFromSeed || result.Err == nil {
+		t.Fatal("accepted oversized catalog")
+	}
+	if len(got.Entries) != 1 || got.Entries[0].Tag != "v1.4.10" {
+		t.Fatalf("oversized catalog did not fall back to seed: %+v", got)
 	}
 }
 

@@ -34,15 +34,14 @@ type updateService interface {
 	Relaunch()
 	LatestUpstreamTag(context.Context) (string, error)
 }
-type upstreamPatchService interface {
-	FetchUpstreamCatalog(context.Context) (core.Catalog, error)
-	InstallUpstreamPatch(context.Context, string, core.CatalogEntry, func(int64, int64)) error
+type catalogSource interface {
+	Seed() core.Catalog
+	Load(context.Context) (core.Catalog, core.CatalogLoad)
 }
 
-const (
-	upstreamCatalogURL          = "https://raw.githubusercontent.com/hu3rror/cs2-Bot-Improver-Panel/upstream-catalog/verified.json"
-	upstreamCatalogSignatureURL = upstreamCatalogURL + ".sig"
-)
+type upstreamPatchService interface {
+	InstallUpstreamPatch(context.Context, string, core.CatalogEntry, func(int64, int64)) error
+}
 
 type mygoUpdateService struct{}
 
@@ -73,13 +72,6 @@ func (mygoUpdateService) Relaunch() {
 
 func (mygoUpdateService) LatestUpstreamTag(ctx context.Context) (string, error) {
 	return core.LatestReleaseTag(ctx)
-}
-func (mygoUpdateService) FetchUpstreamCatalog(ctx context.Context) (core.Catalog, error) {
-	pub, err := core.CatalogPublicKey()
-	if err != nil {
-		return core.Catalog{}, err
-	}
-	return core.FetchCatalog(ctx, upstreamCatalogURL, upstreamCatalogSignatureURL, pub)
 }
 
 func (mygoUpdateService) InstallUpstreamPatch(ctx context.Context, csgo string, entry core.CatalogEntry, progress func(int64, int64)) error {
@@ -114,8 +106,8 @@ func (a *App) performUpdateCheck() {
 			a.updateState.Set(updateCheckUpToDate)
 		})
 	}
-	if svc, ok := a.updates.(upstreamPatchService); ok {
-		catalog := a.resolveUpstreamCatalog(svc)
+	if a.catalogSource != nil {
+		catalog := a.resolveUpstreamCatalog()
 		a.runOnUI(func() { a.setUpstreamCatalog(catalog) })
 	}
 	tag, err := a.updates.LatestUpstreamTag(context.Background())
@@ -250,20 +242,10 @@ func (a *App) updateDialog() {
 	})
 }
 
-func (a *App) resolveUpstreamCatalog(svc upstreamPatchService) core.Catalog {
-	seed, err := core.SeedCatalog()
-	if err != nil {
-		log.Printf("upstream seed catalog: %v", err)
-		return core.Catalog{}
-	}
-	catalog, err := svc.FetchUpstreamCatalog(context.Background())
-	if err != nil {
-		log.Printf("upstream catalog fetch: %v", err)
-		return seed
-	}
-	if err := core.ValidateCatalog(catalog); err != nil {
-		log.Printf("upstream catalog rejected: %v", err)
-		return seed
+func (a *App) resolveUpstreamCatalog() core.Catalog {
+	catalog, result := a.catalogSource.Load(context.Background())
+	if result.Err != nil {
+		log.Printf("upstream catalog: %v", result.Err)
 	}
 	return catalog
 }

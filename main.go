@@ -42,6 +42,7 @@ type App struct {
 	appearance         *ui.Signal[int]
 	firstRun           *ui.Signal[bool]
 	updates            updateService
+	catalogSource      catalogSource
 	updateInfo         *ui.Signal[*panelUpdate]
 	updateOpen         *ui.Signal[bool]
 	updating           *ui.Signal[bool]
@@ -110,10 +111,14 @@ func newApp(cfgPath string, cfg core.Config) *App {
 	if lang == "" {
 		lang = "english"
 	}
-	seedCatalog, err := core.SeedCatalog()
+	var catalogSource catalogSource
+	var seedCatalog core.Catalog
+	src, err := core.NewTrustedCatalogSource()
 	if err != nil {
-		log.Printf("upstream seed catalog: %v", err)
-		seedCatalog = core.Catalog{}
+		log.Printf("upstream catalog source: %v", err)
+	} else {
+		catalogSource = src
+		seedCatalog = src.Seed()
 	}
 	a := &App{
 		cfgPath:            cfgPath,
@@ -136,6 +141,7 @@ func newApp(cfgPath string, cfg core.Config) *App {
 		appearance:         ui.NewSignal(indexOf(core.AppearanceValues, cfg.Appearance)),
 		firstRun:           ui.NewSignal(!cfg.FirstRunDone),
 		updates:            mygoUpdateService{},
+		catalogSource:      catalogSource,
 		updateInfo:         ui.NewSignal[*panelUpdate](nil),
 		updateOpen:         ui.NewSignal(false),
 		updating:           ui.NewSignal(false),
