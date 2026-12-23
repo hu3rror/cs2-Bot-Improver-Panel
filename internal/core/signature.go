@@ -267,7 +267,7 @@ func modulePath(csgo, module string) string {
 	return ""
 }
 
-func inspectCompatibility(csgo string, probes []Probe) CompatibilityReport {
+func inspectCompatibility(cache *inspectionFileCache, csgo string, probes []Probe) CompatibilityReport {
 	if len(probes) == 0 {
 		return CompatibilityReport{Supported: false}
 	}
@@ -287,7 +287,7 @@ func inspectCompatibility(csgo string, probes []Probe) CompatibilityReport {
 		if p == "" {
 			m.err = fmt.Errorf("unsupported module %q", name)
 		} else {
-			data, ranges, err := readInspectionModule(csgo, p)
+			data, ranges, err := readInspectionModule(cache, csgo, p)
 			if err != nil {
 				m.err = err
 			} else {
@@ -361,13 +361,13 @@ type CS2Info struct {
 
 var buildIDPattern = regexp.MustCompile(`(?m)"buildid"\s+"([0-9]+)"`)
 
-func InspectCS2Info(csgo string) (CS2Info, error) {
+func inspectCS2Info(cache *inspectionFileCache, csgo string) (CS2Info, error) {
 	root := SteamRootFromCSGO(csgo)
 	if root == "" {
 		return CS2Info{}, errors.New("locate Steam root from CS:GO directory")
 	}
 	manifestPath := filepath.Join(root, "steamapps", "appmanifest_730.acf")
-	manifest, err := readInspectionFile(csgo, manifestPath)
+	manifest, err := readInspectionFile(cache, csgo, manifestPath)
 	if err != nil {
 		return CS2Info{}, err
 	}
@@ -376,7 +376,7 @@ func InspectCS2Info(csgo string) (CS2Info, error) {
 		return CS2Info{}, fmt.Errorf("%s has no buildid", manifestPath)
 	}
 	info := CS2Info{BuildID: string(m[1])}
-	steamInf, err := readInspectionFile(csgo, filepath.Join(csgo, "steam.inf"))
+	steamInf, err := readInspectionFile(cache, csgo, filepath.Join(csgo, "steam.inf"))
 	if err != nil {
 		return CS2Info{}, err
 	}
@@ -400,6 +400,10 @@ func InspectCS2Info(csgo string) (CS2Info, error) {
 		}
 	}
 	return info, nil
+}
+
+func InspectCS2Info(csgo string) (CS2Info, error) {
+	return inspectCS2Info(newInspectionFileCache(), csgo)
 }
 
 func parseOffset(v any) (int, error) {

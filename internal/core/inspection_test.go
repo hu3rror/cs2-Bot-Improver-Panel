@@ -39,7 +39,7 @@ func testInspectionCatalog(t *testing.T, entries ...CatalogEntry) Catalog {
 	return c
 }
 
-func TestInspectUpstreamPatchCachesFileDataAndInvalidatesByMetadata(t *testing.T) {
+func TestInspectUpstreamPatchReadsFreshFileDataAcrossInspections(t *testing.T) {
 	csgo := writeTestCS2Tree(t)
 	goodCode := []byte{0x48, 0x89, 0x5C, 0x24, 0x08, 0x90, 0x90, 0x90}
 	badCode := []byte{0x90, 0x90, 0x90, 0x90, 0x90, 0x90, 0x90, 0x90}
@@ -66,8 +66,8 @@ func TestInspectUpstreamPatchCachesFileDataAndInvalidatesByMetadata(t *testing.T
 		t.Fatal(err)
 	}
 	inspection = InspectUpstreamPatch(csgo, c)
-	if !inspection.Verified || !inspection.Compatibility.Probes[0].Supported {
-		t.Fatalf("same size and mtime must reuse cached module data: %+v", inspection)
+	if inspection.Verified || len(inspection.Compatibility.Probes) != 1 || inspection.Compatibility.Probes[0].Supported {
+		t.Fatalf("same size and mtime change must not reuse cached module data: %+v", inspection)
 	}
 
 	changed := info.ModTime().Add(2 * time.Second)
@@ -88,7 +88,7 @@ func TestInspectUpstreamPatchCachesFileDataAndInvalidatesByMetadata(t *testing.T
 	}
 }
 
-func TestInspectUpstreamPatchCachesMetadataAndInvalidatesByMetadata(t *testing.T) {
+func TestInspectUpstreamPatchReadsFreshMetadataAcrossInspections(t *testing.T) {
 	csgo := writeTestCS2Tree(t)
 	goodCode := []byte{0x48, 0x89, 0x5C, 0x24, 0x08, 0x90, 0x90, 0x90}
 	writeModule(t, csgo, "server.dll", goodCode)
@@ -119,16 +119,19 @@ func TestInspectUpstreamPatchCachesMetadataAndInvalidatesByMetadata(t *testing.T
 		t.Fatal(err)
 	}
 	inspection = InspectUpstreamPatch(csgo, c)
-	if inspection.BuildID != "27459479" || !inspection.Verified {
-		t.Fatalf("same size and mtime must reuse cached metadata: %+v", inspection)
+	if inspection.BuildID != "27459480" || inspection.MetadataMatch || inspection.Verified {
+		t.Fatalf("same size and mtime change must reload metadata: %+v", inspection)
+	}
+	if err := os.WriteFile(manifestPath, manifest, 0o644); err != nil {
+		t.Fatal(err)
 	}
 	changed := manifestInfo.ModTime().Add(2 * time.Second)
 	if err := os.Chtimes(manifestPath, changed, changed); err != nil {
 		t.Fatal(err)
 	}
 	inspection = InspectUpstreamPatch(csgo, c)
-	if inspection.BuildID != "27459480" || inspection.MetadataMatch || inspection.Verified {
-		t.Fatalf("mtime change must reload metadata: %+v", inspection)
+	if inspection.BuildID != "27459479" || !inspection.MetadataMatch || !inspection.Verified {
+		t.Fatalf("restored metadata not reloaded: %+v", inspection)
 	}
 }
 

@@ -52,7 +52,8 @@ func InspectUpstreamPatch(csgo string, c Catalog) UpstreamPatchInspection {
 	if csgo == "" || !IsCSGO(csgo) {
 		return inspection
 	}
-	info, infoErr := InspectCS2Info(csgo)
+	cache := newInspectionFileCache()
+	info, infoErr := inspectCS2Info(cache, csgo)
 	if infoErr == nil {
 		inspection.BuildID = info.BuildID
 	} else {
@@ -72,7 +73,7 @@ func InspectUpstreamPatch(csgo string, c Catalog) UpstreamPatchInspection {
 		if infoErr == nil {
 			inspection.MetadataMatch = entryMatchesInfo(entry, info)
 		}
-		inspection.Compatibility = inspectCompatibility(csgo, entry.Probes)
+		inspection.Compatibility = inspectCompatibility(cache, csgo, entry.Probes)
 		inspection.Verified = inspection.MetadataMatch && inspection.Compatibility.Supported
 	}
 	if infoErr != nil {
@@ -86,7 +87,7 @@ func InspectUpstreamPatch(csgo string, c Catalog) UpstreamPatchInspection {
 		if i == installedIndex {
 			report = inspection.Compatibility
 		} else {
-			report = inspectCompatibility(csgo, e.Probes)
+			report = inspectCompatibility(cache, csgo, e.Probes)
 		}
 		if report.Supported {
 			selected := e

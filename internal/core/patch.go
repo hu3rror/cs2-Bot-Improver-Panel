@@ -531,14 +531,15 @@ func preflightInstall(csgo string, entry CatalogEntry) error {
 	if !IsCSGO(csgo) {
 		return errors.New("CS2 directory not found")
 	}
-	info, err := InspectCS2Info(csgo)
+	cache := newInspectionFileCache()
+	info, err := inspectCS2Info(cache, csgo)
 	if err != nil {
 		return err
 	}
 	if !entryMatchesInfo(entry, info) {
 		return fmt.Errorf("%w: current build %s", ErrPatchNotCompatible, info.BuildID)
 	}
-	report := inspectCompatibility(csgo, entry.Probes)
+	report := inspectCompatibility(cache, csgo, entry.Probes)
 	if !report.Supported {
 		return fmt.Errorf("%w: %s", ErrPatchNotCompatible, report.LogText())
 	}
