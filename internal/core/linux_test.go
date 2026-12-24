@@ -10,6 +10,7 @@ import (
 	"encoding/json"
 	"os"
 	"path/filepath"
+	"runtime"
 	"strings"
 	"testing"
 )
@@ -392,7 +393,9 @@ func TestLinuxCompatibilityAndPlatformSelection(t *testing.T) {
 	if !ok || selected.Platform != PlatformLinux {
 		t.Fatalf("Linux compatible entry = %+v, %v", selected, ok)
 	}
-	report := inspectCompatibility(newInspectionFileCache(), csgo, []Probe{{Name: "linux patch", Module: "libserver.so", Pattern: "48 89 54 24 ? 48 89 4C 24 ? 55 53", ExpectedOriginal: testLinuxServerCode, Patch: "90 90 90 90 90 90 90 90 90 90 90 90"}})
+	cache := newInspectionFileCache()
+	defer cache.close()
+	report := inspectCompatibility(cache, csgo, []Probe{{Name: "linux patch", Module: "libserver.so", Pattern: "48 89 54 24 ? 48 89 4C 24 ? 55 53", ExpectedOriginal: testLinuxServerCode, Patch: "90 90 90 90 90 90 90 90 90 90 90 90"}})
 	if !report.Supported {
 		t.Fatalf("Linux compatibility failed: %s", report.LogText())
 	}
@@ -467,7 +470,7 @@ func TestLinuxInstallModeBackupAndIgnoredCommands(t *testing.T) {
 		if err != nil {
 			t.Fatalf("stat %s: %v", f.Path, err)
 		}
-		if info.Mode().Perm() != 0o644 {
+		if runtime.GOOS != "windows" && info.Mode().Perm() != 0o644 {
 			t.Fatalf("%s mode = %o, want 0644", f.Path, info.Mode().Perm())
 		}
 	}
