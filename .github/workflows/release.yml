@@ -44,3 +44,40 @@ jobs:
           GH_TOKEN: ${{ github.token }}
           MYGO_UPDATER_PRIVATE_KEY: ${{ secrets.MYGO_UPDATER_PRIVATE_KEY }}
         run: go tool mygo build -platform "${{ matrix.platform }}" -version "${{ github.ref_name }}" -upload
+
+      - name: Upload Linux PKGBUILD and icon sources
+        if: matrix.name == 'Linux'
+        uses: actions/upload-artifact@v7.0.2
+        with:
+          name: linux-pkgbuild
+          path: |
+            dist/linux-amd64/PKGBUILD
+            dist/linux-amd64/cs2bi-panel-256x256.png
+            dist/linux-amd64/cs2bi-panel-512x512.png
+          if-no-files-found: error
+
+  publish-linux-pkgbuild:
+    needs: build
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/download-artifact@v8.0.2
+        with:
+          name: linux-pkgbuild
+          path: pkgbuild
+      - name: Upload PKGBUILD and add checksums
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          work=$(mktemp -d)
+          gh release download "$GITHUB_REF_NAME" --repo "$GITHUB_REPOSITORY" --pattern SHA256SUMS --dir "$work"
+          mv "$work/SHA256SUMS" SHA256SUMS
+          for name in PKGBUILD cs2bi-panel-256x256.png cs2bi-panel-512x512.png; do
+            sum=$(sha256sum "pkgbuild/$name" | cut -d' ' -f1)
+            grep -vF "  $name" SHA256SUMS > SHA256SUMS.tmp || true
+            printf '%s  %s\n' "$sum" "$name" >> SHA256SUMS.tmp
+            mv SHA256SUMS.tmp SHA256SUMS
+          done
+          LC_ALL=C sort -k2 SHA256SUMS -o SHA256SUMS
+          gh release upload "$GITHUB_REF_NAME" --repo "$GITHUB_REPOSITORY" --clobber \
+            pkgbuild/PKGBUILD pkgbuild/cs2bi-panel-256x256.png pkgbuild/cs2bi-panel-512x512.png SHA256SUMS
