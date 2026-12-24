@@ -2,7 +2,7 @@
   "name": "CS2 Bot Improver Panel",
   "slug": "cs2bi-panel",
   "identifier": "com.mygo.cs2bi-panel",
-  "version": "0.5.1",
+  "version": "0.6.0",
   "icon": "resources/icon.png",
   "updates": {
     "publicKey": "atSVc67pQhwNf2oZPGt6P4nzmmejSu6tWj3SCkjoVSA=",

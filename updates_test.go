@@ -304,7 +304,7 @@ func TestSettingsShowsSeparatePanelAndUpstreamUpdates(t *testing.T) {
 	for _, want := range []string{
 		a.T("settings.about"),
 		a.T("updates.upToDate"),
-		a.Tf("settings.version", map[string]string{"v": "0.5.1"}),
+		a.Tf("settings.version", map[string]string{"v": "0.6.0"}),
 		upstreamRepoSlug,
 		a.Tf("settings.version", map[string]string{"v": "v1.4.10"}),
 	} {
@@ -312,7 +312,7 @@ func TestSettingsShowsSeparatePanelAndUpstreamUpdates(t *testing.T) {
 			t.Fatalf("missing %q: %v", want, tt.Texts())
 		}
 	}
-	version := a.Tf("settings.version", map[string]string{"v": "0.5.1"})
+	version := a.Tf("settings.version", map[string]string{"v": "0.6.0"})
 	versionCount := 0
 	for _, text := range tt.Texts() {
 		if text == version {
