@@ -2,7 +2,7 @@
 
 Pushing a `v*` tag runs `.github/workflows/release.yml`. The tag must match the `version` in `mygo.json` with a `v` prefix.
 
-The workflow creates a draft GitHub Release with generated notes. Then it builds Windows (`windows/amd64`) with `go tool mygo build -platform windows/amd64 -version "$GITHUB_REF_NAME" -upload` using the `MYGO_UPDATER_PRIVATE_KEY` secret. It uploads the Windows tarball, the NSIS installer, `install.ps1`, `SHA256SUMS`, and `update-windows-amd64.json`. The release stays a draft until a maintainer edits and publishes it.
+The workflow creates a draft GitHub Release with generated notes. Then it builds Windows (`windows/amd64`) and Linux (`linux/amd64`) with `go tool mygo build -platform <platform> -version "$GITHUB_REF_NAME" -upload` using the `MYGO_UPDATER_PRIVATE_KEY` secret. The Windows build uploads its tarball, NSIS installer, `install.ps1`, update manifest, and `SHA256SUMS`; the Linux build uploads its tarball, deb, rpm, AppImage, `install.sh`, update manifest, and `SHA256SUMS`. A final job downloads the Linux build artifact with `PKGBUILD` and its icon sources, adds their SHA-256 sums to `SHA256SUMS`, and uploads `PKGBUILD`, `cs2bi-panel-256x256.png`, and `cs2bi-panel-512x512.png`. The release stays a draft until a maintainer edits and publishes it.
 
 ## Release steps
 
