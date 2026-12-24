@@ -162,5 +162,11 @@
   "patch.notMatched": "不一致",
   "patch.probes": "プローブ: {passed}/{total} 成功",
   "patch.failed": "失敗したチェック",
-  "patch.noFailed": "失敗したチェックはありません。"
+  "patch.noFailed": "失敗したチェックはありません。",
+  "settings.preInstallFileBackups": "インストール前のファイルバックアップ",
+  "settings.preInstallFileBackupsCount": "バックアップ: {count}",
+  "settings.preInstallFileBackupsLatest": "最新のバックアップ: {name}",
+  "settings.preInstallFileBackupsEmpty": "インストール前のファイルバックアップはまだありません。",
+  "settings.preInstallFileBackupsOpen": "バックアップフォルダーを開く",
+  "upstream.successPreInstallFileBackup": "Upstream パッチ {tag} をインストールしました。変更された {count} 個のファイルのバックアップを {dir} に保存しました。"
 }

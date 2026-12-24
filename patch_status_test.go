@@ -407,7 +407,7 @@ func TestPatchDetailsInstallFlowClosesDialogAndRefreshesStatus(t *testing.T) {
 	release := make(chan struct{})
 	updates := &fakeUpdateService{upstreamTag: "v1.4.10"}
 	svc := &fakeUpstreamService{catalog: upstreamTestCatalog(t, entry)}
-	svc.installFn = func(_ context.Context, csgo string, got core.CatalogEntry, progress func(int64, int64)) error {
+	svc.installFn = func(_ context.Context, csgo string, got core.CatalogEntry, _ *core.CatalogEntry, progress func(int64, int64)) (core.PatchInstallResult, error) {
 		if got.Tag != "v1.4.10" {
 			t.Fatalf("installed tag = %q", got.Tag)
 		}
@@ -415,7 +415,7 @@ func TestPatchDetailsInstallFlowClosesDialogAndRefreshesStatus(t *testing.T) {
 		writeMarker(t, csgo, "marker-v1")
 		close(started)
 		<-release
-		return nil
+		return core.PatchInstallResult{}, nil
 	}
 	a, tt := upstreamTestApp(t, updates, svc, csgo)
 	q := queueUpdates(a)
@@ -478,8 +478,8 @@ func TestPatchDetailsInstallFailureKeepsActionAndLocalizedNotice(t *testing.T) {
 	updates := &fakeUpdateService{upstreamTag: "v1.4.11"}
 	svc := &fakeUpstreamService{
 		catalog: upstreamTestCatalog(t, newEntry, oldEntry),
-		installFn: func(context.Context, string, core.CatalogEntry, func(int64, int64)) error {
-			return errors.New("secret /internal/path")
+		installFn: func(context.Context, string, core.CatalogEntry, *core.CatalogEntry, func(int64, int64)) (core.PatchInstallResult, error) {
+			return core.PatchInstallResult{}, errors.New("secret /internal/path")
 		},
 	}
 	a, tt := upstreamTestApp(t, updates, svc, csgo)

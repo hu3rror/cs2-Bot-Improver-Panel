@@ -162,5 +162,11 @@
   "patch.notMatched": "Non corrisponde",
   "patch.probes": "Sonde: {passed}/{total} superate",
   "patch.failed": "Controlli falliti",
-  "patch.noFailed": "Nessun controllo fallito."
+  "patch.noFailed": "Nessun controllo fallito.",
+  "settings.preInstallFileBackups": "Backup dei file pre-installazione",
+  "settings.preInstallFileBackupsCount": "Backup: {count}",
+  "settings.preInstallFileBackupsLatest": "Backup più recente: {name}",
+  "settings.preInstallFileBackupsEmpty": "Nessun backup dei file pre-installazione ancora.",
+  "settings.preInstallFileBackupsOpen": "Apri cartella dei backup",
+  "upstream.successPreInstallFileBackup": "Patch Upstream {tag} installata. Backup di {count} file modificati salvato in {dir}."
 }

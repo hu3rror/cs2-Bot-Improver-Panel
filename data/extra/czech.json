@@ -162,5 +162,11 @@
   "patch.notMatched": "Neshoduje se",
   "patch.probes": "Sondy: {passed}/{total} úspěšných",
   "patch.failed": "Neúspěšné kontroly",
-  "patch.noFailed": "Žádné neúspěšné kontroly."
+  "patch.noFailed": "Žádné neúspěšné kontroly.",
+  "settings.preInstallFileBackups": "Zálohy souborů před instalací",
+  "settings.preInstallFileBackupsCount": "Zálohy: {count}",
+  "settings.preInstallFileBackupsLatest": "Nejnovější záloha: {name}",
+  "settings.preInstallFileBackupsEmpty": "Zatím žádné zálohy souborů před instalací.",
+  "settings.preInstallFileBackupsOpen": "Otevřít složku záloh",
+  "upstream.successPreInstallFileBackup": "Patch Upstream {tag} byl nainstalován. Záloha {count} upravených souborů uložena do {dir}."
 }

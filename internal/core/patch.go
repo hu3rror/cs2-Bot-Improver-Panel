@@ -480,12 +480,18 @@ func DownloadPatchArchive(ctx context.Context, entry CatalogEntry, progress func
 	return name, nil
 }
 
-func InstallUpstreamPatch(ctx context.Context, csgo string, entry CatalogEntry, progress func(int64, int64)) error {
+type PatchInstallResult struct {
+	BackupCount int
+	BackupDir   string
+}
+
+func InstallUpstreamPatch(ctx context.Context, csgo string, entry CatalogEntry, installedEntry *CatalogEntry, progress func(int64, int64)) (PatchInstallResult, error) {
+	var result PatchInstallResult
 	if err := validateCatalogEntry(entry); err != nil {
-		return err
+		return result, err
 	}
 	if err := preflightInstall(csgo, entry); err != nil {
-		return err
+		return result, err
 	}
 	totalFiles := sumCatalogSizes(entry.Files)
 	total := entry.Asset.Size + 2*totalFiles
@@ -496,25 +502,26 @@ func InstallUpstreamPatch(ctx context.Context, csgo string, entry CatalogEntry, 
 	}
 	zipPath, err := DownloadPatchArchive(ctx, entry, download)
 	if err != nil {
-		return err
+		return result, err
 	}
 	defer os.Remove(zipPath)
-	return installPatchArchiveCore(csgo, entry, zipPath, func(done int64) {
+	return installPatchArchiveCore(csgo, entry, installedEntry, zipPath, func(done int64) {
 		if progress != nil {
 			progress(entry.Asset.Size+done, total)
 		}
 	})
 }
 
-func InstallPatchArchive(csgo string, entry CatalogEntry, archivePath string, progress func(int64, int64)) error {
+func InstallPatchArchive(csgo string, entry CatalogEntry, installedEntry *CatalogEntry, archivePath string, progress func(int64, int64)) (PatchInstallResult, error) {
+	var result PatchInstallResult
 	if err := validateCatalogEntry(entry); err != nil {
-		return err
+		return result, err
 	}
 	if err := preflightInstall(csgo, entry); err != nil {
-		return err
+		return result, err
 	}
 	total := 2 * sumCatalogSizes(entry.Files)
-	return installPatchArchiveCore(csgo, entry, archivePath, func(done int64) {
+	return installPatchArchiveCore(csgo, entry, installedEntry, archivePath, func(done int64) {
 		if progress != nil {
 			progress(done, total)
 		}
@@ -555,18 +562,19 @@ func sumCatalogSizes(files []CatalogFile) int64 {
 	return total
 }
 
-func installPatchArchiveCore(csgo string, entry CatalogEntry, archivePath string, progress func(int64)) error {
+func installPatchArchiveCore(csgo string, entry CatalogEntry, installedEntry *CatalogEntry, archivePath string, progress func(int64)) (PatchInstallResult, error) {
+	var result PatchInstallResult
 	if err := verifyArchiveFile(archivePath, entry.Asset); err != nil {
-		return err
+		return result, err
 	}
 	stage, err := os.MkdirTemp("", "cs2-bot-improver-stage-*")
 	if err != nil {
-		return err
+		return result, err
 	}
 	defer os.RemoveAll(stage)
 	settings, err := capturePatchSettings(csgo)
 	if err != nil {
-		return err
+		return result, err
 	}
 	var done int64
 	err = extractCatalogArchive(archivePath, entry, stage, func(f CatalogFile) {
@@ -576,10 +584,10 @@ func installPatchArchiveCore(csgo string, entry CatalogEntry, archivePath string
 		}
 	})
 	if err != nil {
-		return err
+		return result, err
 	}
 	if upstreamCS2Running() {
-		return ErrCS2Running
+		return result, ErrCS2Running
 	}
 	paths := map[string]bool{}
 	for _, f := range entry.Files {
@@ -595,12 +603,16 @@ func installPatchArchiveCore(csgo string, entry CatalogEntry, archivePath string
 	sort.Strings(relList)
 	for _, rel := range relList {
 		if err := checkInstallTarget(csgo, rel); err != nil {
-			return err
+			return result, err
 		}
+	}
+	result, err = backupPreInstallFiles(csgo, entry, installedEntry)
+	if err != nil {
+		return PatchInstallResult{}, err
 	}
 	snap, err := newInstallSnapshot(csgo, relList)
 	if err != nil {
-		return err
+		return result, err
 	}
 	createdDirs := map[string]bool{}
 	rollback := func(cause error) error {
@@ -616,15 +628,15 @@ func installPatchArchiveCore(csgo string, entry CatalogEntry, archivePath string
 		return errors.Join(cause, rollbackErr)
 	}
 	if upstreamCS2Running() {
-		return rollback(ErrCS2Running)
+		return result, rollback(ErrCS2Running)
 	}
 	for _, f := range entry.Files {
 		target := filepath.Join(csgo, filepath.FromSlash(f.Path))
 		if err := ensureInstallDirs(csgo, path.Dir(f.Path), createdDirs); err != nil {
-			return rollback(err)
+			return result, rollback(err)
 		}
 		if err := copyVerified(filepath.Join(stage, filepath.FromSlash(f.Path)), target, f); err != nil {
-			return rollback(err)
+			return result, rollback(err)
 		}
 		done += f.Size
 		if progress != nil {
@@ -632,15 +644,15 @@ func installPatchArchiveCore(csgo string, entry CatalogEntry, archivePath string
 		}
 	}
 	if upstreamCS2Running() {
-		return rollback(ErrCS2Running)
+		return result, rollback(ErrCS2Running)
 	}
 	if err := applyPatchSettings(csgo, settings); err != nil {
-		return rollback(err)
+		return result, rollback(err)
 	}
 	if err := os.RemoveAll(snap.dir); err != nil {
 		log.Printf("remove install snapshot: %v", err)
 	}
-	return nil
+	return result, nil
 }
 
 var patchSettingPaths = []string{

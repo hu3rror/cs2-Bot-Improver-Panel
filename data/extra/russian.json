@@ -162,5 +162,11 @@
   "patch.notMatched": "Не совпадает",
   "patch.probes": "Пробы: {passed}/{total} пройдено",
   "patch.failed": "Неудачные проверки",
-  "patch.noFailed": "Неудачных проверок нет."
+  "patch.noFailed": "Неудачных проверок нет.",
+  "settings.preInstallFileBackups": "Резервные копии файлов перед установкой",
+  "settings.preInstallFileBackupsCount": "Резервные копии: {count}",
+  "settings.preInstallFileBackupsLatest": "Последняя копия: {name}",
+  "settings.preInstallFileBackupsEmpty": "Резервных копий файлов перед установкой пока нет.",
+  "settings.preInstallFileBackupsOpen": "Открыть папку резервных копий",
+  "upstream.successPreInstallFileBackup": "Патч Upstream {tag} установлен. Резервная копия {count} изменённых файлов сохранена в {dir}."
 }

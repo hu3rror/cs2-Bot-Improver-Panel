@@ -162,5 +162,11 @@
   "patch.notMatched": "일치하지 않음",
   "patch.probes": "프로브: {passed}/{total} 통과",
   "patch.failed": "실패한 검사",
-  "patch.noFailed": "실패한 검사가 없습니다."
+  "patch.noFailed": "실패한 검사가 없습니다.",
+  "settings.preInstallFileBackups": "설치 전 파일 백업",
+  "settings.preInstallFileBackupsCount": "백업: {count}",
+  "settings.preInstallFileBackupsLatest": "최신 백업: {name}",
+  "settings.preInstallFileBackupsEmpty": "아직 설치 전 파일 백업이 없습니다.",
+  "settings.preInstallFileBackupsOpen": "백업 폴더 열기",
+  "upstream.successPreInstallFileBackup": "Upstream 패치 {tag} 설치됨. 수정된 파일 {count}개의 백업이 {dir}에 저장되었습니다."
 }

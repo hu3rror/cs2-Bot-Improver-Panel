@@ -162,5 +162,11 @@
   "patch.notMatched": "Không khớp",
   "patch.probes": "Đầu dò: {passed}/{total} đạt",
   "patch.failed": "Kiểm tra thất bại",
-  "patch.noFailed": "Không có kiểm tra thất bại."
+  "patch.noFailed": "Không có kiểm tra thất bại.",
+  "settings.preInstallFileBackups": "Sao lưu tệp trước khi cài đặt",
+  "settings.preInstallFileBackupsCount": "Sao lưu: {count}",
+  "settings.preInstallFileBackupsLatest": "Sao lưu mới nhất: {name}",
+  "settings.preInstallFileBackupsEmpty": "Chưa có sao lưu tệp trước khi cài đặt.",
+  "settings.preInstallFileBackupsOpen": "Mở thư mục sao lưu",
+  "upstream.successPreInstallFileBackup": "Đã cài bản vá Upstream {tag}. Đã lưu sao lưu {count} tệp đã sửa vào {dir}."
 }

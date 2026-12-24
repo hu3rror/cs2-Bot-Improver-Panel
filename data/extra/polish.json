@@ -162,5 +162,11 @@
   "patch.notMatched": "Niezgodne",
   "patch.probes": "Sondy: {passed}/{total} zaliczonych",
   "patch.failed": "Nieudane kontrole",
-  "patch.noFailed": "Brak nieudanych kontroli."
+  "patch.noFailed": "Brak nieudanych kontroli.",
+  "settings.preInstallFileBackups": "Kopie plików przed instalacją",
+  "settings.preInstallFileBackupsCount": "Kopie zapasowe: {count}",
+  "settings.preInstallFileBackupsLatest": "Najnowsza kopia: {name}",
+  "settings.preInstallFileBackupsEmpty": "Brak kopii plików przed instalacją.",
+  "settings.preInstallFileBackupsOpen": "Otwórz folder kopii zapasowych",
+  "upstream.successPreInstallFileBackup": "Patch Upstream {tag} został zainstalowany. Kopia zapasowa {count} zmodyfikowanych plików zapisana w {dir}."
 }

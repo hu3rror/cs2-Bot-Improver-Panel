@@ -20,14 +20,15 @@ import (
 )
 
 type fakeUpstreamService struct {
-	catalog      core.Catalog
-	catalogErr   error
-	fetchFn      func(context.Context) (core.Catalog, error)
-	installFn    func(context.Context, string, core.CatalogEntry, func(int64, int64)) error
-	catalogCalls atomic.Int32
-	installCalls atomic.Int32
-	installCSGO  string
-	installEntry core.CatalogEntry
+	catalog               core.Catalog
+	catalogErr            error
+	fetchFn               func(context.Context) (core.Catalog, error)
+	installFn             func(context.Context, string, core.CatalogEntry, *core.CatalogEntry, func(int64, int64)) (core.PatchInstallResult, error)
+	catalogCalls          atomic.Int32
+	installCalls          atomic.Int32
+	installCSGO           string
+	installEntry          core.CatalogEntry
+	installInstalledEntry *core.CatalogEntry
 }
 
 func (f *fakeUpstreamService) Seed() core.Catalog {
@@ -57,14 +58,15 @@ func (f *fakeUpstreamService) Load(ctx context.Context) (core.Catalog, core.Cata
 	return catalog, core.CatalogLoadResult{Kind: core.CatalogFromRemote}
 }
 
-func (f *fakeUpstreamService) InstallUpstreamPatch(ctx context.Context, csgo string, entry core.CatalogEntry, progress func(int64, int64)) error {
+func (f *fakeUpstreamService) InstallUpstreamPatch(ctx context.Context, csgo string, entry core.CatalogEntry, installedEntry *core.CatalogEntry, progress func(int64, int64)) (core.PatchInstallResult, error) {
 	f.installCalls.Add(1)
 	f.installCSGO = csgo
 	f.installEntry = entry
+	f.installInstalledEntry = installedEntry
 	if f.installFn != nil {
-		return f.installFn(ctx, csgo, entry, progress)
+		return f.installFn(ctx, csgo, entry, installedEntry, progress)
 	}
-	return nil
+	return core.PatchInstallResult{}, nil
 }
 
 func upstreamTestPE64(t *testing.T, code []byte) []byte {
@@ -241,9 +243,9 @@ func TestUpstreamInstallUsesExplicitUpstreamService(t *testing.T) {
 	installer := &fakeUpstreamService{
 		catalog: upstreamTestCatalog(t, entry),
 	}
-	installer.installFn = func(context.Context, string, core.CatalogEntry, func(int64, int64)) error {
+	installer.installFn = func(context.Context, string, core.CatalogEntry, *core.CatalogEntry, func(int64, int64)) (core.PatchInstallResult, error) {
 		close(started)
-		return nil
+		return core.PatchInstallResult{}, nil
 	}
 	a, tt := upstreamTestApp(t, &fakeUpdateService{upstreamTag: "v1.4.10"}, installer, csgo)
 
@@ -425,7 +427,7 @@ func TestUpstreamPatchInstallConfirmationProgressSuccessAndRefresh(t *testing.T)
 	release := make(chan struct{})
 	updates := &fakeUpdateService{update: &panelUpdate{Version: "0.3.1", Notes: "Panel notes"}, upstreamTag: "v1.4.10"}
 	svc := &fakeUpstreamService{catalog: upstreamTestCatalog(t, entry)}
-	svc.installFn = func(_ context.Context, csgo string, got core.CatalogEntry, progress func(int64, int64)) error {
+	svc.installFn = func(_ context.Context, csgo string, got core.CatalogEntry, _ *core.CatalogEntry, progress func(int64, int64)) (core.PatchInstallResult, error) {
 		if got.Tag != "v1.4.10" {
 			t.Fatalf("installed tag = %q", got.Tag)
 		}
@@ -433,7 +435,7 @@ func TestUpstreamPatchInstallConfirmationProgressSuccessAndRefresh(t *testing.T)
 		writeMarker(t, csgo, "marker-v1")
 		close(started)
 		<-release
-		return nil
+		return core.PatchInstallResult{}, nil
 	}
 	a, tt := upstreamTestApp(t, updates, svc, csgo)
 	q := queueUpdates(a)
@@ -510,8 +512,8 @@ func TestUpstreamPatchInstallFailureShowsLocalizedNoticeWithoutDetail(t *testing
 	updates := &fakeUpdateService{upstreamTag: "v1.4.11"}
 	svc := &fakeUpstreamService{
 		catalog: upstreamTestCatalog(t, entry, oldEntry),
-		installFn: func(context.Context, string, core.CatalogEntry, func(int64, int64)) error {
-			return errors.New("secret /internal/path")
+		installFn: func(context.Context, string, core.CatalogEntry, *core.CatalogEntry, func(int64, int64)) (core.PatchInstallResult, error) {
+			return core.PatchInstallResult{}, errors.New("secret /internal/path")
 		},
 	}
 	a, tt := upstreamTestApp(t, updates, svc, csgo)
@@ -577,5 +579,173 @@ func TestUpstreamPatchButtonsLocalized(t *testing.T) {
 	}
 	if !tt.HasText(installLabel) {
 		t.Fatalf("localized install label %q missing: %v", installLabel, tt.Texts())
+	}
+}
+
+func isolateUpstreamBackupDir(t *testing.T) string {
+	t.Helper()
+	root := t.TempDir()
+	t.Setenv("HOME", root)
+	t.Setenv("USERPROFILE", root)
+	t.Setenv("XDG_CONFIG_HOME", root)
+	t.Setenv("APPDATA", root)
+	t.Setenv("LOCALAPPDATA", root)
+	listing, err := core.ListPreInstallFileBackups()
+	if err != nil {
+		t.Fatal(err)
+	}
+	return listing.Dir
+}
+
+func TestUpstreamPatchInstallPassesInstalledEntryAndBackupNotice(t *testing.T) {
+	backupDir := isolateUpstreamBackupDir(t)
+	csgo := writeUpstreamTestCS2Tree(t, "27459479")
+	oldEntry := upstreamTestEntry(t, "v1.4.10", "27459479", "marker-v1")
+	newEntry := upstreamTestEntry(t, "v1.4.11", "27459479", "marker-v2")
+	writeMarker(t, csgo, "marker-v1")
+	archiveName := "pre-install-file-backup-20250101T000000.000000000Z-v1.4.10-v1.4.11.zip"
+	updates := &fakeUpdateService{upstreamTag: "v1.4.11"}
+	svc := &fakeUpstreamService{catalog: upstreamTestCatalog(t, newEntry, oldEntry)}
+	svc.installFn = func(_ context.Context, csgo string, got core.CatalogEntry, installed *core.CatalogEntry, _ func(int64, int64)) (core.PatchInstallResult, error) {
+		if got.Tag != "v1.4.11" {
+			t.Fatalf("installed tag = %q", got.Tag)
+		}
+		if installed == nil || installed.Tag != "v1.4.10" {
+			t.Fatalf("installed entry = %+v", installed)
+		}
+		if err := os.MkdirAll(backupDir, 0o755); err != nil {
+			t.Fatal(err)
+		}
+		if err := os.WriteFile(filepath.Join(backupDir, archiveName), []byte("archive"), 0o644); err != nil {
+			t.Fatal(err)
+		}
+		writeMarker(t, csgo, "marker-v2")
+		return core.PatchInstallResult{BackupCount: 2, BackupDir: backupDir}, nil
+	}
+	a, tt := upstreamTestApp(t, updates, svc, csgo)
+	q := queueUpdates(a)
+	loadUpstreamCatalog(t, a, q, svc)
+	showSettingsPage(t, a, tt)
+	if !tt.HasText(a.T("settings.preInstallFileBackupsEmpty")) {
+		t.Fatalf("empty backup state missing: %v", tt.Texts())
+	}
+	if info, ok := tt.AccessByRole(ui.RoleButton, a.T("settings.preInstallFileBackupsOpen")); !ok || !info.Disabled {
+		t.Fatalf("open backup button not disabled when empty: ok=%v info=%+v", ok, info)
+	}
+	updateLabel := a.Tf("upstream.update", map[string]string{"tag": "v1.4.11"})
+	if err := tt.Click(updateLabel); err != nil {
+		t.Fatalf("click update: %v", err)
+	}
+	tt.Frame()
+	if err := tt.Click(a.T("upstream.confirmButton")); err != nil {
+		t.Fatalf("click confirm: %v", err)
+	}
+	waitFor(t, "upstream backup install finish", func() bool { return q.pending() > 0 })
+	q.drain()
+	if svc.installInstalledEntry == nil || svc.installInstalledEntry.Tag != "v1.4.10" {
+		t.Fatalf("service installed entry = %+v", svc.installInstalledEntry)
+	}
+	notice := a.Tf("upstream.successPreInstallFileBackup", map[string]string{
+		"tag":   "v1.4.11",
+		"count": "2",
+		"dir":   backupDir,
+	})
+	tt.Frame()
+	if !tt.HasText(notice) {
+		t.Fatalf("backup success notice missing: %v", tt.Texts())
+	}
+	if listing := a.preInstallFileBackups.Peek(); listing.Count != 1 || listing.Latest != archiveName || listing.Dir != backupDir {
+		t.Fatalf("refreshed backups = %+v", listing)
+	}
+	if !tt.HasText(a.Tf("settings.preInstallFileBackupsCount", map[string]string{"count": "1"})) ||
+		!tt.HasText(a.Tf("settings.preInstallFileBackupsLatest", map[string]string{"name": archiveName})) {
+		t.Fatalf("backup settings missing: %v", tt.Texts())
+	}
+	if info, ok := tt.AccessByRole(ui.RoleButton, a.T("settings.preInstallFileBackupsOpen")); !ok || info.Disabled {
+		t.Fatalf("open backup button not enabled after backup: ok=%v info=%+v", ok, info)
+	}
+}
+
+func TestUpstreamPatchInstallPassesNilInstalledEntryWithoutBackup(t *testing.T) {
+	for _, tc := range []struct {
+		name     string
+		marker   string
+		action   string
+		oldEntry bool
+	}{
+		{name: "not installed install", action: "install"},
+		{name: "unknown installed install", marker: "different", action: "install"},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			isolateUpstreamBackupDir(t)
+			csgo := writeUpstreamTestCS2Tree(t, "27459479")
+			entry := upstreamTestEntry(t, "v1.4.10", "27459479", "marker-v1")
+			if tc.marker != "" {
+				writeMarker(t, csgo, tc.marker)
+			}
+			updates := &fakeUpdateService{upstreamTag: "v1.4.10"}
+			svc := &fakeUpstreamService{catalog: upstreamTestCatalog(t, entry)}
+			svc.installFn = func(_ context.Context, csgo string, got core.CatalogEntry, installed *core.CatalogEntry, _ func(int64, int64)) (core.PatchInstallResult, error) {
+				if installed != nil {
+					t.Fatalf("installed entry = %+v, want nil", installed)
+				}
+				writeMarker(t, csgo, "marker-v1")
+				return core.PatchInstallResult{}, nil
+			}
+			a, tt := upstreamTestApp(t, updates, svc, csgo)
+			q := queueUpdates(a)
+			loadUpstreamCatalog(t, a, q, svc)
+			showSettingsPage(t, a, tt)
+			label := a.Tf("upstream.install", map[string]string{"tag": "v1.4.10"})
+			if err := tt.Click(label); err != nil {
+				t.Fatalf("click install: %v", err)
+			}
+			tt.Frame()
+			if err := tt.Click(a.T("upstream.confirmButton")); err != nil {
+				t.Fatalf("click confirm: %v", err)
+			}
+			waitFor(t, "upstream install without backup finish", func() bool { return q.pending() > 0 })
+			q.drain()
+			tt.Frame()
+			if !tt.HasText(a.Tf("upstream.success", map[string]string{"tag": "v1.4.10"})) {
+				t.Fatalf("plain success notice missing: %v", tt.Texts())
+			}
+			if !tt.HasText(a.T("settings.preInstallFileBackupsEmpty")) || !tt.HasText(a.Tf("settings.preInstallFileBackupsCount", map[string]string{"count": "0"})) {
+				t.Fatalf("empty backup state missing: %v", tt.Texts())
+			}
+			if info, ok := tt.AccessByRole(ui.RoleButton, a.T("settings.preInstallFileBackupsOpen")); !ok || !info.Disabled {
+				t.Fatalf("open backup button not disabled: ok=%v info=%+v", ok, info)
+			}
+		})
+	}
+}
+
+func TestSettingsRefreshesPreInstallFileBackupsOnRender(t *testing.T) {
+	backupDir := isolateUpstreamBackupDir(t)
+	csgo := writeUpstreamTestCS2Tree(t, "27459479")
+	entry := upstreamTestEntry(t, "v1.4.10", "27459479", "marker-v1")
+	svc := &fakeUpstreamService{catalog: upstreamTestCatalog(t, entry)}
+	a, tt := upstreamTestApp(t, &fakeUpdateService{upstreamTag: "v1.4.10"}, svc, csgo)
+	showSettingsPage(t, a, tt)
+	if !tt.HasText(a.T("settings.preInstallFileBackupsEmpty")) {
+		t.Fatalf("empty backup state missing: %v", tt.Texts())
+	}
+	archiveName := "pre-install-file-backup-20250202T000000.000000000Z-unknown-v1.4.10.zip"
+	if err := os.MkdirAll(backupDir, 0o755); err != nil {
+		t.Fatal(err)
+	}
+	if err := os.WriteFile(filepath.Join(backupDir, archiveName), []byte("archive"), 0o644); err != nil {
+		t.Fatal(err)
+	}
+	if err := tt.Click(a.T("nav.overview")); err != nil {
+		t.Fatalf("click Overview: %v", err)
+	}
+	showSettingsPage(t, a, tt)
+	if !tt.HasText(a.Tf("settings.preInstallFileBackupsCount", map[string]string{"count": "1"})) ||
+		!tt.HasText(a.Tf("settings.preInstallFileBackupsLatest", map[string]string{"name": archiveName})) {
+		t.Fatalf("rendered backups missing: %v", tt.Texts())
+	}
+	if info, ok := tt.AccessByRole(ui.RoleButton, a.T("settings.preInstallFileBackupsOpen")); !ok || info.Disabled {
+		t.Fatalf("open backup button not enabled: ok=%v info=%+v", ok, info)
 	}
 }

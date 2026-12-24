@@ -162,5 +162,11 @@
   "patch.notMatched": "Eşleşmiyor",
   "patch.probes": "Sondalar: {passed}/{total} geçti",
   "patch.failed": "Başarısız kontroller",
-  "patch.noFailed": "Başarısız kontrol yok."
+  "patch.noFailed": "Başarısız kontrol yok.",
+  "settings.preInstallFileBackups": "Kurulum öncesi dosya yedekleri",
+  "settings.preInstallFileBackupsCount": "Yedekler: {count}",
+  "settings.preInstallFileBackupsLatest": "En son yedek: {name}",
+  "settings.preInstallFileBackupsEmpty": "Henüz kurulum öncesi dosya yedeği yok.",
+  "settings.preInstallFileBackupsOpen": "Yedek klasörünü aç",
+  "upstream.successPreInstallFileBackup": "Upstream yaması {tag} yüklendi. Değiştirilen {count} dosyanın yedeği {dir} konumuna kaydedildi."
 }

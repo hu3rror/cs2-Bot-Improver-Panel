@@ -40,7 +40,7 @@ type catalogSource interface {
 }
 
 type upstreamPatchService interface {
-	InstallUpstreamPatch(context.Context, string, core.CatalogEntry, func(int64, int64)) error
+	InstallUpstreamPatch(context.Context, string, core.CatalogEntry, *core.CatalogEntry, func(int64, int64)) (core.PatchInstallResult, error)
 }
 
 type mygoUpdateService struct{}
@@ -76,8 +76,8 @@ func (mygoUpdateService) LatestUpstreamTag(ctx context.Context) (string, error) 
 
 type mygoUpstreamPatchService struct{}
 
-func (mygoUpstreamPatchService) InstallUpstreamPatch(ctx context.Context, csgo string, entry core.CatalogEntry, progress func(int64, int64)) error {
-	return core.InstallUpstreamPatch(ctx, csgo, entry, progress)
+func (mygoUpstreamPatchService) InstallUpstreamPatch(ctx context.Context, csgo string, entry core.CatalogEntry, installedEntry *core.CatalogEntry, progress func(int64, int64)) (core.PatchInstallResult, error) {
+	return core.InstallUpstreamPatch(ctx, csgo, entry, installedEntry, progress)
 }
 
 func (a *App) runOnUI(fn func()) {
@@ -368,11 +368,17 @@ func (a *App) installUpstreamPatch() {
 		a.notice.Set(a.T("upstream.failed"))
 		return
 	}
+	var installedEntry *core.CatalogEntry
+	if installed := a.upstreamInstalled.Get(); installed.State == core.InstalledStateInstalled {
+		if installedCatalogEntry, ok := catalogEntryByTag(a.upstreamCatalog.Peek(), installed.Tag); ok {
+			installedEntry = &installedCatalogEntry
+		}
+	}
 	target := *entry
 	a.installingUpstream.Set(true)
 	a.upstreamProgress.Set(-1)
 	go func() {
-		err := svc.InstallUpstreamPatch(context.Background(), csgo, target, func(done, total int64) {
+		result, err := svc.InstallUpstreamPatch(context.Background(), csgo, target, installedEntry, func(done, total int64) {
 			fraction := -1.0
 			if total > 0 {
 				fraction = float64(done) / float64(total)
@@ -398,7 +404,16 @@ func (a *App) installUpstreamPatch() {
 			a.upstreamProgress.Set(-1)
 			a.upstreamTarget.Set(nil)
 			log.Printf("upstream patch installed: %s", target.Tag)
-			a.notice.Set(a.Tf("upstream.success", map[string]string{"tag": target.Tag}))
+			if result.BackupCount > 0 {
+				a.notice.Set(a.Tf("upstream.successPreInstallFileBackup", map[string]string{
+					"tag":   target.Tag,
+					"count": strconv.Itoa(result.BackupCount),
+					"dir":   result.BackupDir,
+				}))
+			} else {
+				a.notice.Set(a.Tf("upstream.success", map[string]string{"tag": target.Tag}))
+			}
+			a.refreshPreInstallFileBackups()
 			a.refreshUpstreamStatus(csgo, true)
 			a.refresh(false)
 		})

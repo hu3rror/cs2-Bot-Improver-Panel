@@ -162,5 +162,11 @@
   "patch.notMatched": "ไม่ตรงกัน",
   "patch.probes": "โพรบ: ผ่าน {passed}/{total}",
   "patch.failed": "การตรวจสอบที่ล้มเหลว",
-  "patch.noFailed": "ไม่มีการตรวจสอบที่ล้มเหลว"
+  "patch.noFailed": "ไม่มีการตรวจสอบที่ล้มเหลว",
+  "settings.preInstallFileBackups": "สำรองไฟล์ก่อนติดตั้ง",
+  "settings.preInstallFileBackupsCount": "สำรอง: {count}",
+  "settings.preInstallFileBackupsLatest": "สำรองล่าสุด: {name}",
+  "settings.preInstallFileBackupsEmpty": "ยังไม่มีสำรองไฟล์ก่อนติดตั้ง",
+  "settings.preInstallFileBackupsOpen": "เปิดโฟลเดอร์สำรอง",
+  "upstream.successPreInstallFileBackup": "ติดตั้งแพตช์ Upstream {tag} แล้ว บันทึกสำรองของไฟล์ที่แก้ไข {count} ไฟล์ไว้ที่ {dir}"
 }

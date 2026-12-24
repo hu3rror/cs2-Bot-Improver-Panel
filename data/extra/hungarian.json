@@ -162,5 +162,11 @@
   "patch.notMatched": "Nem egyezik",
   "patch.probes": "Próbák: {passed}/{total} sikeres",
   "patch.failed": "Sikertelen ellenőrzések",
-  "patch.noFailed": "Nincs sikertelen ellenőrzés."
+  "patch.noFailed": "Nincs sikertelen ellenőrzés.",
+  "settings.preInstallFileBackups": "Telepítés előtti fájlmentések",
+  "settings.preInstallFileBackupsCount": "Mentések: {count}",
+  "settings.preInstallFileBackupsLatest": "Legutóbbi mentés: {name}",
+  "settings.preInstallFileBackupsEmpty": "Még nincsenek telepítés előtti fájlmentések.",
+  "settings.preInstallFileBackupsOpen": "Mentési mappa megnyitása",
+  "upstream.successPreInstallFileBackup": "Upstream patch {tag} telepítve. {count} módosított fájl mentése elmentve ide: {dir}."
 }

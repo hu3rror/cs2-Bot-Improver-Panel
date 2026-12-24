@@ -162,5 +162,11 @@
   "patch.notMatched": "Tidak cocok",
   "patch.probes": "Probe: {passed}/{total} lulus",
   "patch.failed": "Pemeriksaan gagal",
-  "patch.noFailed": "Tidak ada pemeriksaan yang gagal."
+  "patch.noFailed": "Tidak ada pemeriksaan yang gagal.",
+  "settings.preInstallFileBackups": "Cadangan file sebelum pemasangan",
+  "settings.preInstallFileBackupsCount": "Cadangan: {count}",
+  "settings.preInstallFileBackupsLatest": "Cadangan terbaru: {name}",
+  "settings.preInstallFileBackupsEmpty": "Belum ada cadangan file sebelum pemasangan.",
+  "settings.preInstallFileBackupsOpen": "Buka folder cadangan",
+  "upstream.successPreInstallFileBackup": "Patch Upstream {tag} terpasang. Cadangan {count} file yang diubah disimpan di {dir}."
 }

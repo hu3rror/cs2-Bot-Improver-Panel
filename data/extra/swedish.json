@@ -162,5 +162,11 @@
   "patch.notMatched": "Matchar inte",
   "patch.probes": "Prober: {passed}/{total} godkända",
   "patch.failed": "Misslyckade kontroller",
-  "patch.noFailed": "Inga misslyckade kontroller."
+  "patch.noFailed": "Inga misslyckade kontroller.",
+  "settings.preInstallFileBackups": "Säkerhetskopior av filer före installation",
+  "settings.preInstallFileBackupsCount": "Säkerhetskopior: {count}",
+  "settings.preInstallFileBackupsLatest": "Senaste säkerhetskopia: {name}",
+  "settings.preInstallFileBackupsEmpty": "Inga säkerhetskopior av filer före installation ännu.",
+  "settings.preInstallFileBackupsOpen": "Öppna säkerhetskopieringsmapp",
+  "upstream.successPreInstallFileBackup": "Upstream-patch {tag} installerad. Säkerhetskopia av {count} ändrade filer sparad i {dir}."
 }

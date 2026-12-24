@@ -162,5 +162,11 @@
   "patch.notMatched": "Matcher ikke",
   "patch.probes": "Prober: {passed}/{total} bestået",
   "patch.failed": "Fejlede kontroller",
-  "patch.noFailed": "Ingen fejlede kontroller."
+  "patch.noFailed": "Ingen fejlede kontroller.",
+  "settings.preInstallFileBackups": "Filsikkerhedskopier før installation",
+  "settings.preInstallFileBackupsCount": "Sikkerhedskopier: {count}",
+  "settings.preInstallFileBackupsLatest": "Nyeste sikkerhedskopi: {name}",
+  "settings.preInstallFileBackupsEmpty": "Ingen filsikkerhedskopier før installation endnu.",
+  "settings.preInstallFileBackupsOpen": "Åbn backup-mappe",
+  "upstream.successPreInstallFileBackup": "Upstream-patch {tag} installeret. Sikkerhedskopi af {count} ændrede filer gemt i {dir}."
 }

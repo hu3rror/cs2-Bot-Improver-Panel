@@ -53,6 +53,7 @@ var errorRules = []errorRule{
 	{"invalid bind key ", "E1024", "config"},
 	{"save config: ", "E1025", "config"},
 	{"core.json is not a JSON object", "E1026", "parse"},
+	{"pre-install file backup: ", "E1027", "io"},
 }
 
 func classifyError(err error) appError {

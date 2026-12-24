@@ -162,5 +162,11 @@
   "patch.notMatched": "Ei vastaa",
   "patch.probes": "Koettimet: {passed}/{total} läpäisty",
   "patch.failed": "Epäonnistuneet tarkistukset",
-  "patch.noFailed": "Ei epäonnistuneita tarkistuksia."
+  "patch.noFailed": "Ei epäonnistuneita tarkistuksia.",
+  "settings.preInstallFileBackups": "Asennusta edeltävät tiedostovarmuuskopiot",
+  "settings.preInstallFileBackupsCount": "Varmuuskopiot: {count}",
+  "settings.preInstallFileBackupsLatest": "Uusin varmuuskopio: {name}",
+  "settings.preInstallFileBackupsEmpty": "Ei vielä asennusta edeltäviä tiedostovarmuuskopioita.",
+  "settings.preInstallFileBackupsOpen": "Avaa varmuuskopioiden kansio",
+  "upstream.successPreInstallFileBackup": "Upstream-patch {tag} asennettiin. {count} muokatun tiedoston varmuuskopio tallennettiin kohteeseen {dir}."
 }

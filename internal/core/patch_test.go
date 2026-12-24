@@ -111,7 +111,7 @@ func TestInstallPatchArchiveFreshInstall(t *testing.T) {
 	entry, archivePath := installTestArchive(t, csgo, "v1.4.10", payload)
 	var lastDone, lastTotal int64
 	progressCalls := 0
-	err := InstallPatchArchive(csgo, entry, archivePath, func(done, total int64) {
+	_, err := InstallPatchArchive(csgo, entry, nil, archivePath, func(done, total int64) {
 		progressCalls++
 		lastDone, lastTotal = done, total
 	})
@@ -154,7 +154,7 @@ func TestInstallPatchArchiveUpdatePreservesPanelSettings(t *testing.T) {
 
 	oldPayload := testInstallPayload()
 	oldEntry, oldArchive := installTestArchive(t, csgo, "v1.4.9", oldPayload)
-	if err := InstallPatchArchive(csgo, oldEntry, oldArchive, nil); err != nil {
+	if _, err := InstallPatchArchive(csgo, oldEntry, nil, oldArchive, nil); err != nil {
 		t.Fatalf("install old: %v", err)
 	}
 	if err := os.WriteFile(filepath.Join(csgo, "cfg", "autoexec.cfg"), []byte("my autoexec"), 0o644); err != nil {
@@ -214,7 +214,7 @@ func TestInstallPatchArchiveUpdatePreservesPanelSettings(t *testing.T) {
 	newPayload["cfg/my_bot_rush_config.cfg"] = []byte("bot_randomizer github.com/ed0ard/CS2-Bot-Randomizer weapons 1\n")
 	newPayload["cfg/added-in-v2.cfg"] = []byte("new")
 	newEntry, newArchive := installTestArchive(t, csgo, "v1.4.10", newPayload)
-	if err := InstallPatchArchive(csgo, newEntry, newArchive, nil); err != nil {
+	if _, err := InstallPatchArchive(csgo, newEntry, nil, newArchive, nil); err != nil {
 		t.Fatalf("update: %v", err)
 	}
 
@@ -264,13 +264,13 @@ func TestInstallPatchArchivePreservesCustomDifficulty(t *testing.T) {
 	oldPayload := testInstallPayload()
 	oldPayload["overrides/botprofile.vpk"] = []byte("custom-profile")
 	oldEntry, oldArchive := installTestArchive(t, csgo, "v1.4.9", oldPayload)
-	if err := InstallPatchArchive(csgo, oldEntry, oldArchive, nil); err != nil {
+	if _, err := InstallPatchArchive(csgo, oldEntry, nil, oldArchive, nil); err != nil {
 		t.Fatal(err)
 	}
 	newPayload := testInstallPayload()
 	newPayload["overrides/botprofile.vpk"] = []byte("new-medium")
 	newEntry, newArchive := installTestArchive(t, csgo, "v1.4.10", newPayload)
-	if err := InstallPatchArchive(csgo, newEntry, newArchive, nil); err != nil {
+	if _, err := InstallPatchArchive(csgo, newEntry, nil, newArchive, nil); err != nil {
 		t.Fatalf("update: %v", err)
 	}
 	if got, err := os.ReadFile(filepath.Join(csgo, "overrides", "botprofile.vpk")); err != nil || string(got) != "custom-profile" {
@@ -291,7 +291,7 @@ func TestInstallPatchArchiveRollsBackOnSettingsFailure(t *testing.T) {
 
 	oldPayload := testInstallPayload()
 	oldEntry, oldArchive := installTestArchive(t, csgo, "v1.4.9", oldPayload)
-	if err := InstallPatchArchive(csgo, oldEntry, oldArchive, nil); err != nil {
+	if _, err := InstallPatchArchive(csgo, oldEntry, nil, oldArchive, nil); err != nil {
 		t.Fatal(err)
 	}
 	if err := os.WriteFile(filepath.Join(csgo, "cfg", "autoexec.cfg"), []byte("user file"), 0o644); err != nil {
@@ -316,7 +316,7 @@ func TestInstallPatchArchiveRollsBackOnSettingsFailure(t *testing.T) {
 	newPayload["cfg/my_bot_normal_config.cfg"] = []byte("changed\n")
 	newPayload["cfg/new-file.cfg"] = []byte("new")
 	newEntry, newArchive := installTestArchive(t, csgo, "v1.4.10", newPayload)
-	err = InstallPatchArchive(csgo, newEntry, newArchive, nil)
+	_, err = InstallPatchArchive(csgo, newEntry, nil, newArchive, nil)
 	if err == nil {
 		t.Fatal("InstallPatchArchive succeeded despite setting failure")
 	}
@@ -350,7 +350,7 @@ func TestInstallPatchArchivePreflightAndArchiveErrorsDoNotWrite(t *testing.T) {
 		payload := testInstallPayload()
 		archivePath := writeTestZip(t, entriesForPayload("", payload))
 		entry := buildTestEntry(t, "v1.4.10", archivePath, "999")
-		err := InstallPatchArchive(csgo, entry, archivePath, nil)
+		_, err := InstallPatchArchive(csgo, entry, nil, archivePath, nil)
 		if err == nil || !strings.Contains(err.Error(), "not verified for this CS2 build") {
 			t.Fatalf("error = %v", err)
 		}
@@ -366,7 +366,7 @@ func TestInstallPatchArchivePreflightAndArchiveErrorsDoNotWrite(t *testing.T) {
 		entry := buildTestEntry(t, "v1.4.10", archivePath, "27459479")
 		entry.Probes[0].Pattern = "DE AD BE EF"
 		entry.Verification.ProbeSetSHA256 = ProbeSetHash(entry.Probes)
-		err := InstallPatchArchive(csgo, entry, archivePath, nil)
+		_, err := InstallPatchArchive(csgo, entry, nil, archivePath, nil)
 		if err == nil || !strings.Contains(err.Error(), "not verified for this CS2 build") {
 			t.Fatalf("error = %v", err)
 		}
@@ -380,7 +380,7 @@ func TestInstallPatchArchivePreflightAndArchiveErrorsDoNotWrite(t *testing.T) {
 		payload := testInstallPayload()
 		entry, archivePath := installTestArchive(t, csgo, "v1.4.10", payload)
 		entry.Asset.SHA256 = testSHA("00")
-		err := InstallPatchArchive(csgo, entry, archivePath, nil)
+		_, err := InstallPatchArchive(csgo, entry, nil, archivePath, nil)
 		if err == nil || !strings.Contains(err.Error(), "checksum mismatch") {
 			t.Fatalf("error = %v", err)
 		}
@@ -402,7 +402,7 @@ func TestInstallPatchArchivePreflightAndArchiveErrorsDoNotWrite(t *testing.T) {
 			}
 		}
 		entry.Files = filtered
-		err := InstallPatchArchive(csgo, entry, archivePath, nil)
+		_, err := InstallPatchArchive(csgo, entry, nil, archivePath, nil)
 		if err == nil || !strings.Contains(err.Error(), "uncataloged") {
 			t.Fatalf("error = %v", err)
 		}
@@ -417,7 +417,7 @@ func TestInstallPatchArchivePreflightAndArchiveErrorsDoNotWrite(t *testing.T) {
 		archivePath := writeTestZip(t, entriesForPayload("", payload))
 		entry := buildTestEntry(t, "v1.4.10", archivePath, "27459479")
 		entry.Files = append(entry.Files, CatalogFile{Path: "cfg/phantom.cfg", Size: 1, SHA256: testSHA("ab")})
-		err := InstallPatchArchive(csgo, entry, archivePath, nil)
+		_, err := InstallPatchArchive(csgo, entry, nil, archivePath, nil)
 		if err == nil || !strings.Contains(err.Error(), "missing cataloged files") {
 			t.Fatalf("error = %v", err)
 		}
@@ -440,7 +440,7 @@ func TestInstallPatchArchivePreflightAndArchiveErrorsDoNotWrite(t *testing.T) {
 		}
 		payload := testInstallPayload()
 		entry, archivePath := installTestArchive(t, csgo, "v1.4.10", payload)
-		err := InstallPatchArchive(csgo, entry, archivePath, nil)
+		_, err := InstallPatchArchive(csgo, entry, nil, archivePath, nil)
 		if err == nil || !strings.Contains(err.Error(), "symlink") {
 			t.Fatalf("error = %v", err)
 		}
@@ -532,7 +532,7 @@ func TestInstallUpstreamPatchDownloadsAndInstalls(t *testing.T) {
 	entry.Asset.URL = srv.URL + "/patch.zip"
 
 	var lastDone, lastTotal int64
-	err = InstallUpstreamPatch(context.Background(), csgo, entry, func(done, total int64) {
+	_, err = InstallUpstreamPatch(context.Background(), csgo, entry, nil, func(done, total int64) {
 		lastDone, lastTotal = done, total
 	})
 	if err != nil {
@@ -553,7 +553,7 @@ func TestInstallUpstreamPatchDownloadsAndInstalls(t *testing.T) {
 	}))
 	defer bad.Close()
 	entry.Asset.URL = bad.URL + "/patch.zip"
-	if err := InstallUpstreamPatch(context.Background(), csgo2, entry, nil); err == nil {
+	if _, err := InstallUpstreamPatch(context.Background(), csgo2, entry, nil, nil); err == nil {
 		t.Fatal("InstallUpstreamPatch accepted download failure")
 	}
 	if _, err := os.Stat(filepath.Join(csgo2, "gameinfo.gi")); !os.IsNotExist(err) {
@@ -580,7 +580,7 @@ func TestInstallPatchArchiveRechecksCS2RunningBeforeWrites(t *testing.T) {
 		return calls > 1
 	}
 
-	err := InstallPatchArchive(csgo, entry, archivePath, nil)
+	_, err := InstallPatchArchive(csgo, entry, nil, archivePath, nil)
 	if !errors.Is(err, ErrCS2Running) {
 		t.Fatalf("error = %v, want ErrCS2Running", err)
 	}
@@ -603,7 +603,7 @@ func TestInstallPatchArchiveRollsBackWhenCS2StartsBeforeSettings(t *testing.T) {
 
 	oldPayload := testInstallPayload()
 	oldEntry, oldArchive := installTestArchive(t, csgo, "v1.4.9", oldPayload)
-	if err := InstallPatchArchive(csgo, oldEntry, oldArchive, nil); err != nil {
+	if _, err := InstallPatchArchive(csgo, oldEntry, nil, oldArchive, nil); err != nil {
 		t.Fatalf("install old: %v", err)
 	}
 	oldGameinfo, err := os.ReadFile(filepath.Join(csgo, "gameinfo.gi"))
@@ -624,7 +624,7 @@ func TestInstallPatchArchiveRollsBackWhenCS2StartsBeforeSettings(t *testing.T) {
 		return calls >= 4
 	}
 
-	err = InstallPatchArchive(csgo, newEntry, newArchive, nil)
+	_, err = InstallPatchArchive(csgo, newEntry, nil, newArchive, nil)
 	if !errors.Is(err, ErrCS2Running) {
 		t.Fatalf("error = %v, want ErrCS2Running", err)
 	}
@@ -665,7 +665,7 @@ func TestInstallPatchArchiveRejectsCaseVariantCatalogPath(t *testing.T) {
 	entry.Asset.Size = int64(len(data))
 	entry.Asset.SHA256 = hex.EncodeToString(sum[:])
 
-	err = InstallPatchArchive(csgo, entry, badArchive, nil)
+	_, err = InstallPatchArchive(csgo, entry, nil, badArchive, nil)
 	if err == nil || !strings.Contains(err.Error(), "does not match") {
 		t.Fatalf("error = %v, want path mismatch", err)
 	}
@@ -696,7 +696,7 @@ func TestInstallPatchArchiveRejectsUnsafeDirectoryEntry(t *testing.T) {
 	entry.Asset.Size = int64(len(data))
 	entry.Asset.SHA256 = hex.EncodeToString(sum[:])
 
-	err = InstallPatchArchive(csgo, entry, badArchive, nil)
+	_, err = InstallPatchArchive(csgo, entry, nil, badArchive, nil)
 	if err == nil {
 		t.Fatal("InstallPatchArchive accepted unsafe directory entry")
 	}
@@ -716,7 +716,7 @@ func TestInstallPatchArchiveRejectsMalformedPriorCoreJSON(t *testing.T) {
 
 	oldPayload := testInstallPayload()
 	oldEntry, oldArchive := installTestArchive(t, csgo, "v1.4.9", oldPayload)
-	if err := InstallPatchArchive(csgo, oldEntry, oldArchive, nil); err != nil {
+	if _, err := InstallPatchArchive(csgo, oldEntry, nil, oldArchive, nil); err != nil {
 		t.Fatalf("install old: %v", err)
 	}
 	markerPath := filepath.Join(csgo, "addons", "BotController", "bin", "win64", "BotController.dll")
@@ -730,7 +730,7 @@ func TestInstallPatchArchiveRejectsMalformedPriorCoreJSON(t *testing.T) {
 	}
 
 	newEntry, newArchive := installTestArchive(t, csgo, "v1.4.10", testInstallPayload())
-	err = InstallPatchArchive(csgo, newEntry, newArchive, nil)
+	_, err = InstallPatchArchive(csgo, newEntry, nil, newArchive, nil)
 	if err == nil {
 		t.Fatal("InstallPatchArchive accepted malformed prior core.json")
 	}

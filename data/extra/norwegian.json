@@ -162,5 +162,11 @@
   "patch.notMatched": "Samsvarer ikke",
   "patch.probes": "Prober: {passed}/{total} bestått",
   "patch.failed": "Mislykkede kontroller",
-  "patch.noFailed": "Ingen mislykkede kontroller."
+  "patch.noFailed": "Ingen mislykkede kontroller.",
+  "settings.preInstallFileBackups": "Filsikkerhetskopier før installasjon",
+  "settings.preInstallFileBackupsCount": "Sikkerhetskopier: {count}",
+  "settings.preInstallFileBackupsLatest": "Nyeste sikkerhetskopi: {name}",
+  "settings.preInstallFileBackupsEmpty": "Ingen filsikkerhetskopier før installasjon ennå.",
+  "settings.preInstallFileBackupsOpen": "Åpne sikkerhetskopimappe",
+  "upstream.successPreInstallFileBackup": "Upstream-patch {tag} installert. Sikkerhetskopi av {count} endrede filer lagret i {dir}."
 }

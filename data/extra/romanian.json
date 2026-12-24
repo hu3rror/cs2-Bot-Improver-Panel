@@ -162,5 +162,11 @@
   "patch.notMatched": "Nepotrivit",
   "patch.probes": "Sonde: {passed}/{total} reușite",
   "patch.failed": "Verificări eșuate",
-  "patch.noFailed": "Nicio verificare eșuată."
+  "patch.noFailed": "Nicio verificare eșuată.",
+  "settings.preInstallFileBackups": "Copii ale fișierelor înainte de instalare",
+  "settings.preInstallFileBackupsCount": "Copii: {count}",
+  "settings.preInstallFileBackupsLatest": "Cea mai recentă copie: {name}",
+  "settings.preInstallFileBackupsEmpty": "Nu există încă copii ale fișierelor înainte de instalare.",
+  "settings.preInstallFileBackupsOpen": "Deschide folderul copiilor",
+  "upstream.successPreInstallFileBackup": "Patch-ul Upstream {tag} a fost instalat. Copia celor {count} fișiere modificate a fost salvată în {dir}."
 }

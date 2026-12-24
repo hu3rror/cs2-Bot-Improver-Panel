@@ -162,5 +162,11 @@
   "patch.notMatched": "不匹配",
   "patch.probes": "探测：{passed}/{total} 通过",
   "patch.failed": "失败的检查",
-  "patch.noFailed": "没有失败的检查。"
+  "patch.noFailed": "没有失败的检查。",
+  "settings.preInstallFileBackups": "安装前文件备份",
+  "settings.preInstallFileBackupsCount": "备份：{count}",
+  "settings.preInstallFileBackupsLatest": "最新备份：{name}",
+  "settings.preInstallFileBackupsEmpty": "尚无安装前文件备份。",
+  "settings.preInstallFileBackupsOpen": "打开备份文件夹",
+  "upstream.successPreInstallFileBackup": "上游补丁 {tag} 已安装。已将 {count} 个修改过的文件备份至 {dir}。"
 }

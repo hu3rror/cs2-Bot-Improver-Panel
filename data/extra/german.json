@@ -162,5 +162,11 @@
   "patch.notMatched": "Nicht übereinstimmend",
   "patch.probes": "Probes: {passed}/{total} bestanden",
   "patch.failed": "Fehlgeschlagene Prüfungen",
-  "patch.noFailed": "Keine fehlgeschlagenen Prüfungen."
+  "patch.noFailed": "Keine fehlgeschlagenen Prüfungen.",
+  "settings.preInstallFileBackups": "Dateisicherungen vor der Installation",
+  "settings.preInstallFileBackupsCount": "Sicherungen: {count}",
+  "settings.preInstallFileBackupsLatest": "Neueste Sicherung: {name}",
+  "settings.preInstallFileBackupsEmpty": "Noch keine Dateisicherungen vor der Installation.",
+  "settings.preInstallFileBackupsOpen": "Sicherungsordner öffnen",
+  "upstream.successPreInstallFileBackup": "Upstream-Patch {tag} installiert. Sicherung von {count} geänderten Dateien unter {dir} gespeichert."
 }

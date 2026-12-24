@@ -330,6 +330,7 @@ func (a *App) resetRules() {
 }
 
 func (a *App) settingsPage() {
+	a.refreshPreInstallFileBackups()
 	muted := s.Of(smallStyle(), s.TextColor(s.Palette.TextMuted))
 	ui.Column().Style(sectionStyle()).Children(func() {
 		ui.Column().Style(cardStyle()).Children(func() {
@@ -377,6 +378,19 @@ func (a *App) settingsPage() {
 			ui.Segmented(a.appearance, a.T("appearance.system"), a.T("appearance.light"), a.T("appearance.dark")).
 				FillEqually().Label(a.T("settings.appearance")).Style(s.Width(320)).OnChange(func() {
 				a.setAppearance()
+			})
+		})
+		ui.Column().Style(cardStyle()).Children(func() {
+			ui.Text(a.T("settings.preInstallFileBackups")).Style(headingStyle())
+			ui.Dynamic(func() {
+				backups := a.preInstallFileBackups.Get()
+				ui.Text(a.Tf("settings.preInstallFileBackupsCount", map[string]string{"count": strconv.Itoa(backups.Count)}))
+				if backups.Latest != "" {
+					ui.Text(a.Tf("settings.preInstallFileBackupsLatest", map[string]string{"name": backups.Latest}))
+				} else {
+					ui.Text(a.T("settings.preInstallFileBackupsEmpty")).Style(muted)
+				}
+				ui.Button(a.T("settings.preInstallFileBackupsOpen")).Disabled(func() bool { return backups.Count == 0 || backups.Dir == "" }).OnClick(func() { a.openPreInstallFileBackupDirectory() })
 			})
 		})
 		ui.Column().Style(cardStyle()).Children(func() {

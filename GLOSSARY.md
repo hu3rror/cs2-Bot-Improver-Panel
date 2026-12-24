@@ -51,3 +51,11 @@ _Avoid_: Patch status, check report
 **Catalog source**:
 The source of the current **Verification catalog**: the embedded seed catalog, or the signed remote catalog when its signature and contents are valid. When the remote catalog fails, the **Catalog source** returns the seed catalog with the error.
 _Avoid_: Catalog loader, catalog fetcher
+
+**Locally modified patch file**:
+A file that will be overwritten by an **Upstream patch** installation and whose size or SHA256 differs from the installed entry's file manifest.
+_Avoid_: User-edited file, changed config
+
+**Pre-install file backup**:
+A zip archive of the **Locally modified patch files** saved before an **Upstream patch** installation overwrites them.
+_Avoid_: Patch backup, user backup, config backup
