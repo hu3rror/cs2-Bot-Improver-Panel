@@ -5,6 +5,8 @@ package core
 import (
 	"encoding/binary"
 	"os"
+	"sync/atomic"
+	"time"
 	"unsafe"
 
 	"golang.org/x/sys/windows"
@@ -18,6 +20,7 @@ type fileStamp struct {
 	ino     uint64
 	inoHigh uint64
 	mode    os.FileMode
+	nonce   uint64
 }
 
 type fileBasicInfo struct {
@@ -41,6 +44,17 @@ type fileStandardInfo struct {
 type fileIDInfo struct {
 	volumeSerialNumber uint64
 	fileID             [16]byte
+}
+
+const stampSettleWindow = int64(time.Second)
+
+var stampNonce atomic.Uint64
+
+func recentFileTime(ft int64) bool {
+	var now windows.Filetime
+	windows.GetSystemTimePreciseAsFileTime(&now)
+	age := now.Nanoseconds() - (ft-116444736000000000)*100
+	return age >= 0 && age < stampSettleWindow
 }
 
 func statStamp(path string) (fileStamp, error) {
@@ -74,7 +88,7 @@ func statStamp(path string) (fileStamp, error) {
 	if basic.attributes&windows.FILE_ATTRIBUTE_DIRECTORY != 0 {
 		mode |= os.ModeDir | 0o111
 	}
-	return fileStamp{
+	stamp := fileStamp{
 		size:    standard.endOfFile,
 		modTime: basic.lastWriteTime,
 		ctime:   basic.changeTime,
@@ -82,5 +96,11 @@ func statStamp(path string) (fileStamp, error) {
 		ino:     binary.LittleEndian.Uint64(id.fileID[:8]),
 		inoHigh: binary.LittleEndian.Uint64(id.fileID[8:]),
 		mode:    mode,
-	}, nil
+	}
+	// Windows can stamp rapid writes in the same clock tick, and callers may
+	// restore LastWriteTime, so recently changed entries must not hit caches.
+	if recentFileTime(basic.changeTime) || recentFileTime(basic.lastWriteTime) {
+		stamp.nonce = stampNonce.Add(1)
+	}
+	return stamp, nil
 }
