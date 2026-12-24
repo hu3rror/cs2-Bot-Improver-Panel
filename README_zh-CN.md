@@ -11,6 +11,14 @@
 [![CI](https://github.com/hu3rror/cs2-Bot-Improver-Panel/actions/workflows/ci.yml/badge.svg)](https://github.com/hu3rror/cs2-Bot-Improver-Panel/actions/workflows/ci.yml)
 [![Latest release](https://img.shields.io/github/v/release/hu3rror/cs2-Bot-Improver-Panel)](https://github.com/hu3rror/cs2-Bot-Improver-Panel/releases/latest)
 
+<div align="center">
+  <img src="resources/demo-overview.png" alt="概览页：游戏模式、Bot 难度、瞄准风格与投掷物风格设置，沿对角线一半浅色主题一半深色主题">
+</div>
+
+<div align="center">
+  <img src="resources/demo-drop-knives.png" alt="带刀具预览、已选刀具与按键绑定的 Drop Knives 页，沿对角线一半浅色主题一半深色主题">
+</div>
+
 ## 概述
 
 CS2 Bot Improver Panel 是用 Go 和 [mygo](https://github.com/egoist/mygo) 构建的

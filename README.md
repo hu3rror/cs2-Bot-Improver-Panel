@@ -11,6 +11,14 @@
 [![CI](https://github.com/hu3rror/cs2-Bot-Improver-Panel/actions/workflows/ci.yml/badge.svg)](https://github.com/hu3rror/cs2-Bot-Improver-Panel/actions/workflows/ci.yml)
 [![Latest release](https://img.shields.io/github/v/release/hu3rror/cs2-Bot-Improver-Panel)](https://github.com/hu3rror/cs2-Bot-Improver-Panel/releases/latest)
 
+<div align="center">
+  <img src="resources/demo-overview.png" alt="Overview page with game mode, bot difficulty, aim style and grenade style settings, split diagonally between the light and dark theme">
+</div>
+
+<div align="center">
+  <img src="resources/demo-drop-knives.png" alt="Drop Knives page with knife previews, selected knives and a key bind, split diagonally between the light and dark theme">
+</div>
+
 ## Overview
 
 CS2 Bot Improver Panel is a Go desktop application built with
