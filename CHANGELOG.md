@@ -1,3 +1,12 @@
+## 0.7.0
+
+- Add native Linux support for the panel with AppImage, deb, rpm, and PKGBUILD packages.
+- Detect Linux and Windows/Proton CS2 layouts and select matching platform catalog entries.
+- Support Linux Upstream patch archives, probes, and installation while keeping `Commands.txt` archive-only.
+- Discover native, Flatpak, and Steam Deck Steam libraries and launch CS2 through Steam or Flatpak.
+- Publish platform-keyed catalog entries from the Upstream catalog workflow.
+- Refresh both READMEs and document the upstream catalog workflow.
+
 ## 0.6.0
 
 - Back up locally modified Upstream patch files before install and update.
