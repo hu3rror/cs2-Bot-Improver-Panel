@@ -1,3 +1,8 @@
+## 0.7.3
+
+- Avoid stale Windows file cache entries after rapid same-size edits that preserve modification time.
+- Add light and dark demo screenshots to both READMEs.
+
 ## 0.7.2
 
 - Speed up Upstream patch inspection with parallel chunked scans and bounded memory.
