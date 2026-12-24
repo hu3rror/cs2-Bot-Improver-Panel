@@ -161,15 +161,6 @@ func (p SignaturePattern) anchor() (int, int, error) {
 	return bestStart, bestLen, nil
 }
 
-func (p SignaturePattern) anchorBytes() ([]byte, int) {
-	start, length, _ := p.anchor()
-	out := make([]byte, length)
-	for i := 0; i < length; i++ {
-		out[i] = byte(p[start+i])
-	}
-	return out, start
-}
-
 func (p SignaturePattern) matchesAt(data []byte, off int64) bool {
 	if off < 0 || off+int64(len(p)) > int64(len(data)) {
 		return false
@@ -187,24 +178,131 @@ type signatureMatch struct {
 	end    int64
 }
 
-func (m *inspectionModule) findSignatureMatches(p SignaturePattern) ([]signatureMatch, error) {
-	anchorStart, anchorLen, err := p.anchor()
-	if err != nil {
-		return nil, err
+type scanRange struct {
+	offset   int64
+	size     int64
+	rangeEnd int64
+}
+
+type moduleProbe struct {
+	index int
+	compiledProbe
+}
+
+type moduleScan struct {
+	module *inspectionModule
+	probes []moduleProbe
+	maxLen int
+}
+
+type probeMatchState struct {
+	count int64
+	first signatureMatch
+}
+
+type scanJob struct {
+	scan       *moduleScan
+	offset     int64
+	rangeEnd   int64
+	chunkStart int64
+	chunkEnd   int64
+	readLen    int64
+}
+
+func subtractRange(pieces []peRange, cut peRange) []peRange {
+	cutEnd := cut.offset + cut.size
+	var out []peRange
+	for _, p := range pieces {
+		pEnd := p.offset + p.size
+		if cutEnd <= p.offset || cut.offset >= pEnd {
+			out = append(out, p)
+			continue
+		}
+		if cut.offset > p.offset {
+			out = append(out, peRange{offset: p.offset, size: cut.offset - p.offset})
+		}
+		if cutEnd < pEnd {
+			out = append(out, peRange{offset: cutEnd, size: pEnd - cutEnd})
+		}
 	}
-	rawAnchor, _ := p.anchorBytes()
-	var matches []signatureMatch
-	seen := map[int64]bool{}
-	for _, r := range m.ranges {
-		data := r.data
-		maxRel := len(data) - len(p)
+	return out
+}
+
+func scanRangesFor(ranges []peRange) []scanRange {
+	var out []scanRange
+	for i, r := range ranges {
+		pieces := []peRange{r}
+		for _, prev := range ranges[:i] {
+			pieces = subtractRange(pieces, prev)
+		}
+		end := r.offset + r.size
+		for _, p := range pieces {
+			out = append(out, scanRange{offset: p.offset, size: p.size, rangeEnd: end})
+		}
+	}
+	return out
+}
+
+func buildScanJobs(scans []*moduleScan) []scanJob {
+	var jobs []scanJob
+	for _, s := range scans {
+		if s == nil || s.module == nil || len(s.probes) == 0 {
+			continue
+		}
+		for _, r := range scanRangesFor(s.module.ranges) {
+			overlap := int64(s.maxLen) - 1
+			if overlap < 0 {
+				overlap = 0
+			}
+			for chunkStart := int64(0); chunkStart < r.size; chunkStart += inspectionChunkSize {
+				chunkEnd := chunkStart + inspectionChunkSize
+				if chunkEnd > r.size {
+					chunkEnd = r.size
+				}
+				readEnd := chunkEnd + overlap
+				if readEnd > r.size {
+					readEnd = r.size
+				}
+				jobs = append(jobs, scanJob{
+					scan:       s,
+					offset:     r.offset,
+					rangeEnd:   r.rangeEnd,
+					chunkStart: chunkStart,
+					chunkEnd:   chunkEnd,
+					readLen:    readEnd - chunkStart,
+				})
+			}
+		}
+	}
+	return jobs
+}
+
+type scanWorker struct {
+	buf     []byte
+	matches []probeMatchState
+}
+
+func (w *scanWorker) process(job scanJob) error {
+	if cap(w.buf) < int(job.readLen) {
+		w.buf = make([]byte, int(job.readLen))
+	}
+	buf := w.buf[:int(job.readLen)]
+	if err := job.scan.module.readChunk(job.offset+job.chunkStart, buf); err != nil {
+		return err
+	}
+	ownLen := int(job.chunkEnd - job.chunkStart)
+	for _, mp := range job.scan.probes {
+		maxRel := len(buf) - len(mp.pattern)
 		if maxRel < 0 {
 			continue
 		}
-		window := data[anchorStart : maxRel+anchorStart+anchorLen]
+		if maxRel >= ownLen {
+			maxRel = ownLen - 1
+		}
+		window := buf[mp.anchorStart : maxRel+mp.anchorStart+mp.anchorLen]
 		offset := 0
 		for offset < len(window) {
-			idx := bytes.Index(window[offset:], rawAnchor)
+			idx := bytes.Index(window[offset:], mp.anchor)
 			if idx < 0 {
 				break
 			}
@@ -212,23 +310,71 @@ func (m *inspectionModule) findSignatureMatches(p SignaturePattern) ([]signature
 			if rel > maxRel {
 				break
 			}
-			matchOff := r.offset + int64(rel)
-			if !seen[matchOff] && p.matchesAt(data, int64(rel)) {
-				seen[matchOff] = true
-				matches = append(matches, signatureMatch{offset: matchOff, end: r.offset + int64(len(data))})
+			if mp.pattern.matchesAt(buf, int64(rel)) {
+				matchOff := job.offset + job.chunkStart + int64(rel)
+				state := &w.matches[mp.index]
+				if state.count == 0 {
+					state.first = signatureMatch{offset: matchOff, end: job.rangeEnd}
+				}
+				state.count++
 			}
 			offset = rel + 1
 		}
 	}
-	return matches, nil
+	return nil
 }
 
-func (m *inspectionModule) probeMatches(p Probe) ([]signatureMatch, error) {
-	pat, err := ParseSignaturePattern(p.Pattern)
-	if err != nil {
-		return nil, err
+func scanModuleProbes(scans []*moduleScan, probeCount int) ([]probeMatchState, map[*inspectionModule]error) {
+	states := make([]probeMatchState, probeCount)
+	moduleErrors := map[*inspectionModule]error{}
+	jobs := buildScanJobs(scans)
+	if len(jobs) == 0 {
+		return states, moduleErrors
 	}
-	return m.findSignatureMatches(pat)
+	workers := runtime.GOMAXPROCS(0)
+	if workers > len(jobs) {
+		workers = len(jobs)
+	}
+	jobChannel := make(chan scanJob, len(jobs))
+	for _, job := range jobs {
+		jobChannel <- job
+	}
+	close(jobChannel)
+	workerStates := make([]scanWorker, workers)
+	for i := range workerStates {
+		workerStates[i].matches = make([]probeMatchState, probeCount)
+	}
+	var mu sync.Mutex
+	var wg sync.WaitGroup
+	wg.Add(workers)
+	for i := range workerStates {
+		go func(w *scanWorker) {
+			defer wg.Done()
+			for job := range jobChannel {
+				if err := w.process(job); err != nil {
+					mu.Lock()
+					if _, ok := moduleErrors[job.scan.module]; !ok {
+						moduleErrors[job.scan.module] = err
+					}
+					mu.Unlock()
+				}
+			}
+		}(&workerStates[i])
+	}
+	wg.Wait()
+	for i := range workerStates {
+		for idx := range workerStates[i].matches {
+			state := workerStates[i].matches[idx]
+			if state.count == 0 {
+				continue
+			}
+			if states[idx].count == 0 {
+				states[idx].first = state.first
+			}
+			states[idx].count += state.count
+		}
+	}
+	return states, moduleErrors
 }
 
 func (m *inspectionModule) verifyPatch(match signatureMatch, p Probe) error {
@@ -326,33 +472,33 @@ type inspectionModuleData struct {
 	err    error
 }
 
-func inspectProbe(p Probe, m *inspectionModuleData) ProbeResult {
-	result := ProbeResult{Name: p.Name, Module: p.Module}
-	if m.err != nil {
-		result.Detail = p.Module + ": " + m.err.Error()
-		return result
-	}
-	matches, err := m.module.probeMatches(p)
+type compiledProbe struct {
+	pattern     SignaturePattern
+	anchorStart int
+	anchorLen   int
+	anchor      []byte
+	err         error
+}
+
+func compileProbe(p Probe) compiledProbe {
+	pattern, err := ParseSignaturePattern(p.Pattern)
 	if err != nil {
-		result.Detail = err.Error()
-		return result
+		return compiledProbe{err: err}
 	}
-	if len(matches) == 0 {
-		result.Detail = "MISSING"
-		return result
+	start, length, err := pattern.anchor()
+	if err != nil {
+		return compiledProbe{err: err}
 	}
-	if len(matches) > 1 {
-		result.Detail = fmt.Sprintf("AMBIGUOUS (%d matches)", len(matches))
-		return result
+	anchor := make([]byte, length)
+	for i := 0; i < length; i++ {
+		anchor[i] = byte(pattern[start+i])
 	}
-	if strings.TrimSpace(p.ExpectedOriginal) != "" {
-		if err := m.module.verifyPatch(matches[0], p); err != nil {
-			result.Detail = "PATCH FAIL: " + err.Error()
-			return result
-		}
+	return compiledProbe{
+		pattern:     pattern,
+		anchorStart: start,
+		anchorLen:   length,
+		anchor:      anchor,
 	}
-	result.Supported = true
-	return result
 }
 
 func inspectCompatibility(cache *inspectionFileCache, csgo string, probes []Probe) CompatibilityReport {
@@ -388,6 +534,50 @@ func inspectCompatibility(cache *inspectionFileCache, csgo string, probes []Prob
 		}
 	}
 	for _, name := range moduleNames {
+		load(name)
+	}
+	compiled := make([]compiledProbe, len(probes))
+	for i, p := range probes {
+		load(p.Module)
+		compiled[i] = compileProbe(p)
+	}
+	scanByModule := map[string]*moduleScan{}
+	for i, p := range probes {
+		data := modules[p.Module]
+		if data.err != nil || compiled[i].err != nil {
+			continue
+		}
+		scan := scanByModule[p.Module]
+		if scan == nil {
+			scan = &moduleScan{module: data.module}
+			scanByModule[p.Module] = scan
+		}
+		cp := compiled[i]
+		scan.probes = append(scan.probes, moduleProbe{index: i, compiledProbe: cp})
+		if len(cp.pattern) > scan.maxLen {
+			scan.maxLen = len(cp.pattern)
+		}
+	}
+	seenScan := map[string]bool{}
+	var scans []*moduleScan
+	for _, p := range probes {
+		scan := scanByModule[p.Module]
+		if scan == nil || seenScan[p.Module] {
+			continue
+		}
+		seenScan[p.Module] = true
+		scans = append(scans, scan)
+	}
+	matchStates, moduleErrors := scanModuleProbes(scans, len(probes))
+	for _, data := range modules {
+		if data.module == nil {
+			continue
+		}
+		if err := moduleErrors[data.module]; err != nil {
+			data.err = err
+		}
+	}
+	for _, name := range moduleNames {
 		m := load(name)
 		check := ModuleCheck{Name: name, Supported: m.err == nil}
 		if m.err != nil {
@@ -398,41 +588,31 @@ func inspectCompatibility(cache *inspectionFileCache, csgo string, probes []Prob
 		}
 		report.Modules = append(report.Modules, check)
 	}
-	for _, p := range probes {
-		load(p.Module)
-	}
 	results := make([]ProbeResult, len(probes))
-	workers := runtime.GOMAXPROCS(0)
-	if workers > len(probes) {
-		workers = len(probes)
-	}
-	type probeOutcome struct {
-		index  int
-		result ProbeResult
-	}
-	jobs := make(chan int)
-	outcomes := make(chan probeOutcome, len(probes))
-	var wg sync.WaitGroup
-	wg.Add(workers)
-	for i := 0; i < workers; i++ {
-		go func() {
-			defer wg.Done()
-			for idx := range jobs {
-				p := probes[idx]
-				outcomes <- probeOutcome{index: idx, result: inspectProbe(p, modules[p.Module])}
+	for i, p := range probes {
+		result := ProbeResult{Name: p.Name, Module: p.Module}
+		data := modules[p.Module]
+		switch {
+		case data.err != nil:
+			result.Detail = p.Module + ": " + data.err.Error()
+		case compiled[i].err != nil:
+			result.Detail = compiled[i].err.Error()
+		case matchStates[i].count == 0:
+			result.Detail = "MISSING"
+		case matchStates[i].count > 1:
+			result.Detail = fmt.Sprintf("AMBIGUOUS (%d matches)", matchStates[i].count)
+		default:
+			if strings.TrimSpace(p.ExpectedOriginal) != "" {
+				if err := data.module.verifyPatch(matchStates[i].first, p); err != nil {
+					result.Detail = "PATCH FAIL: " + err.Error()
+					results[i] = result
+					report.Supported = false
+					continue
+				}
 			}
-		}()
-	}
-	for i := range probes {
-		jobs <- i
-	}
-	close(jobs)
-	wg.Wait()
-	close(outcomes)
-	for outcome := range outcomes {
-		results[outcome.index] = outcome.result
-	}
-	for _, result := range results {
+			result.Supported = true
+		}
+		results[i] = result
 		if !result.Supported {
 			report.Supported = false
 		}
