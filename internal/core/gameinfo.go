@@ -162,6 +162,7 @@ var (
 func modeFileAt(path string) cachedModeFile {
 	stamp, err := statStamp(path)
 	if err != nil {
+		evictBytes(path)
 		return cachedModeFile{}
 	}
 	return cachedModeFile{stamp: stamp, ok: true}

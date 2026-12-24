@@ -83,9 +83,7 @@ type cfgCopy struct {
 func loadCfgCopy(path string) (cfgCopy, error) {
 	stamp, err := statStamp(path)
 	if err != nil {
-		cfgCacheMu.Lock()
-		delete(cfgCache, path)
-		cfgCacheMu.Unlock()
+		evictCfg(path)
 		return cfgCopy{}, err
 	}
 	cfgCacheMu.RLock()
@@ -96,6 +94,7 @@ func loadCfgCopy(path string) (cfgCopy, error) {
 	}
 	b, err := os.ReadFile(path)
 	if err != nil {
+		evictCfg(path)
 		return cfgCopy{}, err
 	}
 	rawLines, _, _ := splitCfgContent(b)
@@ -457,7 +456,7 @@ func botItemsFromLines(lines []cfgLine) BotItemsState {
 		switch {
 		case f[0] == "bh_identity_mode" && len(f) >= 2:
 			key = "profiles"
-		case f[0] == "bot_randomizer" && len(f) >= 3 && f[1] == randomizerRepo:
+		case f[0] == "bot_randomizer" && len(f) >= 3 && f[1] == randomizerRepo && f[2] != "profiles":
 			key = f[2]
 		default:
 			continue

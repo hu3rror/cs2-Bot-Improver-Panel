@@ -60,6 +60,7 @@ func cachedFileBytesStamp(path string) ([]byte, fileStamp, error) {
 	}
 	data, err := os.ReadFile(path)
 	if err != nil {
+		evictBytes(path)
 		return nil, fileStamp{}, err
 	}
 	bytesCacheMu.Lock()
@@ -71,9 +72,7 @@ func cachedFileBytesStamp(path string) ([]byte, fileStamp, error) {
 func cachedFileHash(path string) ([32]byte, error) {
 	stamp, err := statStamp(path)
 	if err != nil {
-		hashCacheMu.Lock()
-		delete(hashCache, path)
-		hashCacheMu.Unlock()
+		evictHash(path)
 		return [32]byte{}, err
 	}
 	return cachedFileHashWithStamp(path, stamp)
@@ -88,6 +87,7 @@ func cachedFileHashWithStamp(path string, stamp fileStamp) ([32]byte, error) {
 	}
 	data, err := os.ReadFile(path)
 	if err != nil {
+		evictHash(path)
 		return [32]byte{}, err
 	}
 	sum := sha256.Sum256(data)
@@ -100,9 +100,7 @@ func cachedFileHashWithStamp(path string, stamp fileStamp) ([32]byte, error) {
 func dirNames(path string) (map[string]struct{}, error) {
 	stamp, err := statStamp(path)
 	if err != nil {
-		dirCacheMu.Lock()
-		delete(dirCache, path)
-		dirCacheMu.Unlock()
+		evictDir(path)
 		return nil, err
 	}
 	dirCacheMu.RLock()
@@ -113,6 +111,7 @@ func dirNames(path string) (map[string]struct{}, error) {
 	}
 	entries, err := os.ReadDir(path)
 	if err != nil {
+		evictDir(path)
 		return nil, err
 	}
 	names := make(map[string]struct{}, len(entries))
@@ -129,17 +128,33 @@ func dirNames(path string) (map[string]struct{}, error) {
 	return names, nil
 }
 
-func invalidatePath(path string) {
+func evictBytes(path string) {
 	bytesCacheMu.Lock()
 	delete(bytesCache, path)
 	bytesCacheMu.Unlock()
+}
+
+func evictHash(path string) {
 	hashCacheMu.Lock()
 	delete(hashCache, path)
 	hashCacheMu.Unlock()
+}
+
+func evictDir(path string) {
 	dirCacheMu.Lock()
-	delete(dirCache, filepath.Clean(filepath.Dir(path)))
+	delete(dirCache, path)
 	dirCacheMu.Unlock()
+}
+
+func evictCfg(path string) {
 	cfgCacheMu.Lock()
 	delete(cfgCache, path)
 	cfgCacheMu.Unlock()
+}
+
+func invalidatePath(path string) {
+	evictBytes(path)
+	evictHash(path)
+	evictDir(filepath.Clean(filepath.Dir(path)))
+	evictCfg(path)
 }

@@ -466,7 +466,12 @@ func entryInstalled(csgo string, e CatalogEntry) bool {
 	for _, m := range e.Markers {
 		p := filepath.Join(csgo, filepath.FromSlash(m.Path))
 		stamp, err := statStamp(p)
-		if err != nil || !stamp.mode.IsRegular() || stamp.size != m.Size {
+		if err != nil {
+			evictHash(p)
+			return false
+		}
+		if !stamp.mode.IsRegular() || stamp.size != m.Size {
+			evictHash(p)
 			return false
 		}
 		h, err := cachedFileHashWithStamp(p, stamp)

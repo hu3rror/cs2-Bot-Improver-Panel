@@ -44,11 +44,14 @@ func readDifficulty(csgo string, running bool) DifficultyInfo {
 			stamps[i] = stamp
 			present[i] = true
 			info.Available = append(info.Available, level)
+		} else {
+			evictHash(src)
 		}
 	}
 	active := filepath.Join(csgo, "overrides", "botprofile.vpk")
 	activeStamp, err := statStamp(active)
 	if err != nil {
+		evictHash(active)
 		return info
 	}
 	info.ActivePresent = true

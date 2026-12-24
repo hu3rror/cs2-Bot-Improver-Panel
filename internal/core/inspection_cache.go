@@ -10,17 +10,15 @@ import (
 const inspectionChunkSize = 1 << 20
 
 type cachedInspectionFile struct {
-	size    int64
-	modTime int64
-	data    []byte
+	stamp fileStamp
+	data  []byte
 }
 
 type inspectionModule struct {
-	file    *os.File
-	size    int64
-	modTime int64
-	ranges  []peRange
-	buf     []byte
+	file   *os.File
+	stamp  fileStamp
+	ranges []peRange
+	buf    []byte
 }
 
 type inspectionFileCache struct {
@@ -61,14 +59,12 @@ func readInspectionFile(cache *inspectionFileCache, csgo, path string) ([]byte, 
 		return nil, err
 	}
 	cache.ensureDir(dirKey)
-	info, err := os.Stat(path)
+	stamp, err := statStamp(path)
 	if err != nil {
 		delete(cache.files, fileKey)
 		return nil, fmt.Errorf("read %s: %w", path, err)
 	}
-	size := info.Size()
-	modTime := info.ModTime().UnixNano()
-	if entry, ok := cache.files[fileKey]; ok && entry.size == size && entry.modTime == modTime {
+	if entry, ok := cache.files[fileKey]; ok && entry.stamp == stamp {
 		return entry.data, nil
 	}
 	data, err := os.ReadFile(path)
@@ -76,7 +72,7 @@ func readInspectionFile(cache *inspectionFileCache, csgo, path string) ([]byte, 
 		delete(cache.files, fileKey)
 		return nil, fmt.Errorf("read %s: %w", path, err)
 	}
-	cache.files[fileKey] = cachedInspectionFile{size: size, modTime: modTime, data: data}
+	cache.files[fileKey] = cachedInspectionFile{stamp: stamp, data: data}
 	return data, nil
 }
 
@@ -86,14 +82,12 @@ func readInspectionModule(cache *inspectionFileCache, csgo, path string) (*inspe
 		return nil, err
 	}
 	cache.ensureDir(dirKey)
-	info, err := os.Stat(path)
+	stamp, err := statStamp(path)
 	if err != nil {
 		cache.deleteModule(fileKey)
 		return nil, fmt.Errorf("read %s: %w", path, err)
 	}
-	size := info.Size()
-	modTime := info.ModTime().UnixNano()
-	if m, ok := cache.modules[fileKey]; ok && m.size == size && m.modTime == modTime {
+	if m, ok := cache.modules[fileKey]; ok && m.stamp == stamp {
 		return m, nil
 	}
 	cache.deleteModule(fileKey)
@@ -103,15 +97,15 @@ func readInspectionModule(cache *inspectionFileCache, csgo, path string) (*inspe
 	}
 	var ranges []peRange
 	if filepath.Ext(path) == ".so" {
-		ranges, err = elfExecutableRangesAt(f, size)
+		ranges, err = elfExecutableRangesAt(f, stamp.size)
 	} else {
-		ranges, err = executableRangesAt(f, size)
+		ranges, err = executableRangesAt(f, stamp.size)
 	}
 	if err != nil {
 		_ = f.Close()
 		return nil, fmt.Errorf("%s: %w", path, err)
 	}
-	m := &inspectionModule{file: f, size: size, modTime: modTime, ranges: ranges}
+	m := &inspectionModule{file: f, stamp: stamp, ranges: ranges}
 	cache.modules[fileKey] = m
 	return m, nil
 }
