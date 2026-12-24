@@ -465,12 +465,25 @@ func entryInstalled(csgo string, e CatalogEntry) bool {
 	}
 	for _, m := range e.Markers {
 		p := filepath.Join(csgo, filepath.FromSlash(m.Path))
-		info, err := os.Stat(p)
-		if err != nil || !info.Mode().IsRegular() || info.Size() != m.Size {
+		stamp, err := statStamp(p)
+		if err != nil || !stamp.mode.IsRegular() || stamp.size != m.Size {
 			return false
 		}
-		h, err := fileHash(p)
-		if err != nil || hex.EncodeToString(h[:]) != m.SHA256 {
+		h, err := cachedFileHashWithStamp(p, stamp)
+		if err != nil || !hashMatchesHex(h, m.SHA256) {
+			return false
+		}
+	}
+	return true
+}
+
+func hashMatchesHex(sum [32]byte, s string) bool {
+	if len(s) != 64 {
+		return false
+	}
+	const digits = "0123456789abcdef"
+	for i, b := range sum {
+		if s[2*i] != digits[b>>4] || s[2*i+1] != digits[b&0xf] {
 			return false
 		}
 	}

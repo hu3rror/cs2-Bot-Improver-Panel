@@ -31,7 +31,11 @@ func WriteFileAtomic(path string, data []byte, mode os.FileMode) error {
 	if err := f.Close(); err != nil {
 		return err
 	}
-	return os.Rename(name, path)
+	if err := os.Rename(name, path); err != nil {
+		return err
+	}
+	invalidatePath(path)
+	return nil
 }
 
 func CopyFileAtomic(src, dst string) error {
@@ -61,7 +65,11 @@ func CopyFileAtomic(src, dst string) error {
 	if err := out.Close(); err != nil {
 		return err
 	}
-	return os.Rename(name, dst)
+	if err := os.Rename(name, dst); err != nil {
+		return err
+	}
+	invalidatePath(dst)
+	return nil
 }
 
 func backupPath(path string) (string, error) {

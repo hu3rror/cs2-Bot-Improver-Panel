@@ -6,6 +6,7 @@ import (
 	"os"
 	"path/filepath"
 	"strings"
+	"sync"
 )
 
 type ModeInfo struct {
@@ -45,11 +46,77 @@ func isBotPathLine(line string) bool {
 	return strings.EqualFold(p, botsProfilePath) || strings.EqualFold(p, botsMetaModPath)
 }
 
+func asciiSpace(c byte) bool {
+	return c == ' ' || c == '\t' || c == '\n' || c == '\v' || c == '\f' || c == '\r'
+}
+
+func equalFoldASCII(b []byte, s string) bool {
+	if len(b) != len(s) {
+		return false
+	}
+	for i, c := range b {
+		if c >= 'A' && c <= 'Z' {
+			c += 'a' - 'A'
+		}
+		d := s[i]
+		if d >= 'A' && d <= 'Z' {
+			d += 'a' - 'A'
+		}
+		if c != d {
+			return false
+		}
+	}
+	return true
+}
+
+func gamePathLineIsBot(line []byte) bool {
+	if idx := bytes.Index(line, []byte("//")); idx >= 0 {
+		line = line[:idx]
+	}
+	i := 0
+	for i < len(line) && asciiSpace(line[i]) {
+		i++
+	}
+	if i >= len(line) {
+		return false
+	}
+	first := i
+	for i < len(line) && !asciiSpace(line[i]) {
+		i++
+	}
+	if !equalFoldASCII(line[first:i], "Game") {
+		return false
+	}
+	for i < len(line) && asciiSpace(line[i]) {
+		i++
+	}
+	if i >= len(line) {
+		return false
+	}
+	second := i
+	for i < len(line) && !asciiSpace(line[i]) {
+		i++
+	}
+	path := line[second:i]
+	return equalFoldASCII(path, botsProfilePath) || equalFoldASCII(path, botsMetaModPath)
+}
+
 func detectMode(data []byte, csgo string) string {
 	count := 0
-	lines, _ := splitContentLines(string(data))
-	for _, line := range lines {
-		if isBotPathLine(line) {
+	for pos := 0; pos < len(data); {
+		end := bytes.IndexByte(data[pos:], '\n')
+		var line []byte
+		if end < 0 {
+			line = data[pos:]
+			pos = len(data)
+		} else {
+			line = data[pos : pos+end]
+			pos += end + 1
+		}
+		if len(line) > 0 && line[len(line)-1] == '\r' {
+			line = line[:len(line)-1]
+		}
+		if gamePathLineIsBot(line) {
 			count++
 		}
 	}
@@ -60,7 +127,7 @@ func detectMode(data []byte, csgo string) string {
 		return "bots"
 	case 1:
 		for _, mode := range []string{"online", "bots"} {
-			backup, err := os.ReadFile(filepath.Join(csgo, "backup", backupDirForMode(mode), "gameinfo.gi"))
+			backup, err := cachedFileBytes(filepath.Join(csgo, "backup", backupDirForMode(mode), "gameinfo.gi"))
 			if err == nil && bytes.Equal(data, backup) {
 				return mode
 			}
@@ -70,18 +137,105 @@ func detectMode(data []byte, csgo string) string {
 }
 
 func ReadMode(csgo, desired string) ModeInfo {
-	info := ModeInfo{UserCount: UserCount(csgo), CS2Running: CS2Running()}
+	return readMode(csgo, desired, CS2Running())
+}
+
+type cachedModeFile struct {
+	stamp fileStamp
+	ok    bool
+}
+
+type cachedModeEntry struct {
+	game      cachedModeFile
+	online    cachedModeFile
+	bots      cachedModeFile
+	userdata  cachedModeFile
+	userCount int
+	current   string
+}
+
+var (
+	modeCacheMu sync.Mutex
+	modeCache   = map[string]cachedModeEntry{}
+)
+
+func modeFileAt(path string) cachedModeFile {
+	stamp, err := statStamp(path)
+	if err != nil {
+		return cachedModeFile{}
+	}
+	return cachedModeFile{stamp: stamp, ok: true}
+}
+
+func countUserDirs(csgo string) int {
+	root := SteamRootFromCSGO(csgo)
+	if root == "" {
+		return 0
+	}
+	entries, err := os.ReadDir(filepath.Join(root, "userdata"))
+	if err != nil {
+		return 0
+	}
+	n := 0
+	for _, e := range entries {
+		if e.IsDir() {
+			n++
+		}
+	}
+	return n
+}
+
+func readMode(csgo, desired string, running bool) ModeInfo {
+	info := ModeInfo{CS2Running: running}
 	if csgo == "" {
+		info.Pending = running && desired != "" && desired != info.Current
 		return info
 	}
-	root, err := os.ReadFile(filepath.Join(csgo, "gameinfo.gi"))
-	if err == nil {
-		info.Current = detectMode(root, csgo)
+	root, gameStamp, gameErr := cachedFileBytesStamp(filepath.Join(csgo, "gameinfo.gi"))
+	gameFile := cachedModeFile{}
+	if gameErr == nil {
+		gameFile = cachedModeFile{stamp: gameStamp, ok: true}
 	}
-	_, err = os.Stat(filepath.Join(csgo, "backup", backupDirForMode("online"), "gameinfo.gi"))
-	info.OnlinePresent = err == nil
-	_, err = os.Stat(filepath.Join(csgo, "backup", backupDirForMode("bots"), "gameinfo.gi"))
-	info.BotsPresent = err == nil
+	onlineFile := modeFileAt(filepath.Join(csgo, "backup", backupDirForMode("online"), "gameinfo.gi"))
+	botsFile := modeFileAt(filepath.Join(csgo, "backup", backupDirForMode("bots"), "gameinfo.gi"))
+	var userdataFile cachedModeFile
+	if steamRoot := SteamRootFromCSGO(csgo); steamRoot != "" {
+		userdataFile = modeFileAt(filepath.Join(steamRoot, "userdata"))
+	}
+	modeCacheMu.Lock()
+	entry, hit := modeCache[csgo]
+	if hit && entry.game == gameFile && entry.online == onlineFile && entry.bots == botsFile && entry.userdata == userdataFile {
+		modeCacheMu.Unlock()
+		info.Current = entry.current
+		info.UserCount = entry.userCount
+		info.OnlinePresent = onlineFile.ok
+		info.BotsPresent = botsFile.ok
+		info.Pending = info.CS2Running && desired != "" && desired != info.Current
+		return info
+	}
+	current := ""
+	if gameErr == nil {
+		current = detectMode(root, csgo)
+	}
+	userCount := 0
+	if hit && entry.userdata == userdataFile {
+		userCount = entry.userCount
+	} else if userdataFile.ok {
+		userCount = countUserDirs(csgo)
+	}
+	modeCache[csgo] = cachedModeEntry{
+		game:      gameFile,
+		online:    onlineFile,
+		bots:      botsFile,
+		userdata:  userdataFile,
+		userCount: userCount,
+		current:   current,
+	}
+	modeCacheMu.Unlock()
+	info.Current = current
+	info.UserCount = userCount
+	info.OnlinePresent = onlineFile.ok
+	info.BotsPresent = botsFile.ok
 	info.Pending = info.CS2Running && desired != "" && desired != info.Current
 	return info
 }

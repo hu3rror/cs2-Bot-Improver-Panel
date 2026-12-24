@@ -5,7 +5,52 @@ import (
 	"errors"
 	"os"
 	"path/filepath"
+	"sync"
 )
+
+type cachedCoreFlagsEntry struct {
+	stamp         fileStamp
+	available     bool
+	guidelines    bool
+	hasGuidelines bool
+}
+
+var (
+	coreFlagsMu    sync.Mutex
+	coreFlagsCache = map[string]cachedCoreFlagsEntry{}
+)
+
+func readCoreFlags(csgo string) (bool, bool, bool) {
+	path := coreJSONPath(csgo)
+	b, stamp, err := cachedFileBytesStamp(path)
+	if err != nil {
+		coreFlagsMu.Lock()
+		delete(coreFlagsCache, path)
+		coreFlagsMu.Unlock()
+		return false, false, false
+	}
+	coreFlagsMu.Lock()
+	entry, hit := coreFlagsCache[path]
+	coreFlagsMu.Unlock()
+	if hit && entry.stamp == stamp {
+		return entry.available, entry.guidelines, entry.hasGuidelines
+	}
+	var value any
+	available, guidelines, hasGuidelines := false, false, false
+	if json.Unmarshal(b, &value) == nil {
+		if data, ok := value.(map[string]any); ok {
+			available = true
+			if v, ok := data["FollowCS2ServerGuidelines"].(bool); ok {
+				guidelines = v
+				hasGuidelines = true
+			}
+		}
+	}
+	coreFlagsMu.Lock()
+	coreFlagsCache[path] = cachedCoreFlagsEntry{stamp: stamp, available: available, guidelines: guidelines, hasGuidelines: hasGuidelines}
+	coreFlagsMu.Unlock()
+	return available, guidelines, hasGuidelines
+}
 
 func CleanupBackups(csgo string) (int, error) {
 	paths := []string{
@@ -42,7 +87,7 @@ func coreJSONPath(csgo string) string {
 }
 
 func readCoreJSON(csgo string) (map[string]any, error) {
-	b, err := os.ReadFile(coreJSONPath(csgo))
+	b, err := cachedFileBytes(coreJSONPath(csgo))
 	if err != nil {
 		return nil, err
 	}

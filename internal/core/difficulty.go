@@ -27,29 +27,41 @@ func fileHash(path string) ([32]byte, error) {
 }
 
 func ReadDifficulty(csgo string) DifficultyInfo {
-	info := DifficultyInfo{CS2Running: CS2Running()}
+	return readDifficulty(csgo, CS2Running())
+}
+
+func readDifficulty(csgo string, running bool) DifficultyInfo {
+	info := DifficultyInfo{CS2Running: running}
 	if csgo == "" {
 		return info
 	}
-	for _, level := range DifficultyLevels {
-		if _, err := os.Stat(filepath.Join(csgo, "overrides", level, "botprofile.vpk")); err == nil {
+	var stamps [3]fileStamp
+	var present [3]bool
+	for i, level := range DifficultyLevels {
+		src := filepath.Join(csgo, "overrides", level, "botprofile.vpk")
+		stamp, err := statStamp(src)
+		if err == nil {
+			stamps[i] = stamp
+			present[i] = true
 			info.Available = append(info.Available, level)
 		}
 	}
 	active := filepath.Join(csgo, "overrides", "botprofile.vpk")
-	if _, err := os.Stat(active); err == nil {
-		info.ActivePresent = true
-	}
-	activeHash, err := fileHash(active)
+	activeStamp, err := statStamp(active)
 	if err != nil {
 		return info
 	}
-	for _, level := range DifficultyLevels {
-		src := filepath.Join(csgo, "overrides", level, "botprofile.vpk")
-		if _, err := os.Stat(src); err != nil {
+	info.ActivePresent = true
+	activeHash, err := cachedFileHashWithStamp(active, activeStamp)
+	if err != nil {
+		return info
+	}
+	for i, level := range DifficultyLevels {
+		if !present[i] {
 			continue
 		}
-		h, err := fileHash(src)
+		src := filepath.Join(csgo, "overrides", level, "botprofile.vpk")
+		h, err := cachedFileHashWithStamp(src, stamps[i])
 		if err == nil && h == activeHash {
 			info.Current = level
 			break

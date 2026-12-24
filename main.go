@@ -262,17 +262,18 @@ func (a *App) refresh(full bool) {
 		a.files.Set(core.FilesReport{})
 	}
 
-	mode := core.ReadMode(csgo, a.cfg.Mode)
-	diff := core.ReadDifficulty(csgo)
-	presets := core.ReadPresets(csgo)
-	items := core.ReadBotItems(csgo)
+	state := core.ReadPanelState(csgo, a.cfg.Mode)
+	mode := state.Mode
+	diff := state.Difficulty
+	presets := state.Presets
+	items := state.BotItems
 	skinsSynced := items.SkinsAvailable && items.Skins != a.skins.Peek()
 	if !items.SkinsAvailable {
 		items.Skins = a.skins.Peek()
 	}
-	rules := core.ReadRules(csgo)
-	knives := core.ReadDropKnives(csgo)
-	inconsistent := core.CfgInconsistencies(csgo)
+	rules := state.Rules
+	knives := state.DropKnives
+	inconsistent := state.Inconsistent
 	a.inconsistent.Set(inconsistent)
 
 	a.mode.Set(mode)

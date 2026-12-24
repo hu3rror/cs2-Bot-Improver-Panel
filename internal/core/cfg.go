@@ -6,7 +6,6 @@ import (
 	"math"
 	"os"
 	"path/filepath"
-	"regexp"
 	"strconv"
 	"strings"
 	"unicode"
@@ -22,8 +21,6 @@ var (
 )
 
 var KnifeIDs = []string{"500", "503", "505", "506", "507", "508", "509", "512", "514", "515", "516", "517", "518", "519", "520", "521", "522", "523", "525", "526"}
-
-var subclassRe = regexp.MustCompile(`subclass_create\s+(\d+)`)
 
 type PresetsState struct {
 	Aim          string   `json:"aim"`
@@ -72,6 +69,45 @@ func cfgFiles(csgo string) []string {
 		out = append(out, cfgPath(csgo, name))
 	}
 	return out
+}
+
+type cfgLine struct {
+	raw    string
+	fields []string
+}
+
+type cfgCopy struct {
+	lines []cfgLine
+}
+
+func loadCfgCopy(path string) (cfgCopy, error) {
+	stamp, err := statStamp(path)
+	if err != nil {
+		cfgCacheMu.Lock()
+		delete(cfgCache, path)
+		cfgCacheMu.Unlock()
+		return cfgCopy{}, err
+	}
+	cfgCacheMu.RLock()
+	entry, hit := cfgCache[path]
+	cfgCacheMu.RUnlock()
+	if hit && entry.stamp == stamp {
+		return entry.cfg, nil
+	}
+	b, err := os.ReadFile(path)
+	if err != nil {
+		return cfgCopy{}, err
+	}
+	rawLines, _, _ := splitCfgContent(b)
+	lines := make([]cfgLine, len(rawLines))
+	for i, raw := range rawLines {
+		lines[i] = cfgLine{raw: raw, fields: lineFields(raw)}
+	}
+	cfg := cfgCopy{lines: lines}
+	cfgCacheMu.Lock()
+	cfgCache[path] = cachedCfgEntry{stamp: stamp, cfg: cfg}
+	cfgCacheMu.Unlock()
+	return cfg, nil
 }
 
 func CfgPresent(csgo string) bool {
@@ -215,21 +251,20 @@ func equalLines(a, b []string) bool {
 	return true
 }
 
-func readCfgs(csgo string) ([][]string, error) {
+func loadCfgs(csgo string) ([]cfgCopy, error) {
 	if csgo == "" {
 		return nil, errors.New("CS2 directory not set")
 	}
-	var copies [][]string
+	var copies []cfgCopy
 	for _, path := range cfgFiles(csgo) {
-		b, err := os.ReadFile(path)
+		cfg, err := loadCfgCopy(path)
 		if errors.Is(err, os.ErrNotExist) {
 			continue
 		}
 		if err != nil {
 			return nil, err
 		}
-		lines, _, _ := splitCfgContent(b)
-		copies = append(copies, lines)
+		copies = append(copies, cfg)
 	}
 	if len(copies) == 0 {
 		return nil, errors.New("bot config files not found")
@@ -238,11 +273,15 @@ func readCfgs(csgo string) ([][]string, error) {
 }
 
 func readFirstCfg(csgo string) ([]string, error) {
-	copies, err := readCfgs(csgo)
+	copies, err := loadCfgs(csgo)
 	if err != nil {
 		return nil, err
 	}
-	return copies[0], nil
+	lines := make([]string, len(copies[0].lines))
+	for i, line := range copies[0].lines {
+		lines[i] = line.raw
+	}
+	return lines, nil
 }
 
 func lastFields(lines []string, match func([]string) bool) ([]string, bool) {
@@ -284,25 +323,42 @@ func setCommandsWith(csgo string, backup bool, values map[string]string) error {
 var validAim = map[string]bool{"head": true, "mixed": true, "body": true}
 var validNades = map[string]bool{"max": true, "more": true, "normal": true, "less": true, "off": true}
 
-func presetsFromLines(lines []string) PresetsState {
+func presetsFromLines(lines []cfgLine) PresetsState {
 	state := PresetsState{Aim: "mixed", Nades: "normal"}
-	if v, ok := lastFields(lines, func(f []string) bool { return f[0] == "bot_aim" }); ok && len(v) >= 2 && validAim[v[1]] {
-		state.Aim = v[1]
-	}
-	if v, ok := lastFields(lines, func(f []string) bool { return f[0] == "bot_nades" }); ok && len(v) >= 2 && validNades[v[1]] {
-		state.Nades = v[1]
+	aimFound, nadesFound := false, false
+	for i := len(lines) - 1; i >= 0 && !(aimFound && nadesFound); i-- {
+		f := lines[i].fields
+		if len(f) == 0 {
+			continue
+		}
+		switch f[0] {
+		case "bot_aim":
+			if !aimFound {
+				aimFound = true
+				if len(f) >= 2 && validAim[f[1]] {
+					state.Aim = f[1]
+				}
+			}
+		case "bot_nades":
+			if !nadesFound {
+				nadesFound = true
+				if len(f) >= 2 && validNades[f[1]] {
+					state.Nades = f[1]
+				}
+			}
+		}
 	}
 	return state
 }
 
-func presetsInconsistent(copies [][]string) []string {
+func presetsInconsistent(copies []cfgCopy) []string {
 	if len(copies) < 2 {
 		return nil
 	}
-	first := presetsFromLines(copies[0])
+	first := presetsFromLines(copies[0].lines)
 	aim, nades := false, false
-	for _, lines := range copies[1:] {
-		s := presetsFromLines(lines)
+	for _, cfg := range copies[1:] {
+		s := presetsFromLines(cfg.lines)
 		if s.Aim != first.Aim {
 			aim = true
 		}
@@ -321,14 +377,18 @@ func presetsInconsistent(copies [][]string) []string {
 }
 
 func ReadPresets(csgo string) PresetsState {
-	state := PresetsState{CfgPresent: CfgPresent(csgo), CS2Running: CS2Running()}
-	copies, err := readCfgs(csgo)
+	copies, err := loadCfgs(csgo)
+	return presetsState(CS2Running(), CfgPresent(csgo), copies, err)
+}
+
+func presetsState(running, present bool, copies []cfgCopy, err error) PresetsState {
+	state := PresetsState{CfgPresent: present, CS2Running: running}
 	if err != nil {
 		state.Aim = "mixed"
 		state.Nades = "normal"
 		return state
 	}
-	parsed := presetsFromLines(copies[0])
+	parsed := presetsFromLines(copies[0].lines)
 	state.Aim = parsed.Aim
 	state.Nades = parsed.Nades
 	state.Inconsistent = presetsInconsistent(copies)
@@ -383,55 +443,66 @@ func botItemLine(key string, on bool) string {
 	return "bot_randomizer " + randomizerRepo + " " + key + " " + value
 }
 
-func botItemsFromLines(lines []string) BotItemsState {
+func botItemsFromLines(lines []cfgLine) BotItemsState {
 	state := BotItemsState{
 		BotItems: BotItems{Skins: true, Profiles: true, Agents: true, Music: true, Weapons: true, Knives: true, Gloves: true, Stickers: true, Charms: true},
 	}
-	set := func(key string, value bool) {
+	found := map[string]bool{}
+	for i := len(lines) - 1; i >= 0 && len(found) < len(BotItemKeys)-1; i-- {
+		f := lines[i].fields
+		if len(f) == 0 {
+			continue
+		}
+		var key string
+		switch {
+		case f[0] == "bh_identity_mode" && len(f) >= 2:
+			key = "profiles"
+		case f[0] == "bot_randomizer" && len(f) >= 3 && f[1] == randomizerRepo:
+			key = f[2]
+		default:
+			continue
+		}
+		if key == "skins" || found[key] || !validBotItem(key) {
+			continue
+		}
+		found[key] = true
 		switch key {
 		case "profiles":
-			state.Profiles = value
-		case "agents":
-			state.Agents = value
-		case "music":
-			state.Music = value
-		case "weapons":
-			state.Weapons = value
-		case "knives":
-			state.Knives = value
-		case "gloves":
-			state.Gloves = value
-		case "stickers":
-			state.Stickers = value
-		case "charms":
-			state.Charms = value
-		}
-	}
-	for _, key := range BotItemKeys {
-		if key == "skins" {
-			continue
-		}
-		f, ok := lastFields(lines, botItemMatch(key))
-		if !ok {
-			continue
-		}
-		if key == "profiles" {
-			set(key, f[1] == "player")
-		} else if len(f) >= 4 {
-			set(key, f[3] == "1" || strings.EqualFold(f[3], "true"))
+			state.Profiles = f[1] == "player"
+		case "agents", "music", "weapons", "knives", "gloves", "stickers", "charms":
+			if len(f) < 4 {
+				continue
+			}
+			on := f[3] == "1" || strings.EqualFold(f[3], "true")
+			switch key {
+			case "agents":
+				state.Agents = on
+			case "music":
+				state.Music = on
+			case "weapons":
+				state.Weapons = on
+			case "knives":
+				state.Knives = on
+			case "gloves":
+				state.Gloves = on
+			case "stickers":
+				state.Stickers = on
+			case "charms":
+				state.Charms = on
+			}
 		}
 	}
 	return state
 }
 
-func botItemsInconsistent(copies [][]string) []string {
+func botItemsInconsistent(copies []cfgCopy) []string {
 	if len(copies) < 2 {
 		return nil
 	}
-	first := botItemsFromLines(copies[0])
+	first := botItemsFromLines(copies[0].lines)
 	diff := map[string]bool{}
-	for _, lines := range copies[1:] {
-		s := botItemsFromLines(lines)
+	for _, cfg := range copies[1:] {
+		s := botItemsFromLines(cfg.lines)
 		if s.Profiles != first.Profiles {
 			diff["profiles"] = true
 		}
@@ -467,24 +538,28 @@ func botItemsInconsistent(copies [][]string) []string {
 }
 
 func ReadBotItems(csgo string) BotItemsState {
+	copies, err := loadCfgs(csgo)
+	return botItemsState(csgo, CS2Running(), CfgPresent(csgo), copies, err)
+}
+
+func botItemsState(csgo string, running, present bool, copies []cfgCopy, err error) BotItemsState {
 	state := BotItemsState{
 		BotItems:   BotItems{Skins: true, Profiles: true, Agents: true, Music: true, Weapons: true, Knives: true, Gloves: true, Stickers: true, Charms: true},
-		CfgPresent: CfgPresent(csgo),
-		CS2Running: CS2Running(),
+		CfgPresent: present,
+		CS2Running: running,
 	}
 	if csgo != "" {
-		if data, err := readCoreJSON(csgo); err == nil {
+		if available, guidelines, hasGuidelines := readCoreFlags(csgo); available {
 			state.SkinsAvailable = true
-			if v, ok := data["FollowCS2ServerGuidelines"].(bool); ok {
-				state.Skins = !v
+			if hasGuidelines {
+				state.Skins = !guidelines
 			}
 		}
 	}
-	copies, err := readCfgs(csgo)
 	if err != nil {
 		return state
 	}
-	parsed := botItemsFromLines(copies[0])
+	parsed := botItemsFromLines(copies[0].lines)
 	state.Profiles = parsed.Profiles
 	state.Agents = parsed.Agents
 	state.Music = parsed.Music
@@ -530,6 +605,14 @@ var ruleDefs = []ruleDef{
 	{"molotov_multiplier", []string{"inferno_damage", "inferno_damage_ct"}, "float"},
 }
 
+var ruleCvars = func() map[string]string {
+	m := map[string]string{}
+	for _, def := range ruleDefs {
+		m[def.cvars[0]] = def.key
+	}
+	return m
+}()
+
 func findRule(key string) (ruleDef, bool) {
 	for _, r := range ruleDefs {
 		if r.key == key {
@@ -539,21 +622,24 @@ func findRule(key string) (ruleDef, bool) {
 	return ruleDef{}, false
 }
 
-func rulesFromLines(lines []string) RulesState {
+func rulesFromLines(lines []cfgLine) RulesState {
 	state := RulesState{Overtime: true, C4Timer: 50, MolotovMultiplier: 0.5}
-	cvarValue := func(cvar string) (string, bool) {
-		f, ok := lastFields(lines, func(f []string) bool { return f[0] == cvar })
-		if !ok || len(f) < 2 {
-			return "", false
-		}
-		return f[1], true
-	}
-	for _, def := range ruleDefs {
-		v, ok := cvarValue(def.cvars[0])
-		if !ok {
+	found := map[string]bool{}
+	for i := len(lines) - 1; i >= 0 && len(found) < len(ruleDefs); i-- {
+		f := lines[i].fields
+		if len(f) == 0 {
 			continue
 		}
-		switch def.key {
+		key, ok := ruleCvars[f[0]]
+		if !ok || found[key] {
+			continue
+		}
+		found[key] = true
+		if len(f) < 2 {
+			continue
+		}
+		v := f[1]
+		switch key {
 		case "overtime":
 			state.Overtime = v != "0"
 		case "friendly_fire":
@@ -575,14 +661,14 @@ func rulesFromLines(lines []string) RulesState {
 	return state
 }
 
-func rulesInconsistent(copies [][]string) []string {
+func rulesInconsistent(copies []cfgCopy) []string {
 	if len(copies) < 2 {
 		return nil
 	}
-	first := rulesFromLines(copies[0])
+	first := rulesFromLines(copies[0].lines)
 	diff := map[string]bool{}
-	for _, lines := range copies[1:] {
-		s := rulesFromLines(lines)
+	for _, cfg := range copies[1:] {
+		s := rulesFromLines(cfg.lines)
 		if s.Overtime != first.Overtime {
 			diff["overtime"] = true
 		}
@@ -612,15 +698,19 @@ func rulesInconsistent(copies [][]string) []string {
 }
 
 func ReadRules(csgo string) RulesState {
-	state := RulesState{CfgPresent: CfgPresent(csgo), CS2Running: CS2Running()}
-	copies, err := readCfgs(csgo)
+	copies, err := loadCfgs(csgo)
+	return rulesState(CS2Running(), CfgPresent(csgo), copies, err)
+}
+
+func rulesState(running, present bool, copies []cfgCopy, err error) RulesState {
+	state := RulesState{CfgPresent: present, CS2Running: running}
 	if err != nil {
 		state.Overtime = true
 		state.C4Timer = 50
 		state.MolotovMultiplier = 0.5
 		return state
 	}
-	parsed := rulesFromLines(copies[0])
+	parsed := rulesFromLines(copies[0].lines)
 	state.Overtime = parsed.Overtime
 	state.FriendlyFire = parsed.FriendlyFire
 	state.Boosting = parsed.Boosting
@@ -714,13 +804,61 @@ func validBindKey(key string) bool {
 	return true
 }
 
-func dropKnivesFromLines(lines []string) DropKnivesState {
+func isSubclassSpace(c byte) bool {
+	return c == '\t' || c == '\n' || c == '\f' || c == '\r' || c == ' '
+}
+
+func knifeMask(line string) uint64 {
+	var mask uint64
+	for pos := 0; pos < len(line); {
+		idx := strings.Index(line[pos:], "subclass_create")
+		if idx < 0 {
+			break
+		}
+		start := pos + idx
+		j := start + len("subclass_create")
+		ws := 0
+		for j < len(line) && isSubclassSpace(line[j]) {
+			j++
+			ws++
+		}
+		if ws == 0 {
+			pos = start + 1
+			continue
+		}
+		digitsStart := j
+		for j < len(line) && line[j] >= '0' && line[j] <= '9' {
+			j++
+		}
+		if j == digitsStart {
+			pos = start + 1
+			continue
+		}
+		id := line[digitsStart:j]
+		for k, want := range KnifeIDs {
+			if id == want {
+				mask |= 1 << uint(k)
+				break
+			}
+		}
+		pos = j
+	}
+	return mask
+}
+
+func dropKnivesFromLines(lines []cfgLine) DropKnivesState {
 	state := DropKnivesState{BindKey: `\`, Enabled: true}
-	if f, ok := lastFields(lines, func(f []string) bool { return f[0] == "mp_drop_knife_enable" }); ok && len(f) >= 2 {
-		state.Enabled = f[1] != "0"
+	for i := len(lines) - 1; i >= 0; i-- {
+		f := lines[i].fields
+		if len(f) > 0 && f[0] == "mp_drop_knife_enable" {
+			if len(f) >= 2 {
+				state.Enabled = f[1] != "0"
+			}
+			break
+		}
 	}
 	for i := len(lines) - 1; i >= 0; i-- {
-		f := lineFields(lines[i])
+		f := lines[i].fields
 		if len(f) < 2 {
 			continue
 		}
@@ -731,16 +869,13 @@ func dropKnivesFromLines(lines []string) DropKnivesState {
 			}
 			continue
 		}
-		if len(f) < 3 || f[0] != "bind" || !strings.Contains(lines[i], "subclass_create") || !validBindKey(f[1]) {
+		if len(f) < 3 || f[0] != "bind" || !validBindKey(f[1]) || !strings.Contains(lines[i].raw, "subclass_create") {
 			continue
 		}
 		state.BindKey = f[1]
-		selected := map[string]bool{}
-		for _, m := range subclassRe.FindAllStringSubmatch(lines[i], -1) {
-			selected[m[1]] = true
-		}
-		for _, id := range KnifeIDs {
-			if selected[id] {
+		mask := knifeMask(lines[i].raw)
+		for k, id := range KnifeIDs {
+			if mask&(1<<uint(k)) != 0 {
 				state.Selected = append(state.Selected, id)
 			}
 		}
@@ -749,14 +884,14 @@ func dropKnivesFromLines(lines []string) DropKnivesState {
 	return state
 }
 
-func dropKnivesInconsistent(copies [][]string) []string {
+func dropKnivesInconsistent(copies []cfgCopy) []string {
 	if len(copies) < 2 {
 		return nil
 	}
-	first := dropKnivesFromLines(copies[0])
+	first := dropKnivesFromLines(copies[0].lines)
 	diff := false
-	for _, lines := range copies[1:] {
-		s := dropKnivesFromLines(lines)
+	for _, cfg := range copies[1:] {
+		s := dropKnivesFromLines(cfg.lines)
 		if s.BindKey != first.BindKey || s.Enabled != first.Enabled || strings.Join(s.Selected, ",") != strings.Join(first.Selected, ",") {
 			diff = true
 			break
@@ -769,14 +904,18 @@ func dropKnivesInconsistent(copies [][]string) []string {
 }
 
 func ReadDropKnives(csgo string) DropKnivesState {
-	state := DropKnivesState{CfgPresent: CfgPresent(csgo), CS2Running: CS2Running()}
-	copies, err := readCfgs(csgo)
+	copies, err := loadCfgs(csgo)
+	return dropKnivesState(CS2Running(), CfgPresent(csgo), copies, err)
+}
+
+func dropKnivesState(running, present bool, copies []cfgCopy, err error) DropKnivesState {
+	state := DropKnivesState{CfgPresent: present, CS2Running: running}
 	if err != nil {
 		state.BindKey = `\`
 		state.Enabled = true
 		return state
 	}
-	parsed := dropKnivesFromLines(copies[0])
+	parsed := dropKnivesFromLines(copies[0].lines)
 	state.BindKey = parsed.BindKey
 	state.Selected = parsed.Selected
 	state.Enabled = parsed.Enabled
@@ -785,7 +924,11 @@ func ReadDropKnives(csgo string) DropKnivesState {
 }
 
 func CfgInconsistencies(csgo string) []string {
-	copies, err := readCfgs(csgo)
+	copies, err := loadCfgs(csgo)
+	return cfgInconsistencies(copies, err)
+}
+
+func cfgInconsistencies(copies []cfgCopy, err error) []string {
 	if err != nil || len(copies) < 2 {
 		return nil
 	}

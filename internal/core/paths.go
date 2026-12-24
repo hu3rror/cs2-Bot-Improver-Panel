@@ -90,9 +90,10 @@ func Detect(custom []string) Directory {
 	}
 	steamFound := false
 	for _, root := range steamRoots() {
-		if _, err := os.Stat(root); err == nil {
-			steamFound = true
+		if _, err := os.Stat(root); err != nil {
+			continue
 		}
+		steamFound = true
 		for _, lib := range libraryRoots(root) {
 			add(filepath.Join(lib, "steamapps", "common", "Counter-Strike Global Offensive"))
 		}
