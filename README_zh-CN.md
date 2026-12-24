@@ -3,7 +3,7 @@
 
   # CS2 Bot Improver Panel
 
-  用于管理并安装 Counter-Strike 2 中 CS2 Bot Improver 配置的原生 Windows 和 Linux 桌面面板。
+  用于管理并安装 Counter-Strike 2 中 CS2 Bot Improver 配置的原生 Windows 桌面面板与 Beta 版 Linux 桌面面板。
 
   [English](README.md) | [简体中文](README_zh-CN.md)
 </div>
@@ -20,24 +20,15 @@ CS2 Bot Improver Panel 是用 Go 和 [mygo](https://github.com/egoist/mygo) 构�
 
 Upstream patch 就是 CS2 Bot Improver mod 本身。Panel software 的版本和 Upstream
 patch 的版本分开管理。面板只安装签名验证目录中针对当前 CS2 build 验证过的 Upstream
-patch；尚未在游戏内验证的新上游版本不会自动开放安装。
+patch；尚未在游戏内验证的新上游版本不会自动开放安装。Linux 支持目前为 Beta，尚未在真实 Linux 环境验证，可能无法正常使用。
 
 ## 功能
 
-- **游戏目录探测**：从 Steam 库查找 CS2 安装目录，支持自定义路径，并检查预期的
-  CS2 Bot Improver 文件和放错位置的文件。Linux 上覆盖原生 Steam 目录、Flatpak Steam 和 Steam Deck 库路径。
-  CS2 Bot Improver 文件和放错位置的文件。
-- **已验证 Upstream patch 安装和更新**：显示已安装的 Upstream patch 版本（或未安装、未知）、
-  针对当前 CS2 build 最新验证的目录条目，以及安装或更新按钮。安装前检查 CS2 build、
-  元数据、内容探针、压缩包大小和哈希以及安全目标路径；安装时下载、在 CS2 目录外暂存并
-  按精确目录清单校验，在写入文件和重新应用设置前复查 CS2 未运行，保留面板管理的设置，
-  失败时回滚。已有的 CounterStrikeSharp `core.json` 无法读取时，更新会在写入前停止。
-  不在目录清单中的文件（例如 `autoexec.cfg`）不会被改动。
-- **兼容性目录**：使用带签名的目录条目，记录每个 build 的元数据、预期探针结果和精确文件
-  清单。目录校验会拒绝不安全路径、重复条目、格式错误模式、全通配符的 `expected_original`、
-  不完整的补丁数据和哈希不匹配；压缩包检查会拒绝不安全条目、符号链接、重复路径和大小写
-  冲突。远程目录下载失败或内容无效时记录日志并继续使用内嵌种子目录。探针提取会排除
-  CounterStrikeSharp 共享 gamedata。
+- **游戏目录探测**：从 Steam 库查找 CS2 安装目录，支持自定义路径，并检查预期的 CS2 Bot Improver 文件和放错位置的文件。Linux 上覆盖原生 Steam 目录、Flatpak Steam 和 Steam Deck 库路径。
+- **已验证 Upstream patch 安装和更新**：显示已安装的 Upstream patch 版本（或未安装、未知）、针对当前 CS2 build 最新验证的目录条目，以及安装或更新按钮。安装会校验 CS2 build 和压缩包，备份被修改的补丁文件，保留面板管理的设置，不改动目录清单外的文件，失败时回滚。
+- **Upstream patch 检查详情**：状态栏显示已安装 Upstream patch 的验证状态。检查详情显示 CS2 build 元数据、模块与探测结果、失败的检查以及安装或更新操作。
+- **安装前文件备份**：安装或更新 Upstream patch 前，面板会备份本地修改过的补丁文件。Settings 列出最新三份备份，并可打开备份文件夹。
+- **兼容性目录**：使用按平台区分的签名目录条目验证 Upstream patch，并检查其是否匹配当前 CS2 build。远程目录下载失败或内容无效时继续使用内嵌种子目录。
 - **游戏模式**：在 Online mode 和 Bot mode 之间切换，更新 `gameinfo.gi` 和 Steam
   的 `-insecure` 启动项；如果 Steam 正在运行，会重新应用启动项；也可以直接启动 CS2。
 - **Bot 难度**：通过复制对应的 `botprofile.vpk` 覆盖文件，在 Low、Medium、High
@@ -51,20 +42,17 @@ patch；尚未在游戏内验证的新上游版本不会自动开放安装。
   一键重置。
 - **命令**：浏览并复制控制台命令、带参数命令、队伍配置块和联合购买命令。
 - **语言**：内置 29 种界面语言，并在首次运行时可选择语言。
-- **更新**：Windows 以及 AppImage/安装脚本版 Linux 构建会检查并安装带签名的 Panel software 更新；deb、rpm 和 PKGBUILD 包由包管理器更新，面板会说明这一点并禁用自更新。同时显示
-  [ed0ard/CS2-Bot-Improver](https://github.com/ed0ard/CS2-Bot-Improver) 的最新
-  Upstream patch tag。检测到新的 Upstream patch tag 时显示上游发布页按钮，即使该版本
-  尚未在验证目录中验证。
-  [ed0ard/CS2-Bot-Improver](https://github.com/ed0ard/CS2-Bot-Improver) 的最新
-  Upstream patch tag。检测到新的 Upstream patch tag 时显示上游发布页按钮，即使该版本
-  尚未在验证目录中验证。
+- **外观**：在 System、Light 和 Dark 之间切换界面主题。
+- **更新**：Windows 以及 AppImage/安装脚本版 Linux 构建通过带签名的 Panel software 更新自更新。deb、rpm 和 PKGBUILD 包由包管理器更新，面板会说明这一点并禁用自更新。显示 [ed0ard/CS2-Bot-Improver](https://github.com/ed0ard/CS2-Bot-Improver) 的最新 Upstream patch tag；只有检测到新的 Upstream patch tag 时显示上游发布页按钮，包括尚未在验证目录中验证的版本。
 - **托盘与单实例**：关闭窗口会隐藏到系统托盘；再次启动时会唤起已运行的面板。
 
 ## 安装
 
-Windows amd64 和 Linux amd64 版本发布在
+Windows amd64 和 Beta Linux amd64 版本发布在
 [Releases](https://github.com/hu3rror/cs2-Bot-Improver-Panel/releases/latest) 页面。
 可以下载 Windows 安装程序（`cs2bi-panel-setup-<version>-amd64.exe`）或 `.tar.gz` 压缩包。Linux 发布包含 deb、rpm、PKGBUILD、AppImage 以及带 `install.sh` 的压缩包。AppImage 和安装脚本通过带签名的 Panel software 更新通道自更新；deb、rpm 和 PKGBUILD 安装由包管理器管理，面板会识别并禁用自更新。
+
+Linux 软件包和原生 Linux 支持目前为 Beta，尚未在真实 Linux 环境验证，可能无法正常使用。
 
 在面板中安装 Upstream patch 前，需要先安装 CS2 并选择其游戏目录（`game/csgo`）。面板根据 CS2 模块布局探测平台：原生 Linux 安装选择 Linux 目录条目，并通过 `steam` 命令启动或回退到 Flatpak Steam；Windows/Proton 布局选择 Windows 条目。如果当前 CS2 build 没有对应平台已验证的目录条目，面板会阻止安装，并保留上游发布页链接供你查看。
 
@@ -92,7 +80,7 @@ go tool mygo build -platform windows/amd64
 go tool mygo build -platform linux/amd64
 ```
 
-构建会把带应用图标的 Windows 可执行文件和 Linux 软件包输出到 `dist/`。Linux 构建会生成 deb、rpm、PKGBUILD、AppImage 以及带 `install.sh` 的压缩包。
+构建会把带应用图标的 Windows 可执行文件和 Linux 软件包输出到 `dist/`。
 
 运行测试：
 
@@ -107,48 +95,23 @@ go run ./tools/genicon
 ```
 
 CI 会在 Ubuntu 和 Windows 上运行测试、`go vet ./...` 和 `go build ./...`，并构建 Linux 面板产物。推送 `v*` tag 会通过 Release workflow 构建 Windows 和 Linux 发布产物。
-推送 `v*` tag 会通过 Release workflow 构建 Windows 发布产物。
 
-### Upstream patch 目录工作流
+### Upstream patch 目录
 
-面板从 `upstream-catalog` 分支读取 `verified.json` 和 `verified.json.sig`，并通过
-`https://raw.githubusercontent.com/hu3rror/cs2-Bot-Improver-Panel/upstream-catalog/verified.json`
-下载。面板内嵌目录公钥和初始种子目录。
+维护者在游戏内验证后发布按平台区分的条目。面板从 `upstream-catalog` 分支读取 `verified.json` 和 `verified.json.sig`，并内嵌目录公钥和种子目录。
 
-维护者使用 `Upstream catalog` workflow（`.github/workflows/upstream-catalog.yml`）发布条目：
-
-1. 在记录的 CS2 build 上于游戏内验证 Upstream patch。
-2. 在仓库中配置受保护的 `upstream-verified` GitHub Environment，设置必需审核者和仅允许
-   默认分支部署，并配置与 `MYGO_UPDATER_PRIVATE_KEY` 分开的
-   `UPSTREAM_CATALOG_PRIVATE_KEY` secret。
-3. 触发 workflow，填写发布 tag、平台（`windows` 或 `linux`，默认 `windows`）、build ID、可选的 `steam.inf` 字段，并确认已完成游戏内手动验证。默认压缩包名 Windows 为 `CS2BotImprover.zip`，Linux 为 `CS2BotImprover_for_Linux.zip`。
-   手动验证。
-4. 批准受保护的 `publish` job。它会合并准备好的条目、对目录原始字节签名、用内嵌公钥验证
-   签名，并只把 `verified.json` 和 `verified.json.sig` 推送到 `upstream-catalog` 分支。
-
-目录工具与面板复用同一套核心验证逻辑：
-
-```sh
-go run ./tools/catalog prepare -archive patch.zip -tag v1.4.10 -platform windows -build-id 27459479 -out entry.json
-go run ./tools/catalog merge -base verified.json -update entry.json -out verified.json
-go run ./tools/catalog sign -catalog verified.json -out verified.json.sig
-go run ./tools/catalog verify -catalog verified.json -signature verified.json.sig
-go run ./tools/catalog keygen -private-out private.key -public-out public.key
-```
-
-`sign` 读取 `UPSTREAM_CATALOG_PRIVATE_KEY`；`verify` 默认使用内嵌公钥，也可以通过
-`-public-key` 指定。
+workflow 输入、签名配置和目录工具见 [docs/agents/upstream-catalog.md](docs/agents/upstream-catalog.md)。
 
 ### 目录结构
 
 - `main.go`、`pages.go`、`view.go`、`i18n.go`、`commands.go`：界面与应用流程
 - `tray.go`：托盘图标、单实例激活、关闭到托盘
 - `updates.go`：Panel software 更新、Upstream patch 目录与安装流程
-- `internal/core`：配置、目录、压缩包检查、兼容性探针、安装事务、游戏文件、Steam 探测、启动项、备份与维护
+- `internal/core`：游戏文件、目录、安装、兼容性探针、Steam、备份与维护
 - `data`：内嵌命令列表、语言词典、刀具图片、托盘图标
 - `resources/icon.png`：应用图标
 - `tools/genicon`：图标生成器
-- `tools/catalog`：目录 prepare、merge、sign、verify 和密钥生成命令
+- `tools/catalog`：目录工具
 
 项目术语见 [GLOSSARY.md](GLOSSARY.md)，架构决定见
 [docs/adr](docs/adr)。
