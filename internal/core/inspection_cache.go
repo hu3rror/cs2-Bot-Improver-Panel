@@ -14,11 +14,14 @@ type cachedInspectionFile struct {
 	data  []byte
 }
 
+type inspectionRange struct {
+	offset int64
+	data   []byte
+}
+
 type inspectionModule struct {
-	file   *os.File
 	stamp  fileStamp
-	ranges []peRange
-	buf    []byte
+	ranges []inspectionRange
 }
 
 type inspectionFileCache struct {
@@ -35,9 +38,6 @@ func newInspectionFileCache() *inspectionFileCache {
 }
 
 func (c *inspectionFileCache) close() {
-	for _, m := range c.modules {
-		_ = m.file.Close()
-	}
 	c.modules = map[string]*inspectionModule{}
 }
 
@@ -84,17 +84,18 @@ func readInspectionModule(cache *inspectionFileCache, csgo, path string) (*inspe
 	cache.ensureDir(dirKey)
 	stamp, err := statStamp(path)
 	if err != nil {
-		cache.deleteModule(fileKey)
+		delete(cache.modules, fileKey)
 		return nil, fmt.Errorf("read %s: %w", path, err)
 	}
 	if m, ok := cache.modules[fileKey]; ok && m.stamp == stamp {
 		return m, nil
 	}
-	cache.deleteModule(fileKey)
+	delete(cache.modules, fileKey)
 	f, err := os.Open(path)
 	if err != nil {
 		return nil, fmt.Errorf("read %s: %w", path, err)
 	}
+	defer f.Close()
 	var ranges []peRange
 	if filepath.Ext(path) == ".so" {
 		ranges, err = elfExecutableRangesAt(f, stamp.size)
@@ -102,10 +103,17 @@ func readInspectionModule(cache *inspectionFileCache, csgo, path string) (*inspe
 		ranges, err = executableRangesAt(f, stamp.size)
 	}
 	if err != nil {
-		_ = f.Close()
 		return nil, fmt.Errorf("%s: %w", path, err)
 	}
-	m := &inspectionModule{file: f, stamp: stamp, ranges: ranges}
+	loaded := make([]inspectionRange, len(ranges))
+	for i, r := range ranges {
+		data := make([]byte, r.size)
+		if err := readRangeAt(f, r.offset, data); err != nil {
+			return nil, fmt.Errorf("read %s: %w", path, err)
+		}
+		loaded[i] = inspectionRange{offset: r.offset, data: data}
+	}
+	m := &inspectionModule{stamp: stamp, ranges: loaded}
 	cache.modules[fileKey] = m
 	return m, nil
 }
@@ -119,15 +127,8 @@ func (c *inspectionFileCache) ensureDir(dirKey string) {
 	c.files = map[string]cachedInspectionFile{}
 }
 
-func (c *inspectionFileCache) deleteModule(fileKey string) {
-	if m, ok := c.modules[fileKey]; ok {
-		_ = m.file.Close()
-		delete(c.modules, fileKey)
-	}
-}
-
-func (m *inspectionModule) readAt(off int64, dst []byte) error {
-	n, err := m.file.ReadAt(dst, off)
+func readRangeAt(r io.ReaderAt, off int64, dst []byte) error {
+	n, err := r.ReadAt(dst, off)
 	if n == len(dst) {
 		return nil
 	}
@@ -137,9 +138,14 @@ func (m *inspectionModule) readAt(off int64, dst []byte) error {
 	return err
 }
 
-func (m *inspectionModule) scratch(size int) []byte {
-	if cap(m.buf) < size {
-		m.buf = make([]byte, size)
+func (m *inspectionModule) readAt(off int64, dst []byte) error {
+	for _, r := range m.ranges {
+		if off < r.offset || off+int64(len(dst)) > r.offset+int64(len(r.data)) {
+			continue
+		}
+		start := off - r.offset
+		copy(dst, r.data[start:start+int64(len(dst))])
+		return nil
 	}
-	return m.buf[:size]
+	return fmt.Errorf("read executable range at offset %d: %w", off, io.ErrUnexpectedEOF)
 }
