@@ -67,7 +67,6 @@ Windows amd64 和 Linux amd64 版本发布在
 可以下载 Windows 安装程序（`cs2bi-panel-setup-<version>-amd64.exe`）或 `.tar.gz` 压缩包。Linux 发布包含 deb、rpm、PKGBUILD、AppImage 以及带 `install.sh` 的压缩包。AppImage 和安装脚本通过带签名的 Panel software 更新通道自更新；deb、rpm 和 PKGBUILD 安装由包管理器管理，面板会识别并禁用自更新。
 
 在面板中安装 Upstream patch 前，需要先安装 CS2 并选择其游戏目录（`game/csgo`）。面板根据 CS2 模块布局探测平台：原生 Linux 安装选择 Linux 目录条目，并通过 `steam` 命令启动或回退到 Flatpak Steam；Windows/Proton 布局选择 Windows 条目。如果当前 CS2 build 没有对应平台已验证的目录条目，面板会阻止安装，并保留上游发布页链接供你查看。
-CS2 build 没有已验证的目录条目，面板会阻止安装，并保留上游发布页链接供你查看。
 
 ## 使用
 

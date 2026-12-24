@@ -36,14 +36,12 @@ _Avoid_: Project page
 The GitHub repository `ed0ard/CS2-Bot-Improver` that publishes **Upstream patches**.
 _Avoid_: Project page
 
-**Verification catalog**:
 **Patch platform**:
 The CS2 installation platform an **Upstream patch** catalog entry applies to: `windows` or `linux`. The panel derives it from the CS2 module layout; entries without a platform are legacy Windows entries.
 _Avoid_: OS target, game platform
 
 **Verification catalog**:
 The signed list of **Upstream patches** that maintainers verified in game for recorded CS2 builds and **Patch platforms**.
-_Avoid_: Seed list, release list
 _Avoid_: Seed list, release list
 
 **Verified Upstream patch**:

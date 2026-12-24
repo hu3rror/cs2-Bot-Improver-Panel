@@ -33,8 +33,6 @@ type CatalogEntry struct {
 	Files        []CatalogFile `json:"files"`
 	Markers      []CatalogFile `json:"markers"`
 	IgnoredFiles []string      `json:"ignored_files,omitempty"`
-	ArchiveOnly  []string      `json:"archive_only,omitempty"`
-	Ignore       []string      `json:"ignore,omitempty"`
 	Probes       []Probe       `json:"probes"`
 	Verification Verification  `json:"verification"`
 }
@@ -55,29 +53,12 @@ func NormalizePlatform(platform string) (string, error) {
 	}
 }
 
-func (e CatalogEntry) IgnoredPaths() []string {
-	seen := map[string]bool{}
-	var out []string
-	for _, group := range [][]string{e.IgnoredFiles, e.ArchiveOnly, e.Ignore} {
-		for _, p := range group {
-			if !seen[p] {
-				seen[p] = true
-				out = append(out, p)
-			}
-		}
-	}
-	return out
-}
-
 func normalizeEntry(e *CatalogEntry) error {
 	platform, err := NormalizePlatform(e.Platform)
 	if err != nil {
 		return err
 	}
 	e.Platform = platform
-	e.IgnoredFiles = e.IgnoredPaths()
-	e.ArchiveOnly = nil
-	e.Ignore = nil
 	return nil
 }
 
@@ -224,7 +205,7 @@ func validateCatalogEntry(e CatalogEntry) error {
 		seenPaths[key] = f
 	}
 	seenIgnored := map[string]bool{}
-	for _, ignored := range e.IgnoredPaths() {
+	for _, ignored := range e.IgnoredFiles {
 		if err := ValidateRelativePath(ignored); err != nil {
 			return fmt.Errorf("%s: invalid ignored file %q: %w", e.Tag, ignored, err)
 		}

@@ -5,14 +5,6 @@ import (
 	"path/filepath"
 )
 
-func NormalizePlatformValue(platform string) string {
-	normalized, err := NormalizePlatform(platform)
-	if err != nil {
-		return platform
-	}
-	return normalized
-}
-
 func DetectCS2Platform(csgo string) string {
 	linuxPaths := []string{
 		filepath.Join(csgo, "bin", "linuxsteamrt64", "libserver.so"),
@@ -24,10 +16,6 @@ func DetectCS2Platform(csgo string) string {
 		}
 	}
 	return PlatformWindows
-}
-
-func DetectPlatform(csgo string) string {
-	return DetectCS2Platform(csgo)
 }
 
 func selectPlatformEntry(c Catalog, tag, platform string) (CatalogEntry, bool) {
@@ -45,14 +33,6 @@ func selectPlatformEntry(c Catalog, tag, platform string) (CatalogEntry, bool) {
 		}
 	}
 	return CatalogEntry{}, false
-}
-
-func FindEntryForPlatform(c Catalog, tag, platform string) (CatalogEntry, bool) {
-	return selectPlatformEntry(c, tag, platform)
-}
-
-func SelectCatalogEntry(c Catalog, tag, platform string) (CatalogEntry, bool) {
-	return selectPlatformEntry(c, tag, platform)
 }
 
 func FindCompatibleEntryForPlatform(c Catalog, info CS2Info, platform string) (CatalogEntry, bool) {
@@ -74,8 +54,10 @@ func FindCompatibleEntryForPlatform(c Catalog, info CS2Info, platform string) (C
 
 func ValidateFilesForPlatform(csgo string, c Catalog) FilesReport {
 	platform := DetectCS2Platform(csgo)
-	if entry, ok := selectPlatformEntry(c, InstalledPatchTag(csgo, c), platform); ok {
-		return ValidateFilesForEntry(csgo, entry)
+	if tag := InstalledPatchTag(csgo, c); tag != "" {
+		if entry, ok := selectPlatformEntry(c, tag, platform); ok {
+			return ValidateFilesForEntry(csgo, entry)
+		}
 	}
 	if info, err := InspectCS2Info(csgo); err == nil {
 		if entry, ok := FindCompatibleEntryForPlatform(c, info, platform); ok {

@@ -34,7 +34,6 @@ on:
         description: Upstream release archive asset name (default depends on platform)
         type: string
         required: false
-        default: CS2BotImprover.zip
 
 permissions:
   contents: read
@@ -87,9 +86,6 @@ jobs:
             -archive "$ARCHIVE" \
             -tag "$TAG" \
             -platform "$PLATFORM" \
-            -asset-url "$ASSET_URL" \
-            -archive "$ARCHIVE" \
-            -tag "$TAG" \
             -asset-url "$ASSET_URL" \
             -build-id "$BUILD_ID" \
             -patch-version "$PATCH_VERSION" \

@@ -7,6 +7,7 @@ import (
 	"crypto/sha256"
 	"encoding/binary"
 	"encoding/hex"
+	"encoding/json"
 	"os"
 	"path/filepath"
 	"strings"
@@ -159,6 +160,58 @@ func TestNormalizePlatformAndSeedCatalogWindows(t *testing.T) {
 	}
 	if len(c.Entries[0].Files) != 566 || len(c.Entries[0].Markers) != 17 || len(c.Entries[0].Probes) != 71 {
 		t.Fatalf("seed counts changed: %d/%d/%d", len(c.Entries[0].Files), len(c.Entries[0].Markers), len(c.Entries[0].Probes))
+	}
+	var raw struct {
+		Entries []struct {
+			Platform *string                    `json:"platform"`
+			Asset    map[string]json.RawMessage `json:"asset"`
+		} `json:"entries"`
+	}
+	if err := json.Unmarshal(seedCatalogJSON, &raw); err != nil {
+		t.Fatal(err)
+	}
+	if len(raw.Entries) != 1 || raw.Entries[0].Platform == nil || *raw.Entries[0].Platform != PlatformWindows {
+		t.Fatalf("seed platform not stored on entry: %+v", raw.Entries)
+	}
+	if _, ok := raw.Entries[0].Asset["platform"]; ok {
+		t.Fatal("seed platform stored inside asset")
+	}
+}
+
+func TestValidateFilesUsesCompatiblePlatformEntry(t *testing.T) {
+	csgo := writeTestCS2Tree(t)
+	writeLinuxModules(t, csgo)
+	if err := os.WriteFile(filepath.Join(csgo, "gameinfo.gi"), []byte("gameinfo"), 0o644); err != nil {
+		t.Fatal(err)
+	}
+	oldEntry := testEntryWithProbes("v1.4.9", "27459478", testProbe())
+	oldEntry.Platform = PlatformLinux
+	oldEntry.Files = []CatalogFile{entryFileForTest(t, "old.bin", []byte("old"))}
+	newEntry := testEntryWithProbes("v1.4.10", "27459479", testProbe())
+	newEntry.Platform = PlatformLinux
+	newEntry.Files = []CatalogFile{entryFileForTest(t, "gameinfo.gi", []byte("gameinfo"))}
+	catalog := Catalog{Version: CatalogVersion, Entries: []CatalogEntry{oldEntry, newEntry}}
+	report := ValidateFilesForPlatform(csgo, catalog)
+	if !report.OK || report.Total != 1 {
+		t.Fatalf("compatible platform validation = %+v", report)
+	}
+}
+
+func TestLinuxExtractArchiveAllowsMissingIgnoredFile(t *testing.T) {
+	payload := linuxInstallPayload()
+	delete(payload, "Commands.txt")
+	archivePath := writeTestZip(t, entriesForPayload("", payload))
+	entry := buildLinuxTestEntry(t, "v1.4.10", archivePath, "27459479")
+	entry.IgnoredFiles = []string{"Commands.txt"}
+	if err := ValidateCatalog(Catalog{Version: CatalogVersion, Entries: []CatalogEntry{entry}}); err != nil {
+		t.Fatal(err)
+	}
+	stage := t.TempDir()
+	if err := extractCatalogArchive(archivePath, entry, stage, nil); err != nil {
+		t.Fatalf("extract without ignored file: %v", err)
+	}
+	if _, err := os.Stat(filepath.Join(stage, "Commands.txt")); !os.IsNotExist(err) {
+		t.Fatalf("Commands.txt extracted: %v", err)
 	}
 }
 

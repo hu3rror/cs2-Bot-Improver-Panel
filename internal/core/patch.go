@@ -160,10 +160,6 @@ func InspectArchive(archivePath string) (ArchiveInspection, error) {
 	return InspectArchiveForPlatform(archivePath, PlatformWindows)
 }
 
-func InspectArchivePlatform(archivePath, platform string) (ArchiveInspection, error) {
-	return InspectArchiveForPlatform(archivePath, platform)
-}
-
 func InspectArchiveForPlatform(archivePath, platform string) (ArchiveInspection, error) {
 	normalized, err := NormalizePlatform(platform)
 	if err != nil {
@@ -361,10 +357,6 @@ func collectProbesForPlatform(rel string, value any, keyPath []string, library s
 
 func probeFromWindows(rel string, keyPath []string, value any, library string) (Probe, bool, error) {
 	return probeFromPlatform(rel, keyPath, value, library, PlatformWindows)
-}
-
-func probeFromLinux(rel string, keyPath []string, value any, library string) (Probe, bool, error) {
-	return probeFromPlatform(rel, keyPath, value, library, PlatformLinux)
 }
 
 func probeFromPlatform(rel string, keyPath []string, value any, library string, platform string) (Probe, bool, error) {
@@ -782,7 +774,7 @@ func extractCatalogArchive(archivePath string, entry CatalogEntry, stage string,
 		want[key] = f
 	}
 	ignored := map[string]bool{}
-	for _, rel := range entry.IgnoredPaths() {
+	for _, rel := range entry.IgnoredFiles {
 		if err := ValidateRelativePath(rel); err != nil {
 			return err
 		}
@@ -879,8 +871,10 @@ func extractCatalogArchive(archivePath string, entry CatalogEntry, stage string,
 			onFile(f)
 		}
 	}
-	if len(seen) != len(want)+len(ignored) {
-		return errors.New("archive is missing cataloged files")
+	for key := range want {
+		if !seen[key] {
+			return errors.New("archive is missing cataloged files")
+		}
 	}
 	return nil
 }

@@ -269,13 +269,17 @@ func (a *App) setUpstreamCatalog(catalog core.Catalog) {
 	a.refresh(false)
 }
 
-func catalogEntryByTag(catalog core.Catalog, tag string, platform ...string) (core.CatalogEntry, bool) {
-	wantPlatform := ""
-	if len(platform) > 0 {
-		wantPlatform = platform[0]
+func catalogEntryByTag(catalog core.Catalog, tag, platform string) (core.CatalogEntry, bool) {
+	wantPlatform, err := core.NormalizePlatform(platform)
+	if err != nil {
+		return core.CatalogEntry{}, false
 	}
 	for _, entry := range catalog.Entries {
-		if entry.Tag == tag && (wantPlatform == "" || core.NormalizePlatformValue(entry.Platform) == core.NormalizePlatformValue(wantPlatform)) {
+		entryPlatform, err := core.NormalizePlatform(entry.Platform)
+		if err != nil {
+			continue
+		}
+		if entry.Tag == tag && entryPlatform == wantPlatform {
 			return entry, true
 		}
 	}

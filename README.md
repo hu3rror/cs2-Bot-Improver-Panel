@@ -47,12 +47,8 @@ maintainers verify it in game.
 Windows amd64 and Linux amd64 builds are published on the
 [Releases](https://github.com/hu3rror/cs2-Bot-Improver-Panel/releases/latest)
 page. Download the Windows installer (`cs2bi-panel-setup-<version>-amd64.exe`) or the `.tar.gz` archive. Linux releases include deb, rpm, PKGBUILD, AppImage, and the archive with `install.sh`. AppImage and the install script self-update through the signed Panel software update channel. deb, rpm, and PKGBUILD installations are owned by the package manager: the panel detects that and disables self-update.
-`.tar.gz` archive.
 
 Before installing an Upstream patch from the panel, install CS2 and choose its game/csgo folder. The panel detects the CS2 platform from its module layout: a native Linux installation selects Linux catalog entries and launches with the `steam` command or falls back to Flatpak Steam, while a Windows or Proton layout selects Windows entries. If the current CS2 build has no verified catalog entry for its platform, the panel blocks installation and keeps the release link so you can inspect the upstream release.
-`game/csgo` folder. If the current CS2 build has no verified catalog entry, the
-panel blocks installation and keeps the release link so you can inspect the
-upstream release.
 
 ## Usage
 
