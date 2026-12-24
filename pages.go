@@ -179,7 +179,9 @@ func (a *App) dropKnivesCard() {
 					st := s.Of(s.Width(156), s.Padding(currentTheme().Space(2.5)), s.Radius(currentTheme().Radius), s.Gap(currentTheme().Space(2)),
 						s.BorderWidth(1), s.BorderColor(s.Palette.Border), s.Cursor(s.CursorPointer))
 					if knifeSelected(selected.Get(), knife) {
-						return s.Of(st, s.BorderWidth(2), s.BorderColor(s.Palette.Accent), s.Background(s.Palette.Accent.Mix(s.Palette.SurfaceHover, 0.88)))
+						t := currentTheme()
+						return s.Of(st, s.BorderWidth(2), s.BorderColor(s.Palette.Accent),
+							s.Background(t.Resolve(s.Palette.Accent).Mix(t.Resolve(s.Palette.SurfaceHover), 0.88)))
 					}
 					return s.Of(st, s.Hover(s.Background(s.Palette.SurfaceHover)))
 				})).Role(ui.RoleButton).Focusable().Checked(func() bool { return knifeSelected(selected.Get(), knife) }).Label(knifeNames[knife] + " (" + knife + ")").OnClick(func() {
