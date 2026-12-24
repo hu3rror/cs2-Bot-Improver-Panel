@@ -1,3 +1,8 @@
+## 0.7.1
+
+- Publish `PKGBUILD` and its icon sources in Linux releases.
+- Fix Linux tests on Windows so release tags pass CI.
+
 ## 0.7.0
 
 - Add native Linux support for the panel with AppImage, deb, rpm, and PKGBUILD packages.
