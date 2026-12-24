@@ -1,3 +1,9 @@
+## 0.7.2
+
+- Speed up Upstream patch inspection with parallel chunked scans and bounded memory.
+- Reduce periodic refresh work by caching unchanged config, game info, and process data.
+- Harden cache freshness and config parser compatibility.
+
 ## 0.7.1
 
 - Publish `PKGBUILD` and its icon sources in Linux releases.
