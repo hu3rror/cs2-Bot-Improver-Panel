@@ -257,16 +257,7 @@ func (a *App) refresh(full bool) {
 	}
 	a.refreshUpstreamStatus(csgo, full)
 	if csgo != "" {
-		installed := a.upstreamInstalled.Peek()
-		if installed.State == core.InstalledStateInstalled {
-			if entry, ok := catalogEntryByTag(a.upstreamCatalog.Peek(), installed.Tag); ok {
-				a.files.Set(core.ValidateFilesForEntry(csgo, entry))
-			} else {
-				a.files.Set(core.ValidateFiles(csgo))
-			}
-		} else {
-			a.files.Set(core.ValidateFiles(csgo))
-		}
+		a.files.Set(core.ValidateFilesForPlatform(csgo, a.upstreamCatalog.Peek()))
 	} else {
 		a.files.Set(core.FilesReport{})
 	}

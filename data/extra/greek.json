@@ -168,5 +168,9 @@
   "settings.preInstallFileBackupsLatest": "Νεότερο αντίγραφο: {name}",
   "settings.preInstallFileBackupsEmpty": "Δεν υπάρχουν ακόμη αντίγραφα αρχείων πριν την εγκατάσταση.",
   "settings.preInstallFileBackupsOpen": "Άνοιγμα φακέλου αντιγράφων",
-  "upstream.successPreInstallFileBackup": "Το patch Upstream {tag} εγκαταστάθηκε. Αντίγραφο {count} τροποποιημένων αρχείων αποθηκεύτηκε στο {dir}."
+  "upstream.successPreInstallFileBackup": "Το patch Upstream {tag} εγκαταστάθηκε. Αντίγραφο {count} τροποποιημένων αρχείων αποθηκεύτηκε στο {dir}.",
+  "updates.managed": "Οι ενημερώσεις του πίνακα διαχειρίζονται από τον διαχειριστή πακέτων σας.",
+  "upstream.platform": "Πλατφόρμα CS2: {platform}",
+  "platform.windows": "Windows",
+  "platform.linux": "Linux"
 }

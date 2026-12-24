@@ -28,10 +28,11 @@ var (
 var upstreamCS2Running = CS2Running
 
 type ArchiveInspection struct {
-	ArchiveRoot string        `json:"archive_root"`
-	Files       []CatalogFile `json:"files"`
-	Markers     []CatalogFile `json:"markers"`
-	Probes      []Probe       `json:"probes"`
+	ArchiveRoot  string        `json:"archive_root"`
+	Files        []CatalogFile `json:"files"`
+	Markers      []CatalogFile `json:"markers"`
+	IgnoredFiles []string      `json:"ignored_files,omitempty"`
+	Probes       []Probe       `json:"probes"`
 }
 
 type zipFile struct {
@@ -52,23 +53,48 @@ func normalizeZipName(name string) (string, error) {
 }
 
 func isMarkerFile(rel string) bool {
+	return isMarkerFileForPlatform(rel, PlatformWindows)
+}
+
+func isMarkerFileForPlatform(rel, platform string) bool {
 	lower := strings.ToLower(rel)
-	if !strings.HasSuffix(lower, ".dll") {
-		return false
-	}
-	for _, prefix := range []string{"addons/botcontroller/bin/win64/", "addons/bothider/bin/win64/", "addons/botvision/bin/win64/"} {
-		if strings.HasPrefix(lower, prefix) {
+	switch platform {
+	case PlatformLinux:
+		for _, prefix := range []string{"addons/botcontroller/bin/linuxsteamrt64/", "addons/bothider/bin/linuxsteamrt64/", "addons/botvision/bin/linuxsteamrt64/", "addons/metamod/bin/linuxsteamrt64/"} {
+			if strings.HasPrefix(lower, prefix) && strings.HasSuffix(lower, ".so") {
+				return true
+			}
+		}
+		if strings.HasPrefix(lower, "addons/counterstrikesharp/plugins/") || strings.HasPrefix(lower, "addons/counterstrikesharp/shared/") {
+			return strings.HasSuffix(lower, ".dll")
+		}
+		return lower == "addons/counterstrikesharp/bin/linuxsteamrt64/counterstrikesharp.so"
+	default:
+		if !strings.HasSuffix(lower, ".dll") {
+			return false
+		}
+		for _, prefix := range []string{"addons/botcontroller/bin/win64/", "addons/bothider/bin/win64/", "addons/botvision/bin/win64/"} {
+			if strings.HasPrefix(lower, prefix) {
+				return true
+			}
+		}
+		if strings.HasPrefix(lower, "addons/counterstrikesharp/plugins/") || strings.HasPrefix(lower, "addons/counterstrikesharp/shared/") {
 			return true
 		}
+		return lower == "addons/counterstrikesharp/bin/win64/counterstrikesharp.dll" ||
+			lower == "addons/metamod/bin/win64/metamod.2.cs2.dll"
 	}
-	if strings.HasPrefix(lower, "addons/counterstrikesharp/plugins/") || strings.HasPrefix(lower, "addons/counterstrikesharp/shared/") {
-		return true
-	}
-	return lower == "addons/counterstrikesharp/bin/win64/counterstrikesharp.dll" ||
-		lower == "addons/metamod/bin/win64/metamod.2.cs2.dll"
+}
+
+func isIgnoredArchiveFile(rel, platform string) bool {
+	return platform == PlatformLinux && rel == "Commands.txt"
 }
 
 func detectArchiveRoot(files []zipFile) (string, error) {
+	return detectArchiveRootForPlatform(files, PlatformWindows)
+}
+
+func detectArchiveRootForPlatform(files []zipFile, platform string) (string, error) {
 	candidates := map[string]bool{}
 	addCandidate := func(root string) {
 		root = strings.TrimSuffix(root, "/")
@@ -119,7 +145,7 @@ func detectArchiveRoot(files []zipFile) (string, error) {
 				valid = false
 				break
 			}
-			if isMarkerFile(strings.TrimPrefix(f.name, prefix)) {
+			if isMarkerFileForPlatform(strings.TrimPrefix(f.name, prefix), platform) {
 				hasMarker = true
 			}
 		}
@@ -131,12 +157,24 @@ func detectArchiveRoot(files []zipFile) (string, error) {
 }
 
 func InspectArchive(archivePath string) (ArchiveInspection, error) {
+	return InspectArchiveForPlatform(archivePath, PlatformWindows)
+}
+
+func InspectArchivePlatform(archivePath, platform string) (ArchiveInspection, error) {
+	return InspectArchiveForPlatform(archivePath, platform)
+}
+
+func InspectArchiveForPlatform(archivePath, platform string) (ArchiveInspection, error) {
+	normalized, err := NormalizePlatform(platform)
+	if err != nil {
+		return ArchiveInspection{}, err
+	}
 	zr, err := zip.OpenReader(archivePath)
 	if err != nil {
 		return ArchiveInspection{}, fmt.Errorf("open archive: %w", err)
 	}
 	defer zr.Close()
-	var files []zipFile
+	var allFiles []zipFile
 	seen := map[string]bool{}
 	for _, zf := range zr.File {
 		if zf.Mode()&os.ModeSymlink != 0 {
@@ -157,12 +195,12 @@ func InspectArchive(archivePath string) (ArchiveInspection, error) {
 		if !zf.Mode().IsRegular() {
 			return ArchiveInspection{}, fmt.Errorf("archive contains non-regular file %q", zf.Name)
 		}
-		files = append(files, zipFile{name: name, size: int64(zf.UncompressedSize64)})
+		allFiles = append(allFiles, zipFile{name: name, size: int64(zf.UncompressedSize64)})
 	}
-	if len(files) == 0 {
+	if len(allFiles) == 0 {
 		return ArchiveInspection{}, errors.New("archive is empty")
 	}
-	root, err := detectArchiveRoot(files)
+	root, err := detectArchiveRootForPlatform(allFiles, normalized)
 	if err != nil {
 		return ArchiveInspection{}, err
 	}
@@ -171,9 +209,17 @@ func InspectArchive(archivePath string) (ArchiveInspection, error) {
 		prefix = root + "/"
 	}
 	inspection := ArchiveInspection{ArchiveRoot: root}
-	for i := range files {
-		files[i].rel = strings.TrimPrefix(files[i].name, prefix)
+	var files []zipFile
+	for i := range allFiles {
+		rel := strings.TrimPrefix(allFiles[i].name, prefix)
+		if isIgnoredArchiveFile(rel, normalized) {
+			inspection.IgnoredFiles = append(inspection.IgnoredFiles, rel)
+			continue
+		}
+		allFiles[i].rel = rel
+		files = append(files, allFiles[i])
 	}
+	sort.Strings(inspection.IgnoredFiles)
 	sort.Slice(files, func(i, j int) bool { return files[i].rel < files[j].rel })
 	zipFiles := map[string]*zip.File{}
 	for _, zf := range zr.File {
@@ -204,7 +250,7 @@ func InspectArchive(archivePath string) (ArchiveInspection, error) {
 		sum := hex.EncodeToString(h.Sum(nil))
 		cf := CatalogFile{Path: files[i].rel, Size: n, SHA256: sum}
 		inspection.Files = append(inspection.Files, cf)
-		if isMarkerFile(files[i].rel) {
+		if isMarkerFileForPlatform(files[i].rel, normalized) {
 			inspection.Markers = append(inspection.Markers, cf)
 		}
 	}
@@ -234,12 +280,15 @@ func InspectArchive(archivePath string) (ArchiveInspection, error) {
 		if err := json.Unmarshal(data, &value); err != nil {
 			return ArchiveInspection{}, fmt.Errorf("parse %s: %w", f.rel, err)
 		}
-		if err := collectProbes(f.rel, value, nil, "", &probes); err != nil {
+		if err := collectProbesForPlatform(f.rel, value, nil, "", &probes, normalized); err != nil {
 			return ArchiveInspection{}, err
 		}
 	}
 	sort.Slice(probes, func(i, j int) bool { return probes[i].Name < probes[j].Name })
 	if len(probes) == 0 {
+		if normalized == PlatformLinux {
+			return ArchiveInspection{}, errors.New("archive has no Linux signature probes")
+		}
 		return ArchiveInspection{}, errors.New("archive has no Windows signature probes")
 	}
 	seenProbe := map[string]bool{}
@@ -267,6 +316,10 @@ func isGamedataFile(rel string) bool {
 }
 
 func collectProbes(rel string, value any, keyPath []string, library string, out *[]Probe) error {
+	return collectProbesForPlatform(rel, value, keyPath, library, out, PlatformWindows)
+}
+
+func collectProbesForPlatform(rel string, value any, keyPath []string, library string, out *[]Probe, platform string) error {
 	switch v := value.(type) {
 	case map[string]any:
 		if s, ok := v["library"].(string); ok && s != "" {
@@ -277,9 +330,13 @@ func collectProbes(rel string, value any, keyPath []string, library string, out 
 			keys = append(keys, k)
 		}
 		sort.Strings(keys)
+		key := PlatformWindows
+		if platform == PlatformLinux {
+			key = PlatformLinux
+		}
 		for _, k := range keys {
-			if k == "windows" {
-				probe, ok, err := probeFromWindows(rel, append(append([]string{}, keyPath...), k), v[k], library)
+			if k == key {
+				probe, ok, err := probeFromPlatform(rel, append(append([]string{}, keyPath...), k), v[k], library, platform)
 				if err != nil {
 					return err
 				}
@@ -288,13 +345,13 @@ func collectProbes(rel string, value any, keyPath []string, library string, out 
 				}
 				continue
 			}
-			if err := collectProbes(rel, v[k], append(append([]string{}, keyPath...), k), library, out); err != nil {
+			if err := collectProbesForPlatform(rel, v[k], append(append([]string{}, keyPath...), k), library, out, platform); err != nil {
 				return err
 			}
 		}
 	case []any:
 		for i, item := range v {
-			if err := collectProbes(rel, item, append(append([]string{}, keyPath...), fmt.Sprintf("%d", i)), library, out); err != nil {
+			if err := collectProbesForPlatform(rel, item, append(append([]string{}, keyPath...), fmt.Sprintf("%d", i)), library, out, platform); err != nil {
 				return err
 			}
 		}
@@ -303,6 +360,14 @@ func collectProbes(rel string, value any, keyPath []string, library string, out 
 }
 
 func probeFromWindows(rel string, keyPath []string, value any, library string) (Probe, bool, error) {
+	return probeFromPlatform(rel, keyPath, value, library, PlatformWindows)
+}
+
+func probeFromLinux(rel string, keyPath []string, value any, library string) (Probe, bool, error) {
+	return probeFromPlatform(rel, keyPath, value, library, PlatformLinux)
+}
+
+func probeFromPlatform(rel string, keyPath []string, value any, library string, platform string) (Probe, bool, error) {
 	name := rel + ":" + strings.Join(keyPath, ".")
 	var pattern string
 	var expected, patch string
@@ -335,13 +400,24 @@ func probeFromWindows(rel string, keyPath []string, value any, library string) (
 		return Probe{}, false, nil
 	}
 	module := ""
-	switch strings.ToLower(library) {
-	case "server":
-		module = "server.dll"
-	case "engine2":
-		module = "engine2.dll"
-	default:
-		return Probe{}, false, fmt.Errorf("%s: unsupported Windows library %q", name, library)
+	if platform == PlatformLinux {
+		switch strings.ToLower(library) {
+		case "server":
+			module = "libserver.so"
+		case "engine2":
+			module = "libengine2.so"
+		default:
+			return Probe{}, false, fmt.Errorf("%s: unsupported Linux library %q", name, library)
+		}
+	} else {
+		switch strings.ToLower(library) {
+		case "server":
+			module = "server.dll"
+		case "engine2":
+			module = "engine2.dll"
+		default:
+			return Probe{}, false, fmt.Errorf("%s: unsupported Windows library %q", name, library)
+		}
 	}
 	probe := Probe{
 		Name:             name,
@@ -705,6 +781,13 @@ func extractCatalogArchive(archivePath string, entry CatalogEntry, stage string,
 		}
 		want[key] = f
 	}
+	ignored := map[string]bool{}
+	for _, rel := range entry.IgnoredPaths() {
+		if err := ValidateRelativePath(rel); err != nil {
+			return err
+		}
+		ignored[strings.ToLower(rel)] = true
+	}
 	seen := map[string]bool{}
 	seenEntries := map[string]bool{}
 	for _, zf := range zr.File {
@@ -734,6 +817,13 @@ func extractCatalogArchive(archivePath string, entry CatalogEntry, stage string,
 			name = strings.TrimPrefix(name, prefix)
 		}
 		key := strings.ToLower(name)
+		if ignored[key] {
+			if seen[key] {
+				return fmt.Errorf("archive contains duplicate file %q", name)
+			}
+			seen[key] = true
+			continue
+		}
 		f, ok := want[key]
 		if !ok {
 			return fmt.Errorf("archive contains uncataloged file %q", name)
@@ -789,7 +879,7 @@ func extractCatalogArchive(archivePath string, entry CatalogEntry, stage string,
 			onFile(f)
 		}
 	}
-	if len(seen) != len(want) {
+	if len(seen) != len(want)+len(ignored) {
 		return errors.New("archive is missing cataloged files")
 	}
 	return nil

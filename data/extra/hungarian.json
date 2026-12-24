@@ -168,5 +168,9 @@
   "settings.preInstallFileBackupsLatest": "Legutóbbi mentés: {name}",
   "settings.preInstallFileBackupsEmpty": "Még nincsenek telepítés előtti fájlmentések.",
   "settings.preInstallFileBackupsOpen": "Mentési mappa megnyitása",
-  "upstream.successPreInstallFileBackup": "Upstream patch {tag} telepítve. {count} módosított fájl mentése elmentve ide: {dir}."
+  "upstream.successPreInstallFileBackup": "Upstream patch {tag} telepítve. {count} módosított fájl mentése elmentve ide: {dir}.",
+  "updates.managed": "A panelfrissítéseket a csomagkezelő kezeli.",
+  "upstream.platform": "CS2 platform: {platform}",
+  "platform.windows": "Windows",
+  "platform.linux": "Linux"
 }

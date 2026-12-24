@@ -168,5 +168,9 @@
   "settings.preInstallFileBackupsLatest": "Sao lưu mới nhất: {name}",
   "settings.preInstallFileBackupsEmpty": "Chưa có sao lưu tệp trước khi cài đặt.",
   "settings.preInstallFileBackupsOpen": "Mở thư mục sao lưu",
-  "upstream.successPreInstallFileBackup": "Đã cài bản vá Upstream {tag}. Đã lưu sao lưu {count} tệp đã sửa vào {dir}."
+  "upstream.successPreInstallFileBackup": "Đã cài bản vá Upstream {tag}. Đã lưu sao lưu {count} tệp đã sửa vào {dir}.",
+  "updates.managed": "Các bản cập nhật bảng điều khiển được quản lý bởi trình quản lý gói của bạn.",
+  "upstream.platform": "Nền tảng CS2: {platform}",
+  "platform.windows": "Windows",
+  "platform.linux": "Linux"
 }

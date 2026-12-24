@@ -325,6 +325,10 @@ func modulePath(csgo, module string) string {
 		return filepath.Join(csgo, "bin", "win64", "server.dll")
 	case "engine2.dll":
 		return filepath.Join(csgo, "..", "bin", "win64", "engine2.dll")
+	case "libserver.so":
+		return filepath.Join(csgo, "bin", "linuxsteamrt64", "libserver.so")
+	case "libengine2.so":
+		return filepath.Join(csgo, "..", "bin", "linuxsteamrt64", "libengine2.so")
 	}
 	return ""
 }
@@ -358,7 +362,14 @@ func inspectCompatibility(cache *inspectionFileCache, csgo string, probes []Prob
 		modules[name] = m
 		return m
 	}
-	for _, name := range []string{"server.dll", "engine2.dll"} {
+	moduleNames := []string{"server.dll", "engine2.dll"}
+	for _, p := range probes {
+		if p.Module == "libserver.so" || p.Module == "libengine2.so" {
+			moduleNames = []string{"libserver.so", "libengine2.so"}
+			break
+		}
+	}
+	for _, name := range moduleNames {
 		m := load(name)
 		check := ModuleCheck{Name: name, Supported: m.err == nil}
 		if m.err != nil {

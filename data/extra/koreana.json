@@ -168,5 +168,9 @@
   "settings.preInstallFileBackupsLatest": "최신 백업: {name}",
   "settings.preInstallFileBackupsEmpty": "아직 설치 전 파일 백업이 없습니다.",
   "settings.preInstallFileBackupsOpen": "백업 폴더 열기",
-  "upstream.successPreInstallFileBackup": "Upstream 패치 {tag} 설치됨. 수정된 파일 {count}개의 백업이 {dir}에 저장되었습니다."
+  "upstream.successPreInstallFileBackup": "Upstream 패치 {tag} 설치됨. 수정된 파일 {count}개의 백업이 {dir}에 저장되었습니다.",
+  "updates.managed": "패널 업데이트는 패키지 관리자가 관리합니다.",
+  "upstream.platform": "CS2 플랫폼: {platform}",
+  "platform.windows": "Windows",
+  "platform.linux": "Linux"
 }

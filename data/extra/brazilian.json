@@ -168,5 +168,9 @@
   "settings.preInstallFileBackupsLatest": "Backup mais recente: {name}",
   "settings.preInstallFileBackupsEmpty": "Nenhum backup de arquivo pré-instalação ainda.",
   "settings.preInstallFileBackupsOpen": "Abrir pasta de backups",
-  "upstream.successPreInstallFileBackup": "Patch Upstream {tag} instalado. Backup de {count} arquivos modificados salvo em {dir}."
+  "upstream.successPreInstallFileBackup": "Patch Upstream {tag} instalado. Backup de {count} arquivos modificados salvo em {dir}.",
+  "updates.managed": "As atualizações do painel são gerenciadas pelo seu gerenciador de pacotes.",
+  "upstream.platform": "Plataforma do CS2: {platform}",
+  "platform.windows": "Windows",
+  "platform.linux": "Linux"
 }

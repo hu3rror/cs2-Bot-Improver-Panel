@@ -7,5 +7,11 @@
   "updates": {
     "publicKey": "atSVc67pQhwNf2oZPGt6P4nzmmejSu6tWj3SCkjoVSA=",
     "github": "hu3rror/cs2-Bot-Improver-Panel"
+  },
+  "linux": {
+    "maintainer": "CS2 Bot Improver Panel",
+    "webview": false,
+    "command": "cs2bi-panel",
+    "formats": ["deb", "rpm", "pkgbuild", "appimage"]
   }
 }

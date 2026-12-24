@@ -168,5 +168,9 @@
   "settings.preInstallFileBackupsLatest": "สำรองล่าสุด: {name}",
   "settings.preInstallFileBackupsEmpty": "ยังไม่มีสำรองไฟล์ก่อนติดตั้ง",
   "settings.preInstallFileBackupsOpen": "เปิดโฟลเดอร์สำรอง",
-  "upstream.successPreInstallFileBackup": "ติดตั้งแพตช์ Upstream {tag} แล้ว บันทึกสำรองของไฟล์ที่แก้ไข {count} ไฟล์ไว้ที่ {dir}"
+  "upstream.successPreInstallFileBackup": "ติดตั้งแพตช์ Upstream {tag} แล้ว บันทึกสำรองของไฟล์ที่แก้ไข {count} ไฟล์ไว้ที่ {dir}",
+  "updates.managed": "การอัปเดตแผงควบคุมได้รับการจัดการโดยตัวจัดการแพ็กเกจของคุณ",
+  "upstream.platform": "แพลตฟอร์ม CS2: {platform}",
+  "platform.windows": "Windows",
+  "platform.linux": "Linux"
 }

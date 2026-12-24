@@ -168,5 +168,9 @@
   "settings.preInstallFileBackupsLatest": "Neueste Sicherung: {name}",
   "settings.preInstallFileBackupsEmpty": "Noch keine Dateisicherungen vor der Installation.",
   "settings.preInstallFileBackupsOpen": "Sicherungsordner öffnen",
-  "upstream.successPreInstallFileBackup": "Upstream-Patch {tag} installiert. Sicherung von {count} geänderten Dateien unter {dir} gespeichert."
+  "upstream.successPreInstallFileBackup": "Upstream-Patch {tag} installiert. Sicherung von {count} geänderten Dateien unter {dir} gespeichert.",
+  "updates.managed": "Panel-Aktualisierungen werden von Ihrer Paketverwaltung verwaltet.",
+  "upstream.platform": "CS2-Plattform: {platform}",
+  "platform.windows": "Windows",
+  "platform.linux": "Linux"
 }

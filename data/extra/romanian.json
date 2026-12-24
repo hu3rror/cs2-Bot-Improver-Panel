@@ -168,5 +168,9 @@
   "settings.preInstallFileBackupsLatest": "Cea mai recentă copie: {name}",
   "settings.preInstallFileBackupsEmpty": "Nu există încă copii ale fișierelor înainte de instalare.",
   "settings.preInstallFileBackupsOpen": "Deschide folderul copiilor",
-  "upstream.successPreInstallFileBackup": "Patch-ul Upstream {tag} a fost instalat. Copia celor {count} fișiere modificate a fost salvată în {dir}."
+  "upstream.successPreInstallFileBackup": "Patch-ul Upstream {tag} a fost instalat. Copia celor {count} fișiere modificate a fost salvată în {dir}.",
+  "updates.managed": "Actualizările panoului sunt gestionate de managerul de pachete.",
+  "upstream.platform": "Platformă CS2: {platform}",
+  "platform.windows": "Windows",
+  "platform.linux": "Linux"
 }

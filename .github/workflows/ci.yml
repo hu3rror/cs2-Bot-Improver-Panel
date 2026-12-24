@@ -38,3 +38,13 @@ jobs:
         run: go vet ./...
       - name: Build
         run: go build ./...
+      - name: Build Linux panel
+        if: runner.os == 'Linux'
+        run: go tool mygo build -platform linux/amd64
+      - name: Upload Linux panel artifacts
+        if: runner.os == 'Linux'
+        uses: actions/upload-artifact@v7.0.2
+        with:
+          name: linux-panel
+          path: dist/linux-amd64/
+          if-no-files-found: error

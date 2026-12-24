@@ -168,5 +168,9 @@
   "settings.preInstallFileBackupsLatest": "En son yedek: {name}",
   "settings.preInstallFileBackupsEmpty": "Henüz kurulum öncesi dosya yedeği yok.",
   "settings.preInstallFileBackupsOpen": "Yedek klasörünü aç",
-  "upstream.successPreInstallFileBackup": "Upstream yaması {tag} yüklendi. Değiştirilen {count} dosyanın yedeği {dir} konumuna kaydedildi."
+  "upstream.successPreInstallFileBackup": "Upstream yaması {tag} yüklendi. Değiştirilen {count} dosyanın yedeği {dir} konumuna kaydedildi.",
+  "updates.managed": "Panel güncellemeleri paket yöneticiniz tarafından yönetilir.",
+  "upstream.platform": "CS2 platformu: {platform}",
+  "platform.windows": "Windows",
+  "platform.linux": "Linux"
 }

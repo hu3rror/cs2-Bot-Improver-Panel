@@ -7,6 +7,13 @@ on:
         description: I verified this Upstream patch in game on the recorded CS2 build
         type: boolean
         required: true
+      platform:
+        description: CS2 platform the patch is for
+        type: choice
+        options:
+          - windows
+          - linux
+        default: windows
       tag:
         description: Upstream release tag, for example v1.4.10
         type: string
@@ -24,8 +31,9 @@ on:
         type: string
         required: false
       asset_name:
-        description: Upstream release archive asset name
+        description: Upstream release archive asset name (default depends on platform)
         type: string
+        required: false
         default: CS2BotImprover.zip
 
 permissions:
@@ -47,6 +55,7 @@ jobs:
           PATCH_VERSION: ${{ inputs.patch_version }}
           SOURCE_REVISION: ${{ inputs.source_revision }}
           ASSET_NAME: ${{ inputs.asset_name }}
+          PLATFORM: ${{ inputs.platform }}
           DISPATCH_REF: ${{ github.ref }}
           DEFAULT_BRANCH: ${{ github.event.repository.default_branch }}
         run: |
@@ -59,11 +68,26 @@ jobs:
             echo "Manual in-game verification must be confirmed before preparing a catalog entry." >&2
             exit 1
           fi
+          case "$PLATFORM" in
+            windows|linux) ;;
+            *) echo "Unsupported platform: $PLATFORM" >&2; exit 1 ;;
+          esac
+          if [ -z "$ASSET_NAME" ]; then
+            if [ "$PLATFORM" = "linux" ]; then
+              ASSET_NAME="CS2BotImprover_for_Linux.zip"
+            else
+              ASSET_NAME="CS2BotImprover.zip"
+            fi
+          fi
           mkdir -p prepared
           ARCHIVE="prepared/${ASSET_NAME}"
           ASSET_URL="https://github.com/ed0ard/CS2-Bot-Improver/releases/download/${TAG}/${ASSET_NAME}"
           curl --fail --location --retry 3 --output "$ARCHIVE" "$ASSET_URL"
           go run ./tools/catalog prepare \
+            -archive "$ARCHIVE" \
+            -tag "$TAG" \
+            -platform "$PLATFORM" \
+            -asset-url "$ASSET_URL" \
             -archive "$ARCHIVE" \
             -tag "$TAG" \
             -asset-url "$ASSET_URL" \

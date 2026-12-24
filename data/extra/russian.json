@@ -168,5 +168,9 @@
   "settings.preInstallFileBackupsLatest": "Последняя копия: {name}",
   "settings.preInstallFileBackupsEmpty": "Резервных копий файлов перед установкой пока нет.",
   "settings.preInstallFileBackupsOpen": "Открыть папку резервных копий",
-  "upstream.successPreInstallFileBackup": "Патч Upstream {tag} установлен. Резервная копия {count} изменённых файлов сохранена в {dir}."
+  "upstream.successPreInstallFileBackup": "Патч Upstream {tag} установлен. Резервная копия {count} изменённых файлов сохранена в {dir}.",
+  "updates.managed": "Обновлениями панели управляет менеджер пакетов.",
+  "upstream.platform": "Платформа CS2: {platform}",
+  "platform.windows": "Windows",
+  "platform.linux": "Linux"
 }

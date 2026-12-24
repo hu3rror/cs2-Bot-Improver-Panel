@@ -101,7 +101,12 @@ func readInspectionModule(cache *inspectionFileCache, csgo, path string) (*inspe
 	if err != nil {
 		return nil, fmt.Errorf("read %s: %w", path, err)
 	}
-	ranges, err := executableRangesAt(f, size)
+	var ranges []peRange
+	if filepath.Ext(path) == ".so" {
+		ranges, err = elfExecutableRangesAt(f, size)
+	} else {
+		ranges, err = executableRangesAt(f, size)
+	}
 	if err != nil {
 		_ = f.Close()
 		return nil, fmt.Errorf("%s: %w", path, err)

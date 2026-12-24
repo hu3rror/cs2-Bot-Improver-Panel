@@ -3,7 +3,7 @@
 
   # CS2 Bot Improver Panel
 
-  Native Windows desktop panel for managing and installing CS2 Bot Improver in your Counter-Strike 2 installation.
+  Native Windows and Linux desktop panel for managing and installing CS2 Bot Improver in your Counter-Strike 2 installation.
 
   [English](README.md) | [简体中文](README_zh-CN.md)
 </div>
@@ -28,7 +28,7 @@ maintainers verify it in game.
 
 ## Features
 
-- **Game folder detection**: finds CS2 installations from Steam libraries, accepts custom paths, and checks for the expected CS2 Bot Improver files and misplaced files.
+- **Game folder detection**: finds CS2 installations from Steam libraries, accepts custom paths, and checks for the expected CS2 Bot Improver files and misplaced files. On Linux it covers native Steam roots, Flatpak Steam, and Steam Deck library locations.
 - **Verified Upstream patch install/update**: shows the installed Upstream patch tag (or Not installed / Unknown), the newest catalog entry verified for the current CS2 build, and an Install or Update action. Preflight checks the CS2 build, metadata, content probes, archive size and hash, and safe target paths; installation downloads, stages, and verifies the archive against the exact catalog manifest, rechecks that CS2 is not running before writing and before reapplying settings, preserves panel-managed settings, and rolls back on failure. If an existing CounterStrikeSharp `core.json` cannot be read, the update stops before writing. Files outside the catalog manifest, such as `autoexec.cfg`, remain untouched.
 - **Compatibility catalog**: uses signed catalog entries with per-build metadata, expected probe results, and exact file manifests. Catalog validation rejects unsafe paths, duplicate entries, malformed patterns, all-wildcard `expected_original` values, incomplete patch data, and hash mismatches; archive inspection rejects unsafe entries, symlinks, duplicates, and case collisions. Failed or invalid remote catalog downloads keep the embedded seed catalog and are logged. Probe extraction excludes CounterStrikeSharp shared gamedata.
 - **Game mode**: switches between Online mode and Bot mode, updates `gameinfo.gi` and the Steam `-insecure` launch option, reapplies launch options if Steam is running, and launches CS2.
@@ -39,17 +39,17 @@ maintainers verify it in game.
 - **Rules**: controls overtime, friendly fire, boosting, bunny hopping, C4 timer, and molotov multiplier, with a reset action.
 - **Console commands**: browses and copies console commands, parameterized commands, team setup blocks, and coordinated buy commands.
 - **Languages**: includes 29 interface languages and a first-run language picker.
-- **Updates**: checks for and installs signed Panel software updates, and shows the latest Upstream patch tag from [ed0ard/CS2-Bot-Improver](https://github.com/ed0ard/CS2-Bot-Improver). The upstream release button appears only when a new Upstream patch tag is detected, including releases not yet verified in the catalog.
+- **Updates**: checks for and installs signed Panel software updates on Windows and AppImage/install-script Linux builds; deb, rpm, and PKGBUILD packages are updated by their package manager and the panel explains that instead of self-updating. Shows the latest Upstream patch tag from [ed0ard/CS2-Bot-Improver](https://github.com/ed0ard/CS2-Bot-Improver). The upstream release button appears only when a new Upstream patch tag is detected, including releases not yet verified in the catalog.
 - **Tray and single instance**: closing the window hides it to the system tray; launching a second instance focuses the running panel.
 
 ## Installation
 
-Windows amd64 builds are published on the
+Windows amd64 and Linux amd64 builds are published on the
 [Releases](https://github.com/hu3rror/cs2-Bot-Improver-Panel/releases/latest)
-page. Download the installer (`cs2bi-panel-setup-<version>-amd64.exe`) or the
+page. Download the Windows installer (`cs2bi-panel-setup-<version>-amd64.exe`) or the `.tar.gz` archive. Linux releases include deb, rpm, PKGBUILD, AppImage, and the archive with `install.sh`. AppImage and the install script self-update through the signed Panel software update channel. deb, rpm, and PKGBUILD installations are owned by the package manager: the panel detects that and disables self-update.
 `.tar.gz` archive.
 
-Before installing an Upstream patch from the panel, install CS2 and choose its
+Before installing an Upstream patch from the panel, install CS2 and choose its game/csgo folder. The panel detects the CS2 platform from its module layout: a native Linux installation selects Linux catalog entries and launches with the `steam` command or falls back to Flatpak Steam, while a Windows or Proton layout selects Windows entries. If the current CS2 build has no verified catalog entry for its platform, the panel blocks installation and keeps the release link so you can inspect the upstream release.
 `game/csgo` folder. If the current CS2 build has no verified catalog entry, the
 panel blocks installation and keeps the release link so you can inspect the
 upstream release.
@@ -76,9 +76,10 @@ Requires Go 1.27.3 or newer.
 
 ```sh
 go tool mygo build -platform windows/amd64
+go tool mygo build -platform linux/amd64
 ```
 
-Builds the Windows executable into `dist/` with the application icon.
+Builds the Windows executable and the Linux packages into `dist/` with the application icon. On Linux the build writes deb, rpm, PKGBUILD, AppImage, and the archive with `install.sh`.
 
 Run the test suite:
 
@@ -92,7 +93,7 @@ Regenerate the application and tray icons:
 go run ./tools/genicon
 ```
 
-CI runs tests, `go vet ./...`, and `go build ./...` on Ubuntu and Windows.
+CI runs tests, `go vet ./...`, and `go build ./...` on Ubuntu and Windows, and builds the Linux panel artifact. Pushing a `v*` tag builds the Windows and Linux release artifacts through the Release workflow.
 Pushing a `v*` tag builds the Windows release artifacts through the
 Release workflow.
 
@@ -111,7 +112,7 @@ Maintainers publish entries with the `Upstream catalog` workflow
    with required reviewers, deployment restricted to the default branch, and
    an `UPSTREAM_CATALOG_PRIVATE_KEY` secret separate from
    `MYGO_UPDATER_PRIVATE_KEY`.
-3. Dispatch the workflow with the release tag, build ID, optional
+3. Dispatch the workflow with the release tag, platform (windows or linux, default windows), build ID, optional `steam.inf` fields, and the manual in-game verification confirmation. The default archive asset is `CS2BotImprover.zip` for Windows and `CS2BotImprover_for_Linux.zip` for Linux.
    `steam.inf` fields, and the manual in-game verification confirmation.
 4. Approve the protected `publish` job. It merges the prepared entry, signs the
    exact catalog bytes, verifies the signature with the embedded public key,
@@ -121,7 +122,7 @@ Maintainers publish entries with the `Upstream catalog` workflow
 Catalog tooling uses the same core validation as the panel:
 
 ```sh
-go run ./tools/catalog prepare -archive patch.zip -tag v1.4.10 -build-id 27459479 -out entry.json
+go run ./tools/catalog prepare -archive patch.zip -tag v1.4.10 -platform windows -build-id 27459479 -out entry.json
 go run ./tools/catalog merge -base verified.json -update entry.json -out verified.json
 go run ./tools/catalog sign -catalog verified.json -out verified.json.sig
 go run ./tools/catalog verify -catalog verified.json -signature verified.json.sig

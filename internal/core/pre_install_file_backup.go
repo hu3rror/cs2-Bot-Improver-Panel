@@ -56,7 +56,7 @@ func preInstallFileBackupDir() (string, error) {
 
 func isBinaryPatchPath(rel string) bool {
 	switch strings.ToLower(path.Ext(rel)) {
-	case ".dll", ".exe", ".pdb":
+	case ".dll", ".exe", ".pdb", ".so":
 		return true
 	default:
 		return false

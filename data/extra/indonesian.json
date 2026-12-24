@@ -168,5 +168,9 @@
   "settings.preInstallFileBackupsLatest": "Cadangan terbaru: {name}",
   "settings.preInstallFileBackupsEmpty": "Belum ada cadangan file sebelum pemasangan.",
   "settings.preInstallFileBackupsOpen": "Buka folder cadangan",
-  "upstream.successPreInstallFileBackup": "Patch Upstream {tag} terpasang. Cadangan {count} file yang diubah disimpan di {dir}."
+  "upstream.successPreInstallFileBackup": "Patch Upstream {tag} terpasang. Cadangan {count} file yang diubah disimpan di {dir}.",
+  "updates.managed": "Pembaruan panel dikelola oleh pengelola paket Anda.",
+  "upstream.platform": "Platform CS2: {platform}",
+  "platform.windows": "Windows",
+  "platform.linux": "Linux"
 }

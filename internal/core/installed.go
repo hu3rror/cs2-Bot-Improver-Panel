@@ -21,8 +21,13 @@ func DetectInstalledPatch(csgo string, c Catalog) InstalledPatch {
 	if csgo == "" || !IsCSGO(csgo) {
 		return InstalledPatch{State: InstalledStateNotInstalled}
 	}
+	platform := DetectCS2Platform(csgo)
 	anyMarker := false
 	for _, e := range c.Entries {
+		ep, err := NormalizePlatform(e.Platform)
+		if err != nil || ep != platform {
+			continue
+		}
 		if entryInstalled(csgo, e) {
 			return InstalledPatch{Tag: e.Tag, State: InstalledStateInstalled}
 		}
@@ -40,6 +45,7 @@ func DetectInstalledPatch(csgo string, c Catalog) InstalledPatch {
 
 type UpstreamPatchInspection struct {
 	Installed     InstalledPatch
+	Platform      string
 	BuildID       string
 	MetadataMatch bool
 	Compatibility CompatibilityReport
@@ -52,6 +58,8 @@ func InspectUpstreamPatch(csgo string, c Catalog) UpstreamPatchInspection {
 	if csgo == "" || !IsCSGO(csgo) {
 		return inspection
 	}
+	platform := DetectCS2Platform(csgo)
+	inspection.Platform = platform
 	cache := newInspectionFileCache()
 	defer cache.close()
 	info, infoErr := inspectCS2Info(cache, csgo)
@@ -63,7 +71,8 @@ func InspectUpstreamPatch(csgo string, c Catalog) UpstreamPatchInspection {
 	installedIndex := -1
 	if inspection.Installed.State == InstalledStateInstalled {
 		for i, candidate := range c.Entries {
-			if candidate.Tag == inspection.Installed.Tag {
+			cp, err := NormalizePlatform(candidate.Platform)
+			if err == nil && cp == platform && candidate.Tag == inspection.Installed.Tag {
 				installedIndex = i
 				break
 			}
@@ -81,6 +90,10 @@ func InspectUpstreamPatch(csgo string, c Catalog) UpstreamPatchInspection {
 		return inspection
 	}
 	for i, e := range c.Entries {
+		ep, err := NormalizePlatform(e.Platform)
+		if err != nil || ep != platform {
+			continue
+		}
 		if !entryMatchesInfo(e, info) {
 			continue
 		}

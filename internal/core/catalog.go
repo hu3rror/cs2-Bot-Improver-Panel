@@ -27,12 +27,67 @@ type Catalog struct {
 
 type CatalogEntry struct {
 	Tag          string        `json:"tag"`
+	Platform     string        `json:"platform,omitempty"`
 	Asset        CatalogAsset  `json:"asset"`
 	ArchiveRoot  string        `json:"archive_root,omitempty"`
 	Files        []CatalogFile `json:"files"`
 	Markers      []CatalogFile `json:"markers"`
+	IgnoredFiles []string      `json:"ignored_files,omitempty"`
+	ArchiveOnly  []string      `json:"archive_only,omitempty"`
+	Ignore       []string      `json:"ignore,omitempty"`
 	Probes       []Probe       `json:"probes"`
 	Verification Verification  `json:"verification"`
+}
+
+const (
+	PlatformWindows = "windows"
+	PlatformLinux   = "linux"
+)
+
+func NormalizePlatform(platform string) (string, error) {
+	switch strings.ToLower(strings.TrimSpace(platform)) {
+	case "", PlatformWindows:
+		return PlatformWindows, nil
+	case PlatformLinux:
+		return PlatformLinux, nil
+	default:
+		return "", fmt.Errorf("unsupported platform %q", platform)
+	}
+}
+
+func (e CatalogEntry) IgnoredPaths() []string {
+	seen := map[string]bool{}
+	var out []string
+	for _, group := range [][]string{e.IgnoredFiles, e.ArchiveOnly, e.Ignore} {
+		for _, p := range group {
+			if !seen[p] {
+				seen[p] = true
+				out = append(out, p)
+			}
+		}
+	}
+	return out
+}
+
+func normalizeEntry(e *CatalogEntry) error {
+	platform, err := NormalizePlatform(e.Platform)
+	if err != nil {
+		return err
+	}
+	e.Platform = platform
+	e.IgnoredFiles = e.IgnoredPaths()
+	e.ArchiveOnly = nil
+	e.Ignore = nil
+	return nil
+}
+
+func normalizeCatalog(c *Catalog) error {
+	for i := range c.Entries {
+		if err := normalizeEntry(&c.Entries[i]); err != nil {
+			return err
+		}
+	}
+	return nil
 }
 
 type CatalogAsset struct {
@@ -72,6 +127,9 @@ func SeedCatalog() (Catalog, error) {
 	if err := json.Unmarshal(seedCatalogJSON, &c); err != nil {
 		return Catalog{}, fmt.Errorf("load seed catalog: %w", err)
 	}
+	if err := normalizeCatalog(&c); err != nil {
+		return Catalog{}, fmt.Errorf("seed catalog: %w", err)
+	}
 	if err := ValidateCatalog(c); err != nil {
 		return Catalog{}, fmt.Errorf("seed catalog: %w", err)
 	}
@@ -83,6 +141,9 @@ func ParseCatalog(data []byte) (Catalog, error) {
 	if err := json.Unmarshal(data, &c); err != nil {
 		return Catalog{}, fmt.Errorf("parse catalog: %w", err)
 	}
+	if err := normalizeCatalog(&c); err != nil {
+		return Catalog{}, err
+	}
 	if err := ValidateCatalog(c); err != nil {
 		return Catalog{}, err
 	}
@@ -90,6 +151,9 @@ func ParseCatalog(data []byte) (Catalog, error) {
 }
 
 func MarshalCatalog(c Catalog) ([]byte, error) {
+	if err := normalizeCatalog(&c); err != nil {
+		return nil, err
+	}
 	if err := ValidateCatalog(c); err != nil {
 		return nil, err
 	}
@@ -109,12 +173,16 @@ func ValidateCatalog(c Catalog) error {
 	}
 	seen := map[string]bool{}
 	for _, e := range c.Entries {
+		platform, err := NormalizePlatform(e.Platform)
+		if err != nil {
+			return fmt.Errorf("%s: %w", e.Tag, err)
+		}
 		if err := validateCatalogEntry(e); err != nil {
 			return err
 		}
-		key := strings.ToLower(e.Tag)
+		key := strings.ToLower(e.Tag) + "\x00" + platform
 		if seen[key] {
-			return fmt.Errorf("duplicate catalog tag %q", e.Tag)
+			return fmt.Errorf("duplicate catalog tag %q for platform %q", e.Tag, platform)
 		}
 		seen[key] = true
 	}
@@ -154,6 +222,20 @@ func validateCatalogEntry(e CatalogEntry) error {
 			return fmt.Errorf("%s: duplicate file %q", e.Tag, f.Path)
 		}
 		seenPaths[key] = f
+	}
+	seenIgnored := map[string]bool{}
+	for _, ignored := range e.IgnoredPaths() {
+		if err := ValidateRelativePath(ignored); err != nil {
+			return fmt.Errorf("%s: invalid ignored file %q: %w", e.Tag, ignored, err)
+		}
+		key := strings.ToLower(ignored)
+		if seenIgnored[key] {
+			return fmt.Errorf("%s: duplicate ignored file %q", e.Tag, ignored)
+		}
+		if _, exists := seenPaths[key]; exists {
+			return fmt.Errorf("%s: ignored file %q is also cataloged", e.Tag, ignored)
+		}
+		seenIgnored[key] = true
 	}
 	if len(e.Markers) == 0 {
 		return fmt.Errorf("%s: catalog entry has no markers", e.Tag)
@@ -213,7 +295,9 @@ func validateProbe(p Probe) error {
 	if strings.TrimSpace(p.Name) == "" {
 		return errors.New("probe has no name")
 	}
-	if p.Module != "server.dll" && p.Module != "engine2.dll" {
+	switch p.Module {
+	case "server.dll", "engine2.dll", "libserver.so", "libengine2.so":
+	default:
 		return fmt.Errorf("probe %q uses unsupported module %q", p.Name, p.Module)
 	}
 	pat, err := ParseSignaturePattern(p.Pattern)
@@ -296,7 +380,10 @@ func MergeCatalogs(base, update Catalog) (Catalog, error) {
 			return Catalog{}, err
 		}
 		for _, e := range c.Entries {
-			key := strings.ToLower(e.Tag)
+			if err := normalizeEntry(&e); err != nil {
+				return Catalog{}, err
+			}
+			key := strings.ToLower(e.Tag) + "\x00" + e.Platform
 			entries[key] = e
 			order[key] = true
 		}
@@ -310,7 +397,9 @@ func MergeCatalogs(base, update Catalog) (Catalog, error) {
 		if cmp != 0 {
 			return cmp > 0
 		}
-		return strings.ToLower(out.Entries[i].Tag) < strings.ToLower(out.Entries[j].Tag)
+		left := strings.ToLower(out.Entries[i].Tag) + "\x00" + out.Entries[i].Platform
+		right := strings.ToLower(out.Entries[j].Tag) + "\x00" + out.Entries[j].Platform
+		return left < right
 	})
 	if len(out.Entries) == 0 {
 		return Catalog{}, errors.New("catalog has no entries")

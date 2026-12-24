@@ -37,15 +37,21 @@ The GitHub repository `ed0ard/CS2-Bot-Improver` that publishes **Upstream patche
 _Avoid_: Project page
 
 **Verification catalog**:
-The signed list of **Upstream patches** that maintainers verified in game for recorded CS2 builds.
+**Patch platform**:
+The CS2 installation platform an **Upstream patch** catalog entry applies to: `windows` or `linux`. The panel derives it from the CS2 module layout; entries without a platform are legacy Windows entries.
+_Avoid_: OS target, game platform
+
+**Verification catalog**:
+The signed list of **Upstream patches** that maintainers verified in game for recorded CS2 builds and **Patch platforms**.
+_Avoid_: Seed list, release list
 _Avoid_: Seed list, release list
 
 **Verified Upstream patch**:
-An **Upstream patch** in the **Verification catalog** whose recorded CS2 metadata and content probes match the selected CS2 installation.
+An **Upstream patch** in the **Verification catalog** whose recorded platform, CS2 metadata, and content probes match the selected CS2 installation.
 _Avoid_: Compatible patch, latest patch
 
 **Upstream patch inspection**:
-The recorded check of one CS2 installation against a **Verification catalog**: the detected installed **Upstream patch**, CS2 build metadata, module check results, content probe results, and the **Verified Upstream patch** entry for the current CS2 build.
+The recorded check of one CS2 installation against a **Verification catalog**: the detected installed **Upstream patch**, CS2 build metadata, module check results, content probe results, and the **Verified Upstream patch** entry for the current CS2 build and **Patch platform**.
 _Avoid_: Patch status, check report
 
 **Catalog source**:

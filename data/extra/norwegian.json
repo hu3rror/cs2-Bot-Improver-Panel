@@ -168,5 +168,9 @@
   "settings.preInstallFileBackupsLatest": "Nyeste sikkerhetskopi: {name}",
   "settings.preInstallFileBackupsEmpty": "Ingen filsikkerhetskopier før installasjon ennå.",
   "settings.preInstallFileBackupsOpen": "Åpne sikkerhetskopimappe",
-  "upstream.successPreInstallFileBackup": "Upstream-patch {tag} installert. Sikkerhetskopi av {count} endrede filer lagret i {dir}."
+  "upstream.successPreInstallFileBackup": "Upstream-patch {tag} installert. Sikkerhetskopi av {count} endrede filer lagret i {dir}.",
+  "updates.managed": "Paneloppdateringer administreres av pakkebehandleren din.",
+  "upstream.platform": "CS2-plattform: {platform}",
+  "platform.windows": "Windows",
+  "platform.linux": "Linux"
 }

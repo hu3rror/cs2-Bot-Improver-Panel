@@ -58,6 +58,7 @@ func runPrepare(args []string) error {
 	patchVersion := fs.String("patch-version", "", "CS2 steam.inf PatchVersion")
 	sourceRevision := fs.String("source-revision", "", "CS2 steam.inf SourceRevision")
 	csgo := fs.String("csgo", "", "CS2 directory used read-only to fill build metadata")
+	platform := fs.String("platform", "windows", "upstream patch platform: windows or linux")
 	out := fs.String("out", "", "output catalog JSON path")
 	if err := fs.Parse(args); err != nil {
 		return err
@@ -107,17 +108,23 @@ func runPrepare(args []string) error {
 	if closeErr != nil {
 		return closeErr
 	}
-	inspection, err := core.InspectArchive(*archive)
+	normalizedPlatform, err := core.NormalizePlatform(*platform)
+	if err != nil {
+		return err
+	}
+	inspection, err := core.InspectArchiveForPlatform(*archive, normalizedPlatform)
 	if err != nil {
 		return err
 	}
 	entry := core.CatalogEntry{
-		Tag:         *tag,
-		Asset:       core.CatalogAsset{Name: assetName, URL: *assetURL, Size: st.Size(), SHA256: hex.EncodeToString(h.Sum(nil))},
-		ArchiveRoot: inspection.ArchiveRoot,
-		Files:       inspection.Files,
-		Markers:     inspection.Markers,
-		Probes:      inspection.Probes,
+		Tag:          *tag,
+		Platform:     normalizedPlatform,
+		IgnoredFiles: inspection.IgnoredFiles,
+		Asset:        core.CatalogAsset{Name: assetName, URL: *assetURL, Size: st.Size(), SHA256: hex.EncodeToString(h.Sum(nil))},
+		ArchiveRoot:  inspection.ArchiveRoot,
+		Files:        inspection.Files,
+		Markers:      inspection.Markers,
+		Probes:       inspection.Probes,
 		Verification: core.Verification{
 			BuildID:        *buildID,
 			PatchVersion:   *patchVersion,
@@ -133,7 +140,7 @@ func runPrepare(args []string) error {
 	if err := os.WriteFile(*out, data, 0o644); err != nil {
 		return err
 	}
-	fmt.Printf("prepared %s: %d files (%d markers), %d probes, archive_root=%q\n", *tag, len(inspection.Files), len(inspection.Markers), len(inspection.Probes), inspection.ArchiveRoot)
+	fmt.Printf("prepared %s (%s): %d files (%d markers), %d probes, archive_root=%q\n", *tag, normalizedPlatform, len(inspection.Files), len(inspection.Markers), len(inspection.Probes), inspection.ArchiveRoot)
 	return nil
 }
 

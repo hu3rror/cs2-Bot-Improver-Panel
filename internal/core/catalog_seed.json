@@ -4,6 +4,7 @@
     {
       "tag": "v1.4.10",
       "asset": {
+      "platform": "windows",
         "name": "CS2BotImprover.zip",
         "url": "https://github.com/ed0ard/CS2-Bot-Improver/releases/download/v1.4.10/CS2BotImprover.zip",
         "size": 73819189,

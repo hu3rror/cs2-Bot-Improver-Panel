@@ -3,7 +3,7 @@
 
   # CS2 Bot Improver Panel
 
-  用于管理并安装 Counter-Strike 2 中 CS2 Bot Improver 配置的原生 Windows 桌面面板。
+  用于管理并安装 Counter-Strike 2 中 CS2 Bot Improver 配置的原生 Windows 和 Linux 桌面面板。
 
   [English](README.md) | [简体中文](README_zh-CN.md)
 </div>
@@ -25,6 +25,7 @@ patch；尚未在游戏内验证的新上游版本不会自动开放安装。
 ## 功能
 
 - **游戏目录探测**：从 Steam 库查找 CS2 安装目录，支持自定义路径，并检查预期的
+  CS2 Bot Improver 文件和放错位置的文件。Linux 上覆盖原生 Steam 目录、Flatpak Steam 和 Steam Deck 库路径。
   CS2 Bot Improver 文件和放错位置的文件。
 - **已验证 Upstream patch 安装和更新**：显示已安装的 Upstream patch 版本（或未安装、未知）、
   针对当前 CS2 build 最新验证的目录条目，以及安装或更新按钮。安装前检查 CS2 build、
@@ -50,7 +51,10 @@ patch；尚未在游戏内验证的新上游版本不会自动开放安装。
   一键重置。
 - **命令**：浏览并复制控制台命令、带参数命令、队伍配置块和联合购买命令。
 - **语言**：内置 29 种界面语言，并在首次运行时可选择语言。
-- **更新**：检查并安装带签名的 Panel software 更新，同时显示
+- **更新**：Windows 以及 AppImage/安装脚本版 Linux 构建会检查并安装带签名的 Panel software 更新；deb、rpm 和 PKGBUILD 包由包管理器更新，面板会说明这一点并禁用自更新。同时显示
+  [ed0ard/CS2-Bot-Improver](https://github.com/ed0ard/CS2-Bot-Improver) 的最新
+  Upstream patch tag。检测到新的 Upstream patch tag 时显示上游发布页按钮，即使该版本
+  尚未在验证目录中验证。
   [ed0ard/CS2-Bot-Improver](https://github.com/ed0ard/CS2-Bot-Improver) 的最新
   Upstream patch tag。检测到新的 Upstream patch tag 时显示上游发布页按钮，即使该版本
   尚未在验证目录中验证。
@@ -58,11 +62,11 @@ patch；尚未在游戏内验证的新上游版本不会自动开放安装。
 
 ## 安装
 
-Windows amd64 版本发布在
+Windows amd64 和 Linux amd64 版本发布在
 [Releases](https://github.com/hu3rror/cs2-Bot-Improver-Panel/releases/latest) 页面。
-可以下载安装程序（`cs2bi-panel-setup-<version>-amd64.exe`）或 `.tar.gz` 压缩包。
+可以下载 Windows 安装程序（`cs2bi-panel-setup-<version>-amd64.exe`）或 `.tar.gz` 压缩包。Linux 发布包含 deb、rpm、PKGBUILD、AppImage 以及带 `install.sh` 的压缩包。AppImage 和安装脚本通过带签名的 Panel software 更新通道自更新；deb、rpm 和 PKGBUILD 安装由包管理器管理，面板会识别并禁用自更新。
 
-在面板中安装 Upstream patch 前，需要先安装 CS2 并选择其 `game/csgo` 目录。如果当前
+在面板中安装 Upstream patch 前，需要先安装 CS2 并选择其游戏目录（`game/csgo`）。面板根据 CS2 模块布局探测平台：原生 Linux 安装选择 Linux 目录条目，并通过 `steam` 命令启动或回退到 Flatpak Steam；Windows/Proton 布局选择 Windows 条目。如果当前 CS2 build 没有对应平台已验证的目录条目，面板会阻止安装，并保留上游发布页链接供你查看。
 CS2 build 没有已验证的目录条目，面板会阻止安装，并保留上游发布页链接供你查看。
 
 ## 使用
@@ -86,9 +90,10 @@ CS2 build 没有已验证的目录条目，面板会阻止安装，并保留上�
 
 ```sh
 go tool mygo build -platform windows/amd64
+go tool mygo build -platform linux/amd64
 ```
 
-构建会把带应用图标的 Windows 可执行文件输出到 `dist/`。
+构建会把带应用图标的 Windows 可执行文件和 Linux 软件包输出到 `dist/`。Linux 构建会生成 deb、rpm、PKGBUILD、AppImage 以及带 `install.sh` 的压缩包。
 
 运行测试：
 
@@ -102,7 +107,7 @@ go test ./... -count=1 -v
 go run ./tools/genicon
 ```
 
-CI 会在 Ubuntu 和 Windows 上运行测试、`go vet ./...` 和 `go build ./...`。
+CI 会在 Ubuntu 和 Windows 上运行测试、`go vet ./...` 和 `go build ./...`，并构建 Linux 面板产物。推送 `v*` tag 会通过 Release workflow 构建 Windows 和 Linux 发布产物。
 推送 `v*` tag 会通过 Release workflow 构建 Windows 发布产物。
 
 ### Upstream patch 目录工作流
@@ -117,7 +122,7 @@ CI 会在 Ubuntu 和 Windows 上运行测试、`go vet ./...` 和 `go build ./..
 2. 在仓库中配置受保护的 `upstream-verified` GitHub Environment，设置必需审核者和仅允许
    默认分支部署，并配置与 `MYGO_UPDATER_PRIVATE_KEY` 分开的
    `UPSTREAM_CATALOG_PRIVATE_KEY` secret。
-3. 触发 workflow，填写发布 tag、build ID、可选的 `steam.inf` 字段，并确认已完成游戏内
+3. 触发 workflow，填写发布 tag、平台（`windows` 或 `linux`，默认 `windows`）、build ID、可选的 `steam.inf` 字段，并确认已完成游戏内手动验证。默认压缩包名 Windows 为 `CS2BotImprover.zip`，Linux 为 `CS2BotImprover_for_Linux.zip`。
    手动验证。
 4. 批准受保护的 `publish` job。它会合并准备好的条目、对目录原始字节签名、用内嵌公钥验证
    签名，并只把 `verified.json` 和 `verified.json.sig` 推送到 `upstream-catalog` 分支。
@@ -125,7 +130,7 @@ CI 会在 Ubuntu 和 Windows 上运行测试、`go vet ./...` 和 `go build ./..
 目录工具与面板复用同一套核心验证逻辑：
 
 ```sh
-go run ./tools/catalog prepare -archive patch.zip -tag v1.4.10 -build-id 27459479 -out entry.json
+go run ./tools/catalog prepare -archive patch.zip -tag v1.4.10 -platform windows -build-id 27459479 -out entry.json
 go run ./tools/catalog merge -base verified.json -update entry.json -out verified.json
 go run ./tools/catalog sign -catalog verified.json -out verified.json.sig
 go run ./tools/catalog verify -catalog verified.json -signature verified.json.sig

@@ -168,5 +168,9 @@
   "settings.preInstallFileBackupsLatest": "Nieuwste back-up: {name}",
   "settings.preInstallFileBackupsEmpty": "Nog geen bestandsback-ups vóór installatie.",
   "settings.preInstallFileBackupsOpen": "Back-upmap openen",
-  "upstream.successPreInstallFileBackup": "Upstream-patch {tag} geïnstalleerd. Back-up van {count} gewijzigde bestanden opgeslagen in {dir}."
+  "upstream.successPreInstallFileBackup": "Upstream-patch {tag} geïnstalleerd. Back-up van {count} gewijzigde bestanden opgeslagen in {dir}.",
+  "updates.managed": "Paneelupdates worden beheerd door uw pakketbeheerder.",
+  "upstream.platform": "CS2-platform: {platform}",
+  "platform.windows": "Windows",
+  "platform.linux": "Linux"
 }

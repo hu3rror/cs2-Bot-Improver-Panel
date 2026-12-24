@@ -402,7 +402,7 @@ func (a *App) settingsPage() {
 						return a.T("updates.checking")
 					}
 					return a.T("updates.check")
-				}).Disabled(func() bool { return a.updateState.Get() == updateCheckRunning }).OnClick(func() { a.startUpdateCheck() })
+				}).Disabled(func() bool { return a.panelUpdateManaged() || a.updateState.Get() == updateCheckRunning }).OnClick(func() { a.startUpdateCheck() })
 			})
 			ui.Row().Style(rowStyle()).Children(func() {
 				ui.Column().Style(s.Gap(currentTheme().Space(0.5)), s.Grow(1)).Children(func() {
@@ -420,15 +420,18 @@ func (a *App) settingsPage() {
 							ui.Icon(githubIcon).Style(s.Width(16), s.Height(16))
 						})
 					})
-					ui.Show(func() bool { return a.updateState.Get() == updateCheckUpToDate }, func() {
+					ui.Show(func() bool { return a.updateState.Get() == updateCheckUpToDate && !a.panelUpdateManaged() }, func() {
 						ui.Text(a.T("updates.upToDate")).Style(muted)
 					})
 					ui.Show(func() bool { return a.updateState.Get() == updateCheckFailed }, func() {
 						ui.Text(a.T("updates.checkFailed")).Style(s.Of(smallStyle(), s.TextColor(s.Palette.Danger)))
 					})
 				})
+				ui.Show(func() bool { return a.panelUpdateManaged() }, func() {
+					ui.Text(a.T("updates.managed")).Style(muted)
+				})
 				ui.Show(func() bool {
-					return a.updateState.Get() == updateCheckAvailable && a.updateInfo.Get() != nil
+					return a.updateState.Get() == updateCheckAvailable && a.updateInfo.Get() != nil && !a.panelUpdateManaged()
 				}, func() {
 					ui.Button(func() string { return a.updateButtonLabel() }).OnClick(func() { a.updateOpen.Set(true) })
 				})
@@ -452,6 +455,9 @@ func (a *App) settingsPage() {
 					})
 					ui.Text(func() string { return a.upstreamInstalledLabel() }).Style(muted)
 					ui.Text(func() string { return a.upstreamVerifiedLabel() }).Style(muted)
+					ui.Show(func() bool { return a.upstreamPlatformLabel() != "" }, func() {
+						ui.Text(func() string { return a.upstreamPlatformLabel() }).Style(muted)
+					})
 				})
 				ui.Row().Style(s.Gap(currentTheme().Space(2)), s.Align(s.Center)).Children(func() {
 					ui.Show(func() bool { return a.upstreamActionEntry() != nil }, func() {

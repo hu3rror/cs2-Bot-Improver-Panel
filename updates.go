@@ -4,6 +4,7 @@ import (
 	"context"
 	"errors"
 	"log"
+	"runtime"
 	"strconv"
 
 	"github.com/egoist/mygo"
@@ -45,6 +46,10 @@ type upstreamPatchService interface {
 
 type mygoUpdateService struct{}
 
+func (mygoUpdateService) PanelUpdateManaged() bool {
+	return runtime.GOOS == "linux" && !mygo.Updater.Enabled()
+}
+
 func (mygoUpdateService) CheckPanelUpdate(ctx context.Context) (*panelUpdate, error) {
 	up, err := mygo.Updater.Check(ctx)
 	if errors.Is(err, mygo.ErrUpdatesDisabled) {
@@ -75,6 +80,11 @@ func (mygoUpdateService) LatestUpstreamTag(ctx context.Context) (string, error) 
 }
 
 type mygoUpstreamPatchService struct{}
+
+func (a *App) panelUpdateManaged() bool {
+	s, ok := a.updates.(interface{ PanelUpdateManaged() bool })
+	return ok && s.PanelUpdateManaged()
+}
 
 func (mygoUpstreamPatchService) InstallUpstreamPatch(ctx context.Context, csgo string, entry core.CatalogEntry, installedEntry *core.CatalogEntry, progress func(int64, int64)) (core.PatchInstallResult, error) {
 	return core.InstallUpstreamPatch(ctx, csgo, entry, installedEntry, progress)
@@ -259,9 +269,13 @@ func (a *App) setUpstreamCatalog(catalog core.Catalog) {
 	a.refresh(false)
 }
 
-func catalogEntryByTag(catalog core.Catalog, tag string) (core.CatalogEntry, bool) {
+func catalogEntryByTag(catalog core.Catalog, tag string, platform ...string) (core.CatalogEntry, bool) {
+	wantPlatform := ""
+	if len(platform) > 0 {
+		wantPlatform = platform[0]
+	}
 	for _, entry := range catalog.Entries {
-		if entry.Tag == tag {
+		if entry.Tag == tag && (wantPlatform == "" || core.NormalizePlatformValue(entry.Platform) == core.NormalizePlatformValue(wantPlatform)) {
 			return entry, true
 		}
 	}
@@ -336,6 +350,14 @@ func (a *App) upstreamVerifiedLabel() string {
 	return a.Tf("upstream.verified", map[string]string{"tag": entry.Tag})
 }
 
+func (a *App) upstreamPlatformLabel() string {
+	platform := a.upstreamPatchCheck.Peek().Platform
+	if platform == "" {
+		return ""
+	}
+	return a.Tf("upstream.platform", map[string]string{"platform": a.T("platform." + platform)})
+}
+
 func (a *App) upstreamConfirmTitle(entry core.CatalogEntry) string {
 	if a.upstreamInstalled.Get().State == core.InstalledStateInstalled {
 		return a.Tf("upstream.confirmUpdate", map[string]string{"tag": entry.Tag})
@@ -370,7 +392,7 @@ func (a *App) installUpstreamPatch() {
 	}
 	var installedEntry *core.CatalogEntry
 	if installed := a.upstreamInstalled.Get(); installed.State == core.InstalledStateInstalled {
-		if installedCatalogEntry, ok := catalogEntryByTag(a.upstreamCatalog.Peek(), installed.Tag); ok {
+		if installedCatalogEntry, ok := catalogEntryByTag(a.upstreamCatalog.Peek(), installed.Tag, entry.Platform); ok {
 			installedEntry = &installedCatalogEntry
 		}
 	}
@@ -429,6 +451,9 @@ func (a *App) upstreamDialog() {
 		ui.Column().Style(s.Gap(currentTheme().Space(3)), s.Width(460)).Children(func() {
 			ui.Text(a.upstreamConfirmTitle(*entry)).Style(titleStyle())
 			ui.Text(a.T("upstream.confirmRequirement"))
+			ui.Show(func() bool { return a.upstreamPlatformLabel() != "" }, func() {
+				ui.Text(a.upstreamPlatformLabel()).Style(s.Of(smallStyle(), s.TextColor(s.Palette.TextMuted)))
+			})
 			ui.Row().Style(s.Align(s.Center)).Children(func() {
 				ui.Box().Style(s.Grow(1))
 				ui.Button(a.T("updates.cancel")).Disabled(func() bool { return a.installingUpstream.Get() }).OnClick(func() { a.upstreamOpen.Set(false) })

@@ -168,5 +168,9 @@
   "settings.preInstallFileBackupsLatest": "Najnowsza kopia: {name}",
   "settings.preInstallFileBackupsEmpty": "Brak kopii plików przed instalacją.",
   "settings.preInstallFileBackupsOpen": "Otwórz folder kopii zapasowych",
-  "upstream.successPreInstallFileBackup": "Patch Upstream {tag} został zainstalowany. Kopia zapasowa {count} zmodyfikowanych plików zapisana w {dir}."
+  "upstream.successPreInstallFileBackup": "Patch Upstream {tag} został zainstalowany. Kopia zapasowa {count} zmodyfikowanych plików zapisana w {dir}.",
+  "updates.managed": "Aktualizacjami panelu zarządza menedżer pakietów.",
+  "upstream.platform": "Platforma CS2: {platform}",
+  "platform.windows": "Windows",
+  "platform.linux": "Linux"
 }

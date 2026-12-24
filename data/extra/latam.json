@@ -168,5 +168,9 @@
   "settings.preInstallFileBackupsLatest": "Última copia: {name}",
   "settings.preInstallFileBackupsEmpty": "Aún no hay copias de archivos previas a la instalación.",
   "settings.preInstallFileBackupsOpen": "Abrir carpeta de copias",
-  "upstream.successPreInstallFileBackup": "Parche Upstream {tag} instalado. Copia de {count} archivos modificados guardada en {dir}."
+  "upstream.successPreInstallFileBackup": "Parche Upstream {tag} instalado. Copia de {count} archivos modificados guardada en {dir}.",
+  "updates.managed": "Las actualizaciones del panel las administra tu gestor de paquetes.",
+  "upstream.platform": "Plataforma de CS2: {platform}",
+  "platform.windows": "Windows",
+  "platform.linux": "Linux"
 }

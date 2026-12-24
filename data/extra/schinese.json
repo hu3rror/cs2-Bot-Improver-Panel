@@ -168,5 +168,9 @@
   "settings.preInstallFileBackupsLatest": "最新备份：{name}",
   "settings.preInstallFileBackupsEmpty": "尚无安装前文件备份。",
   "settings.preInstallFileBackupsOpen": "打开备份文件夹",
-  "upstream.successPreInstallFileBackup": "上游补丁 {tag} 已安装。已将 {count} 个修改过的文件备份至 {dir}。"
+  "upstream.successPreInstallFileBackup": "上游补丁 {tag} 已安装。已将 {count} 个修改过的文件备份至 {dir}。",
+  "updates.managed": "面板更新由包管理器管理。",
+  "upstream.platform": "CS2 平台：{platform}",
+  "platform.windows": "Windows",
+  "platform.linux": "Linux"
 }

@@ -168,5 +168,9 @@
   "settings.preInstallFileBackupsLatest": "最新のバックアップ: {name}",
   "settings.preInstallFileBackupsEmpty": "インストール前のファイルバックアップはまだありません。",
   "settings.preInstallFileBackupsOpen": "バックアップフォルダーを開く",
-  "upstream.successPreInstallFileBackup": "Upstream パッチ {tag} をインストールしました。変更された {count} 個のファイルのバックアップを {dir} に保存しました。"
+  "upstream.successPreInstallFileBackup": "Upstream パッチ {tag} をインストールしました。変更された {count} 個のファイルのバックアップを {dir} に保存しました。",
+  "updates.managed": "パネルの更新はパッケージマネージャーによって管理されています。",
+  "upstream.platform": "CS2 プラットフォーム: {platform}",
+  "platform.windows": "Windows",
+  "platform.linux": "Linux"
 }

@@ -8,8 +8,10 @@ import (
 	"strings"
 )
 
+var linuxProcRoot = "/proc"
+
 func linuxProcessRunning(names ...string) bool {
-	entries, err := os.ReadDir("/proc")
+	entries, err := os.ReadDir(linuxProcRoot)
 	if err != nil {
 		return false
 	}
@@ -17,7 +19,7 @@ func linuxProcessRunning(names ...string) bool {
 		if !e.IsDir() {
 			continue
 		}
-		b, err := os.ReadFile(filepath.Join("/proc", e.Name(), "comm"))
+		b, err := os.ReadFile(filepath.Join(linuxProcRoot, e.Name(), "comm"))
 		if err != nil {
 			continue
 		}
@@ -32,7 +34,7 @@ func linuxProcessRunning(names ...string) bool {
 }
 
 func CS2Running() bool {
-	return linuxProcessRunning("cs2", "cs2linux")
+	return linuxProcessRunning("cs2", "cs2linux", "cs2_linux", "cs2.exe")
 }
 
 func SteamRunning() bool {

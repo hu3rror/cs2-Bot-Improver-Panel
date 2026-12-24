@@ -168,5 +168,9 @@
   "settings.preInstallFileBackupsLatest": "Uusin varmuuskopio: {name}",
   "settings.preInstallFileBackupsEmpty": "Ei vielä asennusta edeltäviä tiedostovarmuuskopioita.",
   "settings.preInstallFileBackupsOpen": "Avaa varmuuskopioiden kansio",
-  "upstream.successPreInstallFileBackup": "Upstream-patch {tag} asennettiin. {count} muokatun tiedoston varmuuskopio tallennettiin kohteeseen {dir}."
+  "upstream.successPreInstallFileBackup": "Upstream-patch {tag} asennettiin. {count} muokatun tiedoston varmuuskopio tallennettiin kohteeseen {dir}.",
+  "updates.managed": "Paneelin päivityksiä hallinnoi paketinhallinta.",
+  "upstream.platform": "CS2-alusta: {platform}",
+  "platform.windows": "Windows",
+  "platform.linux": "Linux"
 }

@@ -256,11 +256,15 @@ func LaunchCS2(csgo string, insecure bool) (LaunchResult, error) {
 	case "darwin":
 		cmd = exec.Command("open", append([]string{"-a", "Steam", "--args"}, args...)...)
 	default:
-		steam, err := exec.LookPath("steam")
+		if steam, err := exec.LookPath("steam"); err == nil {
+			cmd = exec.Command(steam, args...)
+			break
+		}
+		flatpak, err := exec.LookPath("flatpak")
 		if err != nil {
 			return LaunchResult{}, fmt.Errorf("steam executable not found: %w", err)
 		}
-		cmd = exec.Command(steam, args...)
+		cmd = exec.Command(flatpak, append([]string{"run", "com.valvesoftware.Steam"}, args...)...)
 	}
 	if err := cmd.Start(); err != nil {
 		return LaunchResult{}, fmt.Errorf("launch steam: %w", err)
