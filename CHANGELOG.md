@@ -1,3 +1,8 @@
+## 0.6.0
+
+- Back up locally modified Upstream patch files before install and update.
+- Keep the three newest Pre-install file backups and show them in Settings.
+
 ## 0.5.1
 
 - Reduce memory usage during Upstream patch verification by streaming module reads in 1 MiB chunks.
