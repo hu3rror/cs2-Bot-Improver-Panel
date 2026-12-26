@@ -9,7 +9,7 @@ This directory is the maintained source for verifying the user-facing behavior o
 - Run `.agents/skills/verify-cs2-panel/scripts/verify-panel.sh doctor proof1` and require `doctor: OK`.
 - Open the driving session once: `.agents/skills/verify-cs2-panel/scripts/verify-panel.sh auto proof1 open`.
 - Dismiss the first-run language dialog by pressing the `English` button; the Overview page then shows the seeded CS2 install.
-- Seeds: a fake CS2 install under `home/.steam/steam/steamapps/common/Counter-Strike Global Offensive/game/csgo` with realistic `gameinfo.gi` (online mode), three `cfg/my_bot_*_config.cfg` files, `overrides/` bot profiles, and `addons/counterstrikesharp/configs/core.json` with `FollowCS2ServerGuidelines: true`. No real CS2, Steam manifest, or installed patch exists.
+- Seeds: a fake CS2 install under `home/.steam/steam/steamapps/common/Counter-Strike Global Offensive/game/csgo` with realistic `gameinfo.gi` (online mode), `pak01_dir.vpk`, three `cfg/my_bot_*_config.cfg` files (seed state: `bot_aim head`, `bot_nades more`, select `weapons` only; rules overtime on, C4 40, molotov 0.5), `overrides/<Low|Medium|High>/botprofile.vpk` plus `overrides/botprofile.vpk` at Medium, and `addons/counterstrikesharp/configs/core.json` with `FollowCS2ServerGuidelines: true`. No real CS2, Steam manifest (`appmanifest_730.acf`), `userdata`/`localconfig.vdf`, installed patch, or pre-install backups exist. The file check reports 557 of 566 files missing, and the patch status starts as Not installed.
 - Never drive an instance that was not started by this verification run. Each run id has its own config, cache, runtime lock, and fixture, so separate run ids can run side by side.
 
 ## Driving conventions
@@ -48,4 +48,6 @@ Keep implementation details out of the map. Name only user paths, stable handles
 - [Bot loadout](./bot-loadout.md) covers bot item category toggles, server-guidelines gating, and persistence.
 - [Rules](./rules.md) covers rule checkboxes, C4 timer and molotov multiplier fields, validation limits, and reset.
 - [Console commands](./console-commands.md) covers quick copy commands, parameterized bot commands, roster/team buy controls, and copy feedback.
-- [Panel settings](./panel-settings.md) covers language, appearance, installation paths, backups, and update checking.
+- [Overview](./overview.md) covers game mode, difficulty, aim and grenade style cards, the Start CS2 button, file-check and patch status entries, and their dialogs.
+- [Upstream patch](./upstream-patch.md) covers patch status and check details, the upstream row in settings, install/update confirmation, and pre-install backups.
+- [Panel settings](./panel-settings.md) covers language, appearance, installation paths, backup locations, update checking, and the About card.

@@ -25,7 +25,7 @@ Start a fresh instance:
 .agents/skills/verify-cs2-panel/scripts/verify-panel.sh start proof1
 ```
 
-`start` creates `/tmp/cs2bi-verify/proof1/instance/` with private `home`, `config`, `cache`, `runtime`, a seeded CS2 install under `home/.steam/steam/steamapps/common/Counter-Strike Global Offensive/game/csgo` (realistic `gameinfo.gi`, `pak01_dir.vpk`, three `cfg/my_bot_*_config.cfg`, `overrides/` bot profiles, `addons/counterstrikesharp/configs/core.json`), launches the app, and waits until `/tmp/cs2bi-verify/proof1/instance/automation.sock` exists. Ready means the socket exists and `doctor` passes; the app opens on the language dialog on first run because config starts empty. Output prints the PID, socket, and evidence directory.
+`start` creates `/tmp/cs2bi-verify/proof1/instance/` with private `home`, `config`, `cache`, `runtime`, a seeded CS2 install under `home/.steam/steam/steamapps/common/Counter-Strike Global Offensive/game/csgo` (realistic `gameinfo.gi`, `pak01_dir.vpk`, three `cfg/my_bot_*_config.cfg`, `overrides/` bot profiles, `addons/counterstrikesharp/configs/core.json`), launches the app, and waits until `/tmp/cs2bi-verify/proof1/instance/automation.sock` exists. The fixture has no Steam manifest, `userdata`/`localconfig.vdf`, installed patch, or pre-install backups. Ready means the socket exists and `doctor` passes; the app opens on the language dialog on first run because config starts empty. Output prints the PID, socket, and evidence directory.
 
 The default environment root is `/tmp/cs2bi-verify`; set `CS2BI_VERIFY_ROOT` to move it. Never launch `/tmp/cs2bi-verify/tools/cs2bi-panel-e2e` directly without the instance environment (`HOME`, `XDG_CONFIG_HOME`, `XDG_CACHE_HOME`, private mode-700 `XDG_RUNTIME_DIR`, and `MYGO_AUTOMATION` socket). `start` only refuses when the recorded PID is still alive.
 
@@ -66,7 +66,7 @@ On first run, dismiss the language dialog by pressing the `English` button ref (
 
 - Switch mode: press the `@ref` of `Play against bots` or `Online play` on Overview, then confirm the `Mode changed` text and the `gameinfo.gi` side effect.
 - Navigate: press the sidebar tree item by label (`Drop Knives`, `Bot loadout`, `Rules`, `Console commands`, `Panel settings`).
-- Copy commands: press a command button, then inspect the toast text. The headless backend has a clipboard stub; side-effect proof is the toast (`Copied` or `Copy failed`).
+- Copy commands: press a command button, then inspect the toast text. The headless backend has a clipboard stub; side-effect proof is the toast (`Copied to clipboard` or `Could not copy`).
 
 The automation CLI skills doc is available with `/tmp/cs2bi-verify/tools/mygo-automation skills`; command help is `mygo-automation help <command>`. Global flags such as `--session` must come after the subcommand (the wrapper already sets the session).
 
@@ -81,7 +81,8 @@ Proof standards:
 - Verify side effects on disk alongside the UI. Read-only checks on the instance files are valid evidence:
   - config: `/tmp/cs2bi-verify/proof1/instance/config/CS2 Bot Improver Panel/config.json`
   - CS2 files: `/tmp/cs2bi-verify/proof1/instance/home/.steam/steam/steamapps/common/Counter-Strike Global Offensive/game/csgo/`
-  - one-time backups: `/tmp/cs2bi-verify/proof1/instance/config/com.cs2botimprover.panel/backups/<seeded absolute csgo path>/`
+  - one-time edit backups: `/tmp/cs2bi-verify/proof1/instance/config/com.cs2botimprover.panel/backups/tmp/cs2bi-verify/proof1/instance/home/.steam/steam/steamapps/common/Counter-Strike Global Offensive/game/csgo/` (the seeded install path without its leading slash)
+  - pre-install patch backups: `/tmp/cs2bi-verify/proof1/instance/config/com.cs2botimprover.panel/backups/upstream/` (absent in the seeded fixture)
 - Record the feature ID and entry point with every artifact. Redirect snapshot output to a text file:
   ```bash
   .agents/skills/verify-cs2-panel/scripts/verify-panel.sh auto proof1 snapshot -i > /tmp/cs2bi-verify/proof1/evidence/<feature>/<step>.txt
