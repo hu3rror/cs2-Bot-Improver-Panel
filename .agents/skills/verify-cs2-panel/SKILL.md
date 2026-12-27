@@ -17,7 +17,7 @@ Build once per code change:
 .agents/skills/verify-cs2-panel/scripts/verify-panel.sh build
 ```
 
-This writes `/tmp/cs2bi-verify/tools/cs2bi-panel-e2e` (repo source + `e2e` tag) and `/tmp/cs2bi-verify/tools/mygo-automation` built from the module's pinned mygo (`v1.0.0-beta.15`).
+This writes `/tmp/cs2bi-verify/tools/cs2bi-panel-e2e` (repo source + `e2e` tag) and `/tmp/cs2bi-verify/tools/mygo-automation` built from the module's pinned mygo (`v1.0.0-beta.17`).
 
 Start a fresh instance:
 

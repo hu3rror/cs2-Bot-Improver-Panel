@@ -1,3 +1,8 @@
+## Unreleased
+
+- Update the mygo framework to v1.0.0-beta.17 with per-platform file associations, tray automation controls, Linux GL fallback, macOS notarization and updater fixes, shorter Windows automation socket paths, and typed input, split, and drag-axis API changes.
+- Omit duplicate accessible descriptions when a tooltip repeats an element name.
+
 ## 0.7.3
 
 - Avoid stale Windows file cache entries after rapid same-size edits that preserve modification time.
