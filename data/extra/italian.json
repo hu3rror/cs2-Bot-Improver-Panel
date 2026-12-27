@@ -202,5 +202,8 @@
   "errcat.custom_recipe": "La ricetta Personalizzato non è valida.",
   "errcat.custom_generation": "Impossibile generare il profilo Personalizzato.",
   "errcat.custom_validation": "Il profilo Personalizzato generato non ha superato la convalida.",
-  "errcat.custom_verification": "Verifica del profilo Personalizzato non riuscita."
+  "errcat.custom_verification": "Verifica del profilo Personalizzato non riuscita.",
+  "custom.timingInfo": "Controlla il tempo di reazione, il ritardo di attacco e la velocità di acquisizione del bersaglio. Valori bassi reagiscono e acquisiscono più lentamente; valori alti reagiscono e acquisiscono più rapidamente. Abbassalo se i bot reagiscono troppo in fretta, o alzalo se sembrano lenti.",
+  "custom.motionInfo": "Controlla l’accelerazione di rotazione, la velocità di tracciamento, il raggio di osservazione e il movimento di schivata. Valori bassi si muovono e tracciano più lentamente; valori alti ruotano e tracciano più rapidamente. Abbassalo se i bot sembrano troppo agili, o alzalo se il tracciamento sembra lento.",
+  "custom.precisionInfo": "Controlla le tolleranze di acquisizione della mira e dell’angolo di prontezza. Valori bassi consentono un errore di mira maggiore; valori alti restringono le tolleranze e mirano con più precisione. Abbassalo se i bot mirano troppo precisamente, o alzalo se mancano il bersaglio troppo spesso."
 }

@@ -202,5 +202,8 @@
   "errcat.custom_recipe": "Công thức Tùy chỉnh không hợp lệ.",
   "errcat.custom_generation": "Không thể tạo hồ sơ Tùy chỉnh.",
   "errcat.custom_validation": "Hồ sơ Tùy chỉnh được tạo không vượt qua xác thực.",
-  "errcat.custom_verification": "Xác minh hồ sơ Tùy chỉnh thất bại."
+  "errcat.custom_verification": "Xác minh hồ sơ Tùy chỉnh thất bại.",
+  "custom.timingInfo": "Điều khiển thời gian phản ứng, độ trễ tấn công và tốc độ tiếp nhận mục tiêu. Giá trị thấp phản ứng và tiếp nhận chậm hơn; giá trị cao nhanh hơn. Giảm nếu bot phản ứng quá nhanh, hoặc tăng nếu bot có vẻ chậm chạp.",
+  "custom.motionInfo": "Điều khiển gia tốc xoay, tốc độ theo dõi, phạm vi quan sát và chuyển động né tránh. Giá trị thấp di chuyển và theo dõi chậm hơn; giá trị cao xoay và theo dõi nhanh hơn. Giảm nếu bot có vẻ quá lanh lẹ, hoặc tăng nếu theo dõi có vẻ chậm.",
+  "custom.precisionInfo": "Điều khiển dung sai tiếp nhận ngắm và góc sẵn sàng. Giá trị thấp cho phép sai số ngắm lớn hơn; giá trị cao siết chặt dung sai và ngắm chính xác hơn. Giảm nếu bot ngắm quá chính xác, hoặc tăng nếu bot bắn trượt quá thường xuyên."
 }

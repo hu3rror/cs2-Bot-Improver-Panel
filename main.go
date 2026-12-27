@@ -72,6 +72,7 @@ type App struct {
 
 	customRangeIdx, customPendingDiff           *ui.Signal[int]
 	customGuardOpen                             *ui.Signal[bool]
+	customRecipeRev                             *ui.Signal[int]
 	customTiming, customMotion, customPrecision *ui.Signal[float64]
 	customEditor                                core.CustomRecipe
 	customApplied                               core.CustomRecipe
@@ -204,6 +205,7 @@ func newAppWithCatalogSource(cfgPath string, cfg core.Config, newSource func() (
 		customMotion:      ui.NewSignal(float64(sliders.Motion)),
 		customPrecision:   ui.NewSignal(float64(sliders.Precision)),
 		customGuardOpen:   ui.NewSignal(false),
+		customRecipeRev:   ui.NewSignal(0),
 		customPendingDiff: ui.NewSignal(noDifficultySelection),
 		customEditor:      editor,
 		customApplied:     applied,

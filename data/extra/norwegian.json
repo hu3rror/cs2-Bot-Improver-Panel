@@ -202,5 +202,8 @@
   "errcat.custom_recipe": "Den tilpassede oppskriften er ugyldig.",
   "errcat.custom_generation": "Kunne ikke generere den tilpassede profilen.",
   "errcat.custom_validation": "Den genererte tilpassede profilen bestod ikke valideringen.",
-  "errcat.custom_verification": "Verifisering av den tilpassede profilen mislyktes."
+  "errcat.custom_verification": "Verifisering av den tilpassede profilen mislyktes.",
+  "custom.timingInfo": "Styrer reaksjonstid, angrepsforsinkelse og hastighet for målanskaffelse. Lavere verdier reagerer og anskaffer saktere; høyere verdier reagerer og anskaffer raskere. Senk den hvis boter reagerer for raskt, eller øk den hvis de virker trege.",
+  "custom.motionInfo": "Styrer svingakselerasjon, sporingshastighet, utsynsområde og unngåelsesbevegelse. Lavere verdier beveger og sporer saktere; høyere verdier svinger og sporer raskere. Senk den hvis boter virker for smidige, eller øk den hvis sporing virker langsom.",
+  "custom.precisionInfo": "Styrer toleransene for sikteanskaffelse og klar-vinkel. Lavere verdier tillater større siktefeil; høyere verdier strammer toleransene og sikter mer presist. Senk den hvis boter sikter for presist, eller øk den hvis de bommer for ofte."
 }

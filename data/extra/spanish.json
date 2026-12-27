@@ -202,5 +202,8 @@
   "errcat.custom_recipe": "La receta Personalizado no es válida.",
   "errcat.custom_generation": "No se pudo generar el perfil Personalizado.",
   "errcat.custom_validation": "El perfil Personalizado generado no superó la validación.",
-  "errcat.custom_verification": "Falló la verificación del perfil Personalizado."
+  "errcat.custom_verification": "Falló la verificación del perfil Personalizado.",
+  "custom.timingInfo": "Controla el tiempo de reacción, el retraso de ataque y la velocidad de adquisición de objetivo. Los valores bajos reaccionan y adquieren más lentamente; los altos reaccionan y adquieren más rápido. Bájalo si los bots reaccionan demasiado rápido o súbelo si se sienten lentos.",
+  "custom.motionInfo": "Controla la aceleración de giro, la velocidad de seguimiento, el rango de observación y el movimiento de esquiva. Los valores bajos se mueven y siguen más lentamente; los altos giran y siguen más rápido. Bájalo si los bots se sienten demasiado ágiles o súbelo si el seguimiento se siente lento.",
+  "custom.precisionInfo": "Controla las tolerancias de adquisición de puntería y ángulo de preparación. Los valores bajos permiten mayor error de puntería; los altos ajustan las tolerancias y apuntan con más precisión. Bájalo si los bots apuntan con demasiada precisión o súbelo si fallan demasiado."
 }

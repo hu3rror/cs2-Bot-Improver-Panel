@@ -202,5 +202,8 @@
   "errcat.custom_recipe": "Özel tarif geçersiz.",
   "errcat.custom_generation": "Özel profil oluşturulamadı.",
   "errcat.custom_validation": "Oluşturulan Özel profil doğrulamayı geçemedi.",
-  "errcat.custom_verification": "Özel profil doğrulaması başarısız oldu."
+  "errcat.custom_verification": "Özel profil doğrulaması başarısız oldu.",
+  "custom.timingInfo": "Tepki süresini, saldırı gecikmesini ve hedef edinme hızını kontrol eder. Düşük değerler daha yavaş tepki verir ve hedef edinir; yüksek değerler daha hızlıdır. Botlar çok hızlı tepki veriyorsa düşürün, ağır kalıyorsa yükseltin.",
+  "custom.motionInfo": "Dönüş ivmesini, takip hızını, etrafa bakma menzilini ve kaçınma hareketini kontrol eder. Düşük değerler daha yavaş hareket eder ve takip eder; yüksek değerler daha hızlı döner ve takip eder. Botlar fazla çevik geliyorsa düşürün, takip yavaş geliyorsa yükseltin.",
+  "custom.precisionInfo": "Nişan alma edinme ve hazır açı toleranslarını kontrol eder. Düşük değerler daha geniş nişan hatasına izin verir; yüksek değerler toleransları daraltır ve daha hassas nişan alır. Botlar fazla isabetli nişan alıyorsa düşürün, sık sık ıskalıyorsa yükseltin."
 }

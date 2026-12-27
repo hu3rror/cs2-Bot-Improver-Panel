@@ -73,6 +73,7 @@ func (a *App) customDirtyReactive() bool {
 	a.customMotion.Get()
 	a.customPrecision.Get()
 	a.customRangeIdx.Get()
+	a.customRecipeRev.Get()
 	return a.customDirty()
 }
 
@@ -120,6 +121,7 @@ func (a *App) restoreAppliedCustomEditor() {
 		base = copyCustomRecipe(a.customApplied)
 	}
 	a.customEditor = copyCustomRecipe(base)
+	a.customRecipeRev.Set(a.customRecipeRev.Peek() + 1)
 	a.loadCustomSignals()
 }
 
@@ -226,6 +228,7 @@ func (a *App) applyCustomDifficulty() {
 	}
 	a.customApplied = copyCustomRecipe(recipe)
 	a.customHasApplied = true
+	a.customRecipeRev.Set(a.customRecipeRev.Peek() + 1)
 	a.customSelected = true
 	a.customPreviewing = false
 	a.cfg.Difficulty = core.CustomDifficultyLevel
@@ -289,9 +292,12 @@ func (a *App) customGuardDialog() {
 	})
 }
 
-func (a *App) customSliderRow(label string, sig *ui.Signal[float64]) {
+func (a *App) customSliderRow(label, infoKey string, sig *ui.Signal[float64]) {
 	ui.Row().Style(s.Align(s.Center), s.Gap(currentTheme().Space(3))).Children(func() {
-		ui.Text(label).Style(s.Width(90))
+		ui.Row().Style(s.Align(s.Center), s.Gap(currentTheme().Space(1.5)), s.Width(130)).Children(func() {
+			ui.Text(label)
+			infoIcon(func() string { return a.T(infoKey) })
+		})
 		ui.Text("0").Style(s.Of(smallStyle(), s.TextColor(s.Palette.TextMuted)))
 		ui.StepSlider(sig, 0, 100, 5).Label(label).Style(s.Width(260)).OnChange(func() { a.customSliderChanged() })
 		ui.Text("100").Style(s.Of(smallStyle(), s.TextColor(s.Palette.TextMuted)))
@@ -315,9 +321,9 @@ func (a *App) customDifficultyControls() {
 		ui.Show(func() bool { return !a.customRangeReady() }, func() {
 			ui.Text(a.T("custom.rangeUnavailable")).Style(s.Of(smallStyle(), s.TextColor(s.Palette.Danger)))
 		})
-		a.customSliderRow(a.T("custom.timing"), a.customTiming)
-		a.customSliderRow(a.T("custom.motion"), a.customMotion)
-		a.customSliderRow(a.T("custom.precision"), a.customPrecision)
+		a.customSliderRow(a.T("custom.timing"), "custom.timingInfo", a.customTiming)
+		a.customSliderRow(a.T("custom.motion"), "custom.motionInfo", a.customMotion)
+		a.customSliderRow(a.T("custom.precision"), "custom.precisionInfo", a.customPrecision)
 		ui.Row().Style(s.Align(s.Center), s.Gap(currentTheme().Space(2.5)), s.Wrap(true)).Children(func() {
 			ui.Text(func() string { return a.customStateLabel() }).Style(smallStyle())
 			ui.Show(a.customDirtyReactive, func() {

@@ -552,3 +552,70 @@ func TestCustomDifficultyUpdateFailureReporting(t *testing.T) {
 		t.Fatalf("raw baseline error leaked: %v", btt.Texts())
 	}
 }
+
+func TestCustomDifficultyApplyWhileAlreadyActiveClearsDirtyState(t *testing.T) {
+	csgo := customDifficultyCSGO(t)
+	_, a := newCustomDifficultyApp(t, csgo, "Medium", "")
+	tt := ui.NewTester(a.view, 980, 700)
+	tt.Frame()
+	if err := tt.Click(a.T("diff.custom")); err != nil {
+		t.Fatal(err)
+	}
+	tt.Frame()
+	if err := tt.Click(a.T("custom.apply")); err != nil {
+		t.Fatalf("first Apply: %v", err)
+	}
+	tt.Frame()
+	if a.diff.Get().Current != core.CustomDifficultyLevel {
+		t.Fatalf("difficulty after first Apply = %q", a.diff.Get().Current)
+	}
+	focusCustomSlider(t, tt, a.T("custom.timing"))
+	tt.Key(0, ui.KeyEnd)
+	tt.Frame()
+	if !tt.HasText(a.T("custom.unsaved")) {
+		t.Fatalf("unsaved label missing after edit: %v", tt.Texts())
+	}
+	if err := tt.Click(a.T("custom.apply")); err != nil {
+		t.Fatalf("second Apply: %v", err)
+	}
+	tt.Frame()
+	if tt.HasText(a.T("custom.unsaved")) {
+		t.Fatalf("unsaved label still shown after Apply while Custom active: %v", tt.Texts())
+	}
+	applyInfo, ok := tt.AccessByRole(ui.RoleButton, a.T("custom.apply"))
+	if !ok || !applyInfo.Disabled {
+		t.Fatalf("Apply after second Apply = %+v, want disabled", applyInfo)
+	}
+}
+
+func TestCustomDifficultyParameterInfoIcons(t *testing.T) {
+	csgo := customDifficultyCSGO(t)
+	_, a := newCustomDifficultyApp(t, csgo, "Medium", "")
+	tt := ui.NewTester(a.view, 980, 700)
+	tt.Frame()
+	if err := tt.Click(a.T("diff.custom")); err != nil {
+		t.Fatalf("click Custom: %v", err)
+	}
+	tt.Frame()
+	for _, key := range []string{"custom.timingInfo", "custom.motionInfo", "custom.precisionInfo"} {
+		want := a.T(key)
+		found := false
+		for _, info := range tt.AccessAll() {
+			if info.Role == ui.RoleButton {
+				continue
+			}
+			if info.Description == want {
+				found = true
+				break
+			}
+		}
+		if !found {
+			t.Fatalf("info icon with description %q not found", want)
+		}
+	}
+	for _, info := range tt.AccessAll() {
+		if info.Role == ui.RoleButton && strings.HasPrefix(info.Name, "custom.") {
+			t.Fatalf("unexpected clickable info button: %+v", info)
+		}
+	}
+}

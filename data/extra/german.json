@@ -202,5 +202,8 @@
   "errcat.custom_recipe": "Das benutzerdefinierte Rezept ist ungültig.",
   "errcat.custom_generation": "Das benutzerdefinierte Profil konnte nicht erzeugt werden.",
   "errcat.custom_validation": "Das erzeugte benutzerdefinierte Profil hat die Validierung nicht bestanden.",
-  "errcat.custom_verification": "Die Prüfung des benutzerdefinierten Profils ist fehlgeschlagen."
+  "errcat.custom_verification": "Die Prüfung des benutzerdefinierten Profils ist fehlgeschlagen.",
+  "custom.timingInfo": "Steuert Reaktionszeit, Angriffsverzögerung und Geschwindigkeit der Zielerfassung. Niedrigere Werte reagieren und erfassen langsamer; höhere Werte reagieren und erfassen schneller. Verringere den Wert, wenn Bots zu schnell reagieren, oder erhöhe ihn, wenn sie träge wirken.",
+  "custom.motionInfo": "Steuert Drehbeschleunigung, Verfolgungsgeschwindigkeit, Blickbereich und Ausweichbewegung. Niedrigere Werte bewegen und verfolgen langsamer; höhere Werte drehen und verfolgen schneller. Verringere den Wert, wenn Bots zu agil wirken, oder erhöhe ihn, wenn die Verfolgung langsam wirkt.",
+  "custom.precisionInfo": "Steuert die Toleranzen für Zielerfassung und Bereitschaftswinkel. Niedrigere Werte erlauben größere Zielfehler; höhere Werte verkleinern die Toleranzen und zielen genauer. Verringere den Wert, wenn Bots zu genau zielen, oder erhöhe ihn, wenn sie zu oft danebenliegen."
 }

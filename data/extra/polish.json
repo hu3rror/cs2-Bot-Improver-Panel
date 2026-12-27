@@ -202,5 +202,8 @@
   "errcat.custom_recipe": "Własna receptura jest nieprawidłowa.",
   "errcat.custom_generation": "Nie udało się wygenerować własnego profilu.",
   "errcat.custom_validation": "Wygenerowany własny profil nie przeszedł walidacji.",
-  "errcat.custom_verification": "Weryfikacja własnego profilu nie powiodła się."
+  "errcat.custom_verification": "Weryfikacja własnego profilu nie powiodła się.",
+  "custom.timingInfo": "Steruje czasem reakcji, opóźnieniem ataku i szybkością przejmowania celu. Niższe wartości reagują i przejmują wolniej; wyższe — szybciej. Obniż, jeśli boty reagują zbyt szybko, lub podnieś, jeśli wydają się ospałe.",
+  "custom.motionInfo": "Steruje przyspieszeniem obrotu, szybkością śledzenia, zakresem rozglądania się i ruchem uniku. Niższe wartości poruszają się i śledzą wolniej; wyższe — szybciej. Obniż, jeśli boty wydają się zbyt zwinne, lub podnieś, jeśli śledzenie wydaje się wolne.",
+  "custom.precisionInfo": "Steruje tolerancjami przejmowania celu i kąta gotowości. Niższe wartości pozwalają na większy błąd celowania; wyższe zaostrzają tolerancje i celują dokładniej. Obniż, jeśli boty celują zbyt dokładnie, lub podnieś, jeśli zbyt często chybiają."
 }

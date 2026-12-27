@@ -202,5 +202,8 @@
   "errcat.custom_recipe": "Det anpassade receptet är ogiltigt.",
   "errcat.custom_generation": "Det gick inte att generera den anpassade profilen.",
   "errcat.custom_validation": "Den genererade anpassade profilen klarade inte valideringen.",
-  "errcat.custom_verification": "Verifiering av den anpassade profilen misslyckades."
+  "errcat.custom_verification": "Verifiering av den anpassade profilen misslyckades.",
+  "custom.timingInfo": "Styr reaktionstid, attackfördröjning och hastighet för målhämtning. Lägre värden reagerar och hämtar mål långsammare; högre värden reagerar och hämtar snabbare. Sänk den om botar reagerar för snabbt, eller höj den om de känns tröga.",
+  "custom.motionInfo": "Styr svängacceleration, spårningshastighet, utsiktsområde och undvikanderörelse. Lägre värden rör sig och spårar långsammare; högre värden svänger och spårar snabbare. Sänk den om botar känns för smidiga, eller höj den om spårningen känns långsam.",
+  "custom.precisionInfo": "Styr toleranserna för siktinhämtning och beredskapsvinkel. Lägre värden tillåter större siktfel; högre värden stramar åt toleranserna och siktar mer exakt. Sänk den om botar siktar för exakt, eller höj den om de missar för ofta."
 }

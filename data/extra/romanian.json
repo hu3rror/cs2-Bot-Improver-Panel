@@ -202,5 +202,8 @@
   "errcat.custom_recipe": "Rețeta Personalizat este invalidă.",
   "errcat.custom_generation": "Profilul Personalizat nu a putut fi generat.",
   "errcat.custom_validation": "Profilul Personalizat generat nu a trecut validarea.",
-  "errcat.custom_verification": "Verificarea profilului Personalizat a eșuat."
+  "errcat.custom_verification": "Verificarea profilului Personalizat a eșuat.",
+  "custom.timingInfo": "Controlează timpul de reacție, întârzierea atacului și viteza de achiziție a țintei. Valorile mici reacționează și achiziționează mai lent; valorile mari reacționează și achiziționează mai rapid. Scădeți-l dacă boții reacționează prea rapid sau creșteți-l dacă par lenți.",
+  "custom.motionInfo": "Controlează accelerația virajului, viteza de urmărire, raza de observare și mișcarea de eschivare. Valorile mici se mișcă și urmăresc mai lent; valorile mari virează și urmăresc mai rapid. Scădeți-l dacă boții par prea agili sau creșteți-l dacă urmărirea pare lentă.",
+  "custom.precisionInfo": "Controlează toleranțele de achiziție a țintei și unghiul de pregătire. Valorile mici permit erori mai mari de țintire; valorile mari strâng toleranțele și țintesc mai precis. Scădeți-l dacă boții țintesc prea precis sau creșteți-l dacă ratează prea des."
 }

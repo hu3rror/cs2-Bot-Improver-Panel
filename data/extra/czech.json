@@ -202,5 +202,8 @@
   "errcat.custom_recipe": "Vlastní recept je neplatný.",
   "errcat.custom_generation": "Vlastní profil se nepodařilo vygenerovat.",
   "errcat.custom_validation": "Vygenerovaný vlastní profil neprošel ověřením.",
-  "errcat.custom_verification": "Ověření vlastního profilu selhalo."
+  "errcat.custom_verification": "Ověření vlastního profilu selhalo.",
+  "custom.timingInfo": "Řídí reakční dobu, zpoždění střelby a rychlost získání cíle. Nižší hodnoty reagují a získávají cíl pomaleji; vyšší hodnoty reagují a získávají cíl rychleji. Snižte je, pokud boti reagují příliš rychle, nebo zvyšte, pokud působí zpomaleně.",
+  "custom.motionInfo": "Řídí zrychlení otáčení, rychlost sledování, rozsah rozhlížení a pohyb při uhýbání. Nižší hodnoty se pohybují a sledují pomaleji; vyšší hodnoty se otáčejí a sledují rychleji. Snižte je, pokud boti působí příliš hbitě, nebo zvyšte, pokud sledování působí pomalu.",
+  "custom.precisionInfo": "Řídí tolerance zaměření a připraveného úhlu. Nižší hodnoty povolují větší chybu míření; vyšší hodnoty tolerance zužují a míření zpřesňují. Snižte je, pokud boti míří příliš přesně, nebo zvyšte, pokud často míjejí."
 }

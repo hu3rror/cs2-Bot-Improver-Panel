@@ -202,5 +202,8 @@
   "errcat.custom_recipe": "Mukautettu resepti on virheellinen.",
   "errcat.custom_generation": "Mukautettua profiilia ei voitu luoda.",
   "errcat.custom_validation": "Luotu mukautettu profiili ei läpäissyt validointia.",
-  "errcat.custom_verification": "Mukautetun profiilin varmennus epäonnistui."
+  "errcat.custom_verification": "Mukautetun profiilin varmennus epäonnistui.",
+  "custom.timingInfo": "Säätää reaktioaikaa, hyökkäysviivettä ja maalin hankintanopeutta. Pienemmät arvot reagoivat ja hankkivat hitaammin; suuremmat arvot reagoivat ja hankkivat nopeammin. Laske, jos botit reagoivat liian nopeasti, tai nosta, jos ne tuntuvat hitailta.",
+  "custom.motionInfo": "Säätää käännöskiihtyvyyttä, seurantanopeutta, ympärille katsomisen aluetta ja väistöliikettä. Pienemmät arvot liikkuvat ja seuraavat hitaammin; suuremmat arvot kääntyvät ja seuraavat nopeammin. Laske, jos botit tuntuvat liian ketteriltä, tai nosta, jos seuranta tuntuu hitaalta.",
+  "custom.precisionInfo": "Säätää tähtäyksen hankinnan ja valmiuskulman toleransseja. Pienemmät arvot sallivat suuremman tähtäysvirheen; suuremmat arvot kiristävät toleransseja ja tarkentavat tähtäystä. Laske, jos botit tähtäävät liian tarkasti, tai nosta, jos ne ohittavat liian usein."
 }

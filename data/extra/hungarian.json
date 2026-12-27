@@ -202,5 +202,8 @@
   "errcat.custom_recipe": "Az egyéni recept érvénytelen.",
   "errcat.custom_generation": "Nem sikerült létrehozni az egyéni profilt.",
   "errcat.custom_validation": "A létrehozott egyéni profil nem felelt meg az ellenőrzésnek.",
-  "errcat.custom_verification": "Az egyéni profil ellenőrzése sikertelen."
+  "errcat.custom_verification": "Az egyéni profil ellenőrzése sikertelen.",
+  "custom.timingInfo": "A reakcióidőt, a támadási késleltetést és a célfelvétel sebességét szabályozza. Az alacsonyabb értékek lassabban reagálnak és vesznek fel célt; a magasabbak gyorsabban. Csökkentse, ha a botok túl gyorsan reagálnak, vagy növelje, ha lassúnak tűnnek.",
+  "custom.motionInfo": "A fordulási gyorsulást, a követési sebességet, a körülnézési tartományt és a kitérési mozgást szabályozza. Az alacsonyabb értékek lassabban mozognak és követnek; a magasabbak gyorsabban fordulnak és követnek. Csökkentse, ha a botok túl fürgék, vagy növelje, ha a követés lassúnak tűnik.",
+  "custom.precisionInfo": "A célzásfelvétel és a készszög tűréseit szabályozza. Az alacsonyabb értékek nagyobb célzási hibát engednek; a magasabbak szűkítik a tűréseket és pontosabban céloznak. Csökkentse, ha a botok túl pontosan céloznak, vagy növelje, ha túl gyakran mellélőnek."
 }

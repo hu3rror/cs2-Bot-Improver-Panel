@@ -202,5 +202,8 @@
   "errcat.custom_recipe": "Resep Kustom tidak valid.",
   "errcat.custom_generation": "Tidak dapat membuat profil Kustom.",
   "errcat.custom_validation": "Profil Kustom yang dihasilkan gagal validasi.",
-  "errcat.custom_verification": "Verifikasi profil Kustom gagal."
+  "errcat.custom_verification": "Verifikasi profil Kustom gagal.",
+  "custom.timingInfo": "Mengatur waktu reaksi, jeda serangan, dan kecepatan pengambilan target. Nilai lebih rendah bereaksi dan mengambil target lebih lambat; nilai lebih tinggi lebih cepat. Turunkan jika bot bereaksi terlalu cepat, atau naikkan jika terasa lambat.",
+  "custom.motionInfo": "Mengatur akselerasi belok, kecepatan pelacakan, jangkauan pandang, dan gerakan menghindar. Nilai lebih rendah bergerak dan melacak lebih lambat; nilai lebih tinggi berbelok dan melacak lebih cepat. Turunkan jika bot terasa terlalu gesit, atau naikkan jika pelacakan terasa lambat.",
+  "custom.precisionInfo": "Mengatur toleransi pengambilan bidikan dan sudut siap. Nilai lebih rendah memungkinkan kesalahan bidik lebih besar; nilai lebih tinggi memperketat toleransi dan membidik lebih tepat. Turunkan jika bot membidik terlalu akurat, atau naikkan jika sering meleset."
 }

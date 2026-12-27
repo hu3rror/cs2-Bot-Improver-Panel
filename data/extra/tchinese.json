@@ -202,5 +202,8 @@
   "errcat.custom_recipe": "Custom 配方無效。",
   "errcat.custom_generation": "無法產生 Custom 設定。",
   "errcat.custom_validation": "產生的 Custom 設定未通過驗證。",
-  "errcat.custom_verification": "Custom 設定驗證失敗。"
+  "errcat.custom_verification": "Custom 設定驗證失敗。",
+  "custom.timingInfo": "控制反應時間、開火延遲與目標捕捉速度。數值越低，反應和捕捉越慢；數值越高，反應和捕捉越快。建議：bot 反應太快時調低；bot 顯得遲鈍時調高。",
+  "custom.motionInfo": "控制轉向加速、追蹤速度、觀察範圍與閃避動作。數值越低，移動和追蹤越慢；數值越高，轉向和追蹤越快。建議：bot 過於靈活時調低；追蹤跟不上目標時調高。",
+  "custom.precisionInfo": "控制瞄準捕捉與待機角度容差。數值越低，允許的瞄準誤差越大；數值越高，容差越小、瞄準越精準。建議：bot 瞄準過於精準時調低；bot 經常瞄偏時調高。"
 }
