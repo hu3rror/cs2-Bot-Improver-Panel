@@ -351,6 +351,11 @@ func TestCustomDifficultyDirtyGuardKeepEditingAndDiscard(t *testing.T) {
 	if !tt.HasText(a.T("custom.guardTitle")) {
 		t.Fatalf("dirty guard not shown: %v", tt.Texts())
 	}
+	keepInfo, keepOK := tt.AccessByRole(ui.RoleButton, a.T("custom.keepEditing"))
+	discardInfo, discardOK := tt.AccessByRole(ui.RoleButton, a.T("custom.discard"))
+	if !keepOK || !discardOK || keepInfo.Bounds.X >= discardInfo.Bounds.X {
+		t.Fatalf("guard button order = keep %+v, discard %+v", keepInfo, discardInfo)
+	}
 	if a.cfg.Difficulty != "Medium" {
 		t.Fatalf("dirty switch changed config: %q", a.cfg.Difficulty)
 	}

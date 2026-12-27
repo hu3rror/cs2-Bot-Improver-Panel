@@ -461,11 +461,8 @@ func (a *App) installUpstreamPatch() {
 			if result.CustomDifficultyError != nil {
 				var customErr *core.CustomDifficultyError
 				if errors.As(result.CustomDifficultyError, &customErr) {
-					switch customErr.Outcome {
-					case core.CustomOutcomeLastGood:
-						a.cfg.Difficulty = core.CustomDifficultyLevel
-					case core.CustomOutcomeMedium:
-						a.cfg.Difficulty = "Medium"
+					if level := customOutcomeDifficulty(customErr.Outcome); level != "" {
+						a.cfg.Difficulty = level
 					}
 				}
 				a.customPreviewing = false

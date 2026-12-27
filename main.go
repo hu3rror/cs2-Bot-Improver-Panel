@@ -301,11 +301,8 @@ func (a *App) refresh(full bool) {
 		reconcileErr = core.ReconcileCustomDifficulty(csgo, a.stateDir(), a.cfg.Difficulty)
 		var customErr *core.CustomDifficultyError
 		if errors.As(reconcileErr, &customErr) {
-			switch customErr.Outcome {
-			case core.CustomOutcomeLastGood:
-				a.cfg.Difficulty = core.CustomDifficultyLevel
-			case core.CustomOutcomeMedium:
-				a.cfg.Difficulty = "Medium"
+			if level := customOutcomeDifficulty(customErr.Outcome); level != "" {
+				a.cfg.Difficulty = level
 			}
 		}
 	}

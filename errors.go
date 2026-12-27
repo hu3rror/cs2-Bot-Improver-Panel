@@ -56,35 +56,25 @@ var errorRules = []errorRule{
 	{"save config: ", "E1025", "config"},
 	{"core.json is not a JSON object", "E1026", "parse"},
 	{"pre-install file backup: ", "E1027", "io"},
-}
-
-var customErrorCodes = map[string]string{
-	core.CustomErrorBaseline:     "E1040",
-	core.CustomErrorRecipe:       "E1041",
-	core.CustomErrorGeneration:   "E1042",
-	core.CustomErrorValidation:   "E1043",
-	core.CustomErrorVerification: "E1044",
+	{"custom difficulty baseline", "E1040", "custom_baseline"},
+	{"custom difficulty recipe", "E1041", "custom_recipe"},
+	{"custom difficulty generation", "E1042", "custom_generation"},
+	{"custom difficulty validation", "E1043", "custom_validation"},
+	{"custom difficulty verification", "E1044", "custom_verification"},
 }
 
 func classifyError(err error) appError {
 	msg := err.Error()
 	var custom *core.CustomDifficultyError
-	if errors.As(err, &custom) {
-		code := customErrorCodes[custom.Class]
-		if code == "" {
-			code = "E1042"
-		}
-		return appError{
-			Code:          code,
-			Category:      "custom_" + custom.Class,
-			Detail:        msg,
-			CustomOutcome: string(custom.Outcome),
-			CustomContext: custom.Context,
-		}
-	}
+	hasCustom := errors.As(err, &custom)
 	for _, rule := range errorRules {
 		if strings.HasPrefix(msg, rule.prefix) {
-			return appError{Code: rule.code, Category: rule.category, Detail: msg}
+			out := appError{Code: rule.code, Category: rule.category, Detail: msg}
+			if hasCustom {
+				out.CustomOutcome = string(custom.Outcome)
+				out.CustomContext = custom.Context
+			}
+			return out
 		}
 	}
 	var syntax *json.SyntaxError

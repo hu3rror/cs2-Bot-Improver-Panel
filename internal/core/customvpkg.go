@@ -202,18 +202,6 @@ func LoadCustomRecipe(stateDir string) (CustomRecipe, bool, error) {
 	return r, true, err
 }
 
-func SaveCustomRecipe(stateDir string, recipe CustomRecipe) error {
-	if err := recipe.Validate(); err != nil {
-		return err
-	}
-	data, err := json.MarshalIndent(recipe, "", "  ")
-	if err != nil {
-		return fmt.Errorf("custom difficulty recipe invalid: %w", err)
-	}
-	data = append(data, '\n')
-	return WriteFileAtomic(customRecipePath(stateDir), data, 0o644)
-}
-
 type customDifficultyState struct {
 	RecipeSHA256   string `json:"recipe_sha256"`
 	Range          string `json:"range"`
@@ -543,10 +531,10 @@ func interpolateCustomValue(field string, a, b, t float64) float64 {
 		return b
 	}
 	fl := strings.ToLower(field)
-	geometric := strings.Contains(fl, "reactiontime") || strings.Contains(fl, "attackdelay") ||
+	geometric := !strings.Contains(fl, "deviation") && (strings.Contains(fl, "reactiontime") || strings.Contains(fl, "attackdelay") ||
 		strings.Contains(fl, "_time") || strings.Contains(fl, "duration") ||
 		strings.Contains(fl, "interval") || strings.Contains(fl, "stiffness") ||
-		strings.Contains(fl, "maxaccel")
+		strings.Contains(fl, "maxaccel"))
 	if geometric && a > 0 && b > 0 {
 		return math.Exp((1-t)*math.Log(a) + t*math.Log(b))
 	}
@@ -599,16 +587,6 @@ var customGroups = map[string]map[string][]string{
 			"aim_new_target_angle_tolerance",
 		},
 	},
-}
-
-func customFieldGroups(kind string) map[string]string {
-	out := map[string]string{}
-	for _, g := range []string{"timing", "motion", "precision"} {
-		for _, k := range customGroups[g][kind] {
-			out[strings.ToLower(k)] = g
-		}
-	}
-	return out
 }
 
 func customGroupKey(kind, lowerKey string) (string, string, bool) {
@@ -1031,7 +1009,7 @@ func generateCustomDB(low, high dbDocument, sliders CustomSliders) ([]byte, dbTa
 					return nil, dbTargets{}, fmt.Errorf("lower baseline: %w", err)
 				}
 				if hb != nil {
-					if _, upperVal, ok := explicitUpperValue(hb, canonical); ok {
+					if upperVal, ok := lookupDBValue(hb, canonical); ok {
 						if _, err := sanitizeDBValue(canonical, upperVal); err != nil {
 							return nil, dbTargets{}, fmt.Errorf("upper baseline: %w", err)
 						}
@@ -1138,11 +1116,6 @@ func generateCustomDB(low, high dbDocument, sliders CustomSliders) ([]byte, dbTa
 		}
 	}
 	return []byte(text), targets, nil
-}
-
-func explicitUpperValue(hb *dbBlock, canonical string) (string, string, bool) {
-	v, ok := lookupDBValue(hb, canonical)
-	return "", v, ok
 }
 
 func insertDBFieldLine(lines *[]rawTextLine, endLine int, doc *dbDocument, canonical, display string, value float64) {

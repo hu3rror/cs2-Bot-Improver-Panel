@@ -239,20 +239,31 @@ func (a *App) applyCustomDifficulty() {
 	a.saveConfig()
 }
 
+func customOutcomeDifficulty(outcome core.CustomDifficultyOutcome) string {
+	switch outcome {
+	case core.CustomOutcomeLastGood:
+		return core.CustomDifficultyLevel
+	case core.CustomOutcomeMedium:
+		return "Medium"
+	}
+	return ""
+}
+
 func (a *App) handleCustomDifficultyError(err error) {
 	var cerr *core.CustomDifficultyError
 	if !errors.As(err, &cerr) {
 		a.fail(err)
 		return
 	}
+	if level := customOutcomeDifficulty(cerr.Outcome); level != "" {
+		a.cfg.Difficulty = level
+	}
 	switch cerr.Outcome {
 	case core.CustomOutcomeLastGood:
-		a.cfg.Difficulty = core.CustomDifficultyLevel
 		a.customSelected = true
 		a.customPreviewing = false
 		a.diffIdx.Set(customDifficultyIndex)
 	case core.CustomOutcomeMedium:
-		a.cfg.Difficulty = "Medium"
 		a.customSelected = false
 		a.customPreviewing = false
 	case core.CustomOutcomeUnchanged:
@@ -271,8 +282,8 @@ func (a *App) customGuardDialog() {
 			ui.Text(a.T("custom.guardBody"))
 			ui.Row().Style(s.Align(s.Center)).Children(func() {
 				ui.Box().Style(s.Grow(1))
-				ui.Button(a.T("custom.discard")).OnClick(func() { a.discardCustomAndSwitch() })
 				ui.PrimaryButton(a.T("custom.keepEditing")).OnClick(func() { a.keepEditingCustom() })
+				ui.Button(a.T("custom.discard")).OnClick(func() { a.discardCustomAndSwitch() })
 			})
 		})
 	})
@@ -281,7 +292,9 @@ func (a *App) customGuardDialog() {
 func (a *App) customSliderRow(label string, sig *ui.Signal[float64]) {
 	ui.Row().Style(s.Align(s.Center), s.Gap(currentTheme().Space(3))).Children(func() {
 		ui.Text(label).Style(s.Width(90))
+		ui.Text("0").Style(s.Of(smallStyle(), s.TextColor(s.Palette.TextMuted)))
 		ui.StepSlider(sig, 0, 100, 5).Label(label).Style(s.Width(260)).OnChange(func() { a.customSliderChanged() })
+		ui.Text("100").Style(s.Of(smallStyle(), s.TextColor(s.Palette.TextMuted)))
 		ui.Text(func() string { return strconv.Itoa(int(math.Round(sig.Get()))) }).Style(s.Width(36))
 	})
 }

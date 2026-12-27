@@ -35,7 +35,10 @@ type CustomDifficultyError struct {
 }
 
 func (e *CustomDifficultyError) Error() string {
-	return fmt.Sprintf("custom difficulty %s failed (%s): %s", e.Class, e.Context, e.Outcome)
+	if e.Err != nil {
+		return fmt.Sprintf("custom difficulty %s failed (%s, %s): %s", e.Class, e.Context, e.Outcome, e.Err)
+	}
+	return fmt.Sprintf("custom difficulty %s failed (%s, %s)", e.Class, e.Context, e.Outcome)
 }
 
 func (e *CustomDifficultyError) Unwrap() error {
@@ -443,28 +446,4 @@ func reconcileCustomDifficulty(csgo, stateDir string, prior, force bool) error {
 		return fallback(fmt.Errorf("custom difficulty validation failed: cannot save state"))
 	}
 	return nil
-}
-
-func CustomSlidersValid(s CustomSliders) bool {
-	return s.Timing >= 0 && s.Timing <= 100 && s.Motion >= 0 && s.Motion <= 100 && s.Precision >= 0 && s.Precision <= 100
-}
-
-func CLIRecipeFromSliders(rangeName string, timing, motion, precision int) CustomRecipe {
-	r := DefaultCustomRecipe()
-	r.Range = rangeName
-	r.Ranges[rangeName] = CustomSliders{Timing: timing, Motion: motion, Precision: precision}
-	return r
-}
-
-func CustomArtifactMatchesActive(csgo string, artifact []byte) bool {
-	active, err := os.ReadFile(customActivePath(csgo))
-	if err != nil {
-		return false
-	}
-	return hashBytes(active) == hashBytes(artifact)
-}
-
-func CustomRecipeRangeAvailable(csgo, rangeName string) bool {
-	_, err := loadCustomBaselinePair(csgo, rangeName)
-	return err == nil
 }

@@ -608,9 +608,6 @@ func TestCustomDifficultyApplyStateAndEndpointDetection(t *testing.T) {
 	if info := ResolveCustomDifficultyInfo(csgo, stateDir, "Medium"); info.Current != "Medium" {
 		t.Fatalf("recorded Medium should resolve built-in at endpoint: %+v", info)
 	}
-	if err := SaveCustomRecipe(stateDir, recipe); err != nil {
-		t.Fatal(err)
-	}
 }
 
 func TestCustomDifficultyUpdateReconciliation(t *testing.T) {
@@ -688,6 +685,30 @@ func TestCustomDifficultyUpdateReconciliation(t *testing.T) {
 			t.Fatal("active custom bytes changed without saved recipe")
 		}
 	})
+}
+
+func TestCustomInterpolationKinds(t *testing.T) {
+	cases := []struct {
+		field      string
+		a, b, want float64
+	}{
+		{"reaction_time", 100, 400, 200},
+		{"combat_dodge_command_duration", 100, 400, 200},
+		{"aim_max_duration_deviation", 0.1, 0.4, 0.25},
+		{"aim_target_acquisition_angle_penalty", 0.1, 0.4, 0.25},
+		{"aim_punch_angle_reaction_chance", 0.2, 0.6, 0.4},
+		{"aim_target_acquisition_angle_lerp_bias", -0.5, -0.1, -0.3},
+		{"aim_ready_angle_tolerance", 1, 5, 3},
+	}
+	for _, tc := range cases {
+		got := interpolateCustomValue(tc.field, tc.a, tc.b, 0.5)
+		if math.Abs(got-tc.want) > 1e-9 {
+			t.Errorf("%s at 0.5 = %v, want %v", tc.field, got, tc.want)
+		}
+		if interpolateCustomValue(tc.field, tc.a, tc.b, 0) != tc.a || interpolateCustomValue(tc.field, tc.a, tc.b, 1) != tc.b {
+			t.Errorf("%s endpoints are not exact", tc.field)
+		}
+	}
 }
 
 func TestCustomDifficultyFallbackLadder(t *testing.T) {
@@ -777,6 +798,33 @@ func TestCustomDifficultyFallbackLadder(t *testing.T) {
 		active, _ := os.ReadFile(customActivePath(csgo))
 		if !bytes.Equal(active, oldActive) {
 			t.Fatal("failed apply changed active profile")
+		}
+	})
+	t.Run("recovers after failed rebuild", func(t *testing.T) {
+		csgo, _ := customTestCSGO(t, 0)
+		stateDir := t.TempDir()
+		recipe := customTestRecipe(CustomRangeMediumHigh, 50, 50, 50)
+		if err := ApplyCustomDifficulty(csgo, stateDir, recipe); err != nil {
+			t.Fatal(err)
+		}
+		if err := os.WriteFile(filepath.Join(csgo, "overrides", "High", "botprofile.vpk"), []byte("invalid"), 0o644); err != nil {
+			t.Fatal(err)
+		}
+		err := ReconcileCustomDifficulty(csgo, stateDir, CustomDifficultyLevel)
+		if err == nil {
+			t.Fatal("expected failed rebuild")
+		}
+		writeCustomBaselines(t, csgo, 1)
+		if err := ReconcileCustomDifficulty(csgo, stateDir, CustomDifficultyLevel); err != nil {
+			t.Fatalf("recovery failed: %v", err)
+		}
+		want, err := BuildCustomProfile(csgo, recipe)
+		if err != nil {
+			t.Fatal(err)
+		}
+		active, _ := os.ReadFile(customActivePath(csgo))
+		if !bytes.Equal(active, want) {
+			t.Fatal("recovered active profile does not match rebuilt recipe")
 		}
 	})
 }
