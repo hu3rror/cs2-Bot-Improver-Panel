@@ -95,7 +95,7 @@ func loadPatchCatalogApp(t *testing.T, csgo string, entries ...core.CatalogEntry
 func openPatchDetails(t *testing.T, tt *ui.Tester, a *App, state string) ui.AccessInfo {
 	t.Helper()
 	info := patchButtonInfo(t, tt, a, state)
-	if info.Description != info.Name || !strings.Contains(info.Description, "check details") {
+	if info.Description != "" || !strings.Contains(info.Name, "check details") {
 		t.Fatalf("patch button description = %q, name = %q", info.Description, info.Name)
 	}
 	if err := tt.Click(info.Name); err != nil {
@@ -386,8 +386,8 @@ func TestPatchStatusDirectoryUnset(t *testing.T) {
 	tt.Frame()
 	info := patchButtonInfo(t, tt, a, "—")
 	requirePatchDotColor(t, tt, info.Bounds, statusMuted, "directory unset")
-	if !strings.Contains(info.Description, "check details") {
-		t.Fatalf("unset patch description = %q", info.Description)
+	if info.Description != "" || !strings.Contains(info.Name, "check details") {
+		t.Fatalf("unset patch description = %q, name = %q", info.Description, info.Name)
 	}
 	openPatchDetails(t, tt, a, "—")
 	if !tt.HasText("Installed Upstream patch: Not installed") || !tt.HasText("CS2 build ID: Unknown") {

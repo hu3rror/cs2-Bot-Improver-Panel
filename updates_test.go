@@ -559,9 +559,6 @@ func TestSettingsAboutCardShowsPanelAndRepositoryLinks(t *testing.T) {
 	if !descriptions[a.T("settings.aboutText")] {
 		t.Fatalf("description tooltip missing: %v", tt.AccessAll())
 	}
-	if !descriptions[a.T("settings.upstreamRepo")] {
-		t.Fatalf("upstream repository tooltip missing: %v", tt.AccessAll())
-	}
 	panelNameCount := 0
 	for _, info := range tt.AccessAll() {
 		if info.Role == ui.RoleText && info.Name == appName {
@@ -584,6 +581,9 @@ func TestSettingsAboutCardShowsPanelAndRepositoryLinks(t *testing.T) {
 		}
 		if !info.Focusable {
 			t.Fatalf("repository link %q is not focusable: %+v", tc.name, info)
+		}
+		if info.Description != "" {
+			t.Fatalf("repository link %q description = %q, want empty for duplicate tooltip", tc.name, info.Description)
 		}
 		if err := tt.Click(tc.name); err != nil {
 			t.Fatalf("click repository link %q: %v", tc.name, err)
