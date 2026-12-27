@@ -70,6 +70,15 @@ type App struct {
 
 	modeIdx, diffIdx, aimIdx, nadesIdx *ui.Signal[int]
 
+	customRangeIdx, customPendingDiff           *ui.Signal[int]
+	customGuardOpen                             *ui.Signal[bool]
+	customTiming, customMotion, customPrecision *ui.Signal[float64]
+	customEditor                                core.CustomRecipe
+	customApplied                               core.CustomRecipe
+	customHasApplied                            bool
+	customSelected                              bool
+	customPreviewing                            bool
+
 	skins, profiles, agents, music, weapons, knivesItem, gloves, stickers, charms *ui.Signal[bool]
 	ruleOvertime, ruleFriendly, ruleBoosting, ruleBhop                            *ui.Signal[bool]
 	c4Text, molotovText                                                           *ui.Signal[string]
@@ -130,6 +139,19 @@ func newAppWithCatalogSource(cfgPath string, cfg core.Config, newSource func() (
 	} else {
 		source = src
 	}
+	editor := core.DefaultCustomRecipe()
+	applied := core.DefaultCustomRecipe()
+	hasApplied := false
+	if recipe, ok, loadErr := core.LoadCustomRecipe(filepath.Dir(cfgPath)); loadErr != nil {
+		log.Printf("custom difficulty recipe: %v", loadErr)
+	} else if ok {
+		editor = copyCustomRecipe(recipe)
+		applied = copyCustomRecipe(recipe)
+		hasApplied = true
+	}
+	rangeIdx := customRangeIndex(editor.Range)
+	sliders := editor.Ranges[editor.Range]
+	initialCustomSelected := cfg.Difficulty == core.CustomDifficultyLevel
 	a := &App{
 		cfgPath:               cfgPath,
 		cfg:                   cfg,
@@ -173,9 +195,21 @@ func newAppWithCatalogSource(cfgPath string, cfg core.Config, newSource func() (
 		upstreamCatalogRev:    1,
 
 		modeIdx:  ui.NewSignal(indexOf([]string{"online", "bots"}, cfg.Mode)),
-		diffIdx:  ui.NewSignal(indexOf(core.DifficultyLevels, cfg.Difficulty)),
+		diffIdx:  ui.NewSignal(initialDiffIndex(cfg.Difficulty)),
 		aimIdx:   ui.NewSignal(indexOf(aimValues, cfg.Aim)),
 		nadesIdx: ui.NewSignal(indexOf(nadesValues, cfg.Nades)),
+
+		customRangeIdx:    ui.NewSignal(rangeIdx),
+		customTiming:      ui.NewSignal(float64(sliders.Timing)),
+		customMotion:      ui.NewSignal(float64(sliders.Motion)),
+		customPrecision:   ui.NewSignal(float64(sliders.Precision)),
+		customGuardOpen:   ui.NewSignal(false),
+		customPendingDiff: ui.NewSignal(noDifficultySelection),
+		customEditor:      editor,
+		customApplied:     applied,
+		customHasApplied:  hasApplied,
+		customSelected:    initialCustomSelected,
+		customPreviewing:  false,
 
 		skins:      ui.NewSignal(cfg.BotItems.Skins),
 		profiles:   ui.NewSignal(cfg.BotItems.Profiles),
@@ -262,7 +296,23 @@ func (a *App) refresh(full bool) {
 		a.files.Set(core.FilesReport{})
 	}
 
-	state := core.ReadPanelState(csgo, a.cfg.Mode)
+	var reconcileErr error
+	if full && csgo != "" && a.stateDir() != "" {
+		reconcileErr = core.ReconcileCustomDifficulty(csgo, a.stateDir(), a.cfg.Difficulty)
+		var customErr *core.CustomDifficultyError
+		if errors.As(reconcileErr, &customErr) {
+			switch customErr.Outcome {
+			case core.CustomOutcomeLastGood:
+				a.cfg.Difficulty = core.CustomDifficultyLevel
+			case core.CustomOutcomeMedium:
+				a.cfg.Difficulty = "Medium"
+			}
+		}
+	}
+	if reconcileErr != nil {
+		a.customPreviewing = false
+	}
+	state := core.ReadPanelStateWithCustom(csgo, a.cfg.Mode, a.stateDir(), a.cfg.Difficulty)
 	mode := state.Mode
 	diff := state.Difficulty
 	presets := state.Presets
@@ -288,10 +338,22 @@ func (a *App) refresh(full bool) {
 		modeSel = a.cfg.Mode
 	}
 	diffSel := noDifficultySelection
-	for i, level := range core.DifficultyLevels {
-		if level == diff.Current {
-			diffSel = i
-			break
+	if a.customPreviewing && csgo != "" {
+		diffSel = customDifficultyIndex
+		a.customSelected = true
+	} else {
+		a.customPreviewing = false
+		if diff.Current == core.CustomDifficultyLevel {
+			diffSel = customDifficultyIndex
+			a.customSelected = true
+		} else {
+			a.customSelected = false
+			for i, level := range core.DifficultyLevels {
+				if level == diff.Current {
+					diffSel = i
+					break
+				}
+			}
 		}
 	}
 	a.modeIdx.Set(indexOf([]string{"online", "bots"}, modeSel))
@@ -305,8 +367,11 @@ func (a *App) refresh(full bool) {
 		a.molotovText.Set(strconv.FormatFloat(rules.MolotovMultiplier, 'f', -1, 64))
 	}
 	pendingCleared := a.clearPending(mode, diff, presets, items, rules, knives)
-	if skinsSynced || pendingCleared {
+	if skinsSynced || pendingCleared || reconcileErr != nil {
 		a.saveConfig()
+	}
+	if reconcileErr != nil {
+		a.fail(reconcileErr)
 	}
 }
 
@@ -460,6 +525,13 @@ func (a *App) errorMessage() string {
 	e := a.errValue.Get()
 	if strings.HasPrefix(e.Detail, core.LaunchOptionsErrorPrefix) {
 		return a.errTextMsg(e.Detail)
+	}
+	if e.CustomOutcome != "" {
+		msg := a.T("errcat."+e.Category) + " " + a.T("custom.outcome."+e.CustomOutcome)
+		if e.CustomContext == "update" {
+			msg += " " + a.T("custom.context.update")
+		}
+		return msg
 	}
 	if knownErrorCategories[e.Category] {
 		return a.T("errcat." + e.Category)

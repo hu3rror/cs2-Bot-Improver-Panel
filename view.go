@@ -8,6 +8,7 @@ import (
 
 	s "github.com/egoist/mygo/style"
 	"github.com/egoist/mygo/ui"
+	"github.com/hu3rror/cs2-Bot-Improver-Panel/internal/core"
 )
 
 //go:embed resources/icon.png
@@ -101,6 +102,7 @@ func (a *App) view() {
 		a.updateDialog()
 		a.patchDetailsDialog()
 		a.upstreamDialog()
+		a.customGuardDialog()
 	})
 }
 
@@ -561,8 +563,21 @@ func (a *App) modeCard() {
 func (a *App) difficultyCard() {
 	ui.Column().Style(cardStyle()).Children(func() {
 		a.cardTitle(a.T("diff.title"), a.diffInfo, func() bool { return a.pendingDiff.Get() }, a.diffStatus)
-		ui.Segmented(a.diffIdx, a.T("diff.low"), a.T("diff.medium"), a.T("diff.high")).Label(a.T("diff.title")).Style(s.Width(300)).Disabled(func() bool { return a.csgo.Get() == "" || len(a.diff.Get().Available) == 0 }).
-			OnChange(func() { a.applyDifficulty(a.diffIdx.Peek()) })
+		seg := ui.Segmented(a.diffIdx, a.T("diff.low"), a.T("diff.medium"), a.T("diff.high"), a.T("diff.custom"))
+		seg.Label(a.T("diff.title"))
+		seg.Style(s.Width(380))
+		seg.Disabled(func() bool { return a.csgo.Get() == "" })
+		seg.OnChange(func() { a.onDifficultySelected() })
+		for i := range core.DifficultyLevels {
+			seg.Choice(i).Disabled(func() bool { return len(a.diff.Get().Available) == 0 })
+		}
+		seg.Choice(customDifficultyIndex).Disabled(func() bool { return len(a.diff.Get().CustomRanges) == 0 })
+		ui.Show(func() bool { return a.customRangeUnavailableText() != "" }, func() {
+			ui.Text(func() string { return a.customRangeUnavailableText() }).Style(s.Of(smallStyle(), s.TextColor(s.Palette.TextMuted)))
+		})
+		ui.Show(func() bool { return a.diffIdx.Get() == customDifficultyIndex && a.customSelected }, func() {
+			a.customDifficultyControls()
+		})
 	})
 }
 

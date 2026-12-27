@@ -11,6 +11,7 @@ import (
 type DifficultyInfo struct {
 	Current       string   `json:"current"`
 	Available     []string `json:"available"`
+	CustomRanges  []string `json:"custom_ranges,omitempty"`
 	ActivePresent bool     `json:"active_present"`
 	CS2Running    bool     `json:"cs2_running"`
 }

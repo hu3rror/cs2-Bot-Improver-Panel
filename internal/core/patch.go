@@ -567,8 +567,9 @@ func DownloadPatchArchive(ctx context.Context, entry CatalogEntry, progress func
 }
 
 type PatchInstallResult struct {
-	BackupCount int
-	BackupDir   string
+	BackupCount           int
+	BackupDir             string
+	CustomDifficultyError error
 }
 
 func InstallUpstreamPatch(ctx context.Context, csgo string, entry CatalogEntry, installedEntry *CatalogEntry, progress func(int64, int64)) (PatchInstallResult, error) {
@@ -591,7 +592,34 @@ func InstallUpstreamPatch(ctx context.Context, csgo string, entry CatalogEntry, 
 		return result, err
 	}
 	defer os.Remove(zipPath)
-	return installPatchArchiveCore(csgo, entry, installedEntry, zipPath, func(done int64) {
+	return installPatchArchiveCore(csgo, entry, installedEntry, zipPath, "", "", func(done int64) {
+		if progress != nil {
+			progress(entry.Asset.Size+done, total)
+		}
+	})
+}
+
+func InstallUpstreamPatchWithCustom(ctx context.Context, csgo string, entry CatalogEntry, installedEntry *CatalogEntry, progress func(int64, int64), stateDir, recorded string) (PatchInstallResult, error) {
+	var result PatchInstallResult
+	if err := validateCatalogEntry(entry); err != nil {
+		return result, err
+	}
+	if err := preflightInstall(csgo, entry); err != nil {
+		return result, err
+	}
+	totalFiles := sumCatalogSizes(entry.Files)
+	total := entry.Asset.Size + 2*totalFiles
+	download := func(done, _ int64) {
+		if progress != nil {
+			progress(done, total)
+		}
+	}
+	zipPath, err := DownloadPatchArchive(ctx, entry, download)
+	if err != nil {
+		return result, err
+	}
+	defer os.Remove(zipPath)
+	return installPatchArchiveCore(csgo, entry, installedEntry, zipPath, stateDir, recorded, func(done int64) {
 		if progress != nil {
 			progress(entry.Asset.Size+done, total)
 		}
@@ -607,7 +635,23 @@ func InstallPatchArchive(csgo string, entry CatalogEntry, installedEntry *Catalo
 		return result, err
 	}
 	total := 2 * sumCatalogSizes(entry.Files)
-	return installPatchArchiveCore(csgo, entry, installedEntry, archivePath, func(done int64) {
+	return installPatchArchiveCore(csgo, entry, installedEntry, archivePath, "", "", func(done int64) {
+		if progress != nil {
+			progress(done, total)
+		}
+	})
+}
+
+func InstallPatchArchiveWithCustom(csgo string, entry CatalogEntry, installedEntry *CatalogEntry, archivePath string, progress func(int64, int64), stateDir, recorded string) (PatchInstallResult, error) {
+	var result PatchInstallResult
+	if err := validateCatalogEntry(entry); err != nil {
+		return result, err
+	}
+	if err := preflightInstall(csgo, entry); err != nil {
+		return result, err
+	}
+	total := 2 * sumCatalogSizes(entry.Files)
+	return installPatchArchiveCore(csgo, entry, installedEntry, archivePath, stateDir, recorded, func(done int64) {
 		if progress != nil {
 			progress(done, total)
 		}
@@ -648,7 +692,7 @@ func sumCatalogSizes(files []CatalogFile) int64 {
 	return total
 }
 
-func installPatchArchiveCore(csgo string, entry CatalogEntry, installedEntry *CatalogEntry, archivePath string, progress func(int64)) (PatchInstallResult, error) {
+func installPatchArchiveCore(csgo string, entry CatalogEntry, installedEntry *CatalogEntry, archivePath, stateDir, recorded string, progress func(int64)) (PatchInstallResult, error) {
 	var result PatchInstallResult
 	if err := verifyArchiveFile(archivePath, entry.Asset); err != nil {
 		return result, err
@@ -658,7 +702,7 @@ func installPatchArchiveCore(csgo string, entry CatalogEntry, installedEntry *Ca
 		return result, err
 	}
 	defer os.RemoveAll(stage)
-	settings, err := capturePatchSettings(csgo)
+	settings, err := capturePatchSettings(csgo, stateDir, recorded)
 	if err != nil {
 		return result, err
 	}
@@ -732,7 +776,7 @@ func installPatchArchiveCore(csgo string, entry CatalogEntry, installedEntry *Ca
 	if upstreamCS2Running() {
 		return result, rollback(ErrCS2Running)
 	}
-	if err := applyPatchSettings(csgo, settings); err != nil {
+	if err := applyPatchSettings(csgo, settings, &result); err != nil {
 		return result, rollback(err)
 	}
 	if err := os.RemoveAll(snap.dir); err != nil {
@@ -1043,9 +1087,14 @@ type savedPatchSettings struct {
 	difficulty    DifficultyInfo
 	mode          ModeInfo
 	customProfile []byte
+	stateDir      string
+	recorded      string
+	customActive  bool
+	activeProfile []byte
+	activePresent bool
 }
 
-func capturePatchSettings(csgo string) (savedPatchSettings, error) {
+func capturePatchSettings(csgo, stateDir, recorded string) (savedPatchSettings, error) {
 	s := savedPatchSettings{
 		hasCfg:     CfgPresent(csgo),
 		presets:    ReadPresets(csgo),
@@ -1054,6 +1103,12 @@ func capturePatchSettings(csgo string) (savedPatchSettings, error) {
 		knives:     ReadDropKnives(csgo),
 		difficulty: ReadDifficulty(csgo),
 		mode:       ReadMode(csgo, ""),
+		stateDir:   stateDir,
+		recorded:   recorded,
+	}
+	if stateDir != "" {
+		s.difficulty = ResolveCustomDifficultyInfo(csgo, stateDir, recorded)
+		s.customActive = s.difficulty.Current == CustomDifficultyLevel || priorCustomActive(csgo, stateDir, recorded)
 	}
 	if _, err := readCoreJSON(csgo); err == nil {
 		s.hasCore = true
@@ -1065,11 +1120,23 @@ func capturePatchSettings(csgo string) (savedPatchSettings, error) {
 			s.customProfile = b
 		}
 	}
+	activeProfile, activePresent, err := readFileOptional(filepath.Join(csgo, "overrides", "botprofile.vpk"))
+	if err != nil {
+		return savedPatchSettings{}, err
+	}
+	s.activeProfile = activeProfile
+	s.activePresent = activePresent
 	return s, nil
 }
 
-func applyPatchSettings(csgo string, s savedPatchSettings) error {
+func applyPatchSettings(csgo string, s savedPatchSettings, result *PatchInstallResult) error {
 	if !s.hasCfg {
+		if s.stateDir != "" {
+			if err := reconcileCustomDifficultiesForInstall(csgo, s.stateDir, s.customActive); err != nil {
+				result.CustomDifficultyError = err
+			}
+			restoreSavedActiveProfile(csgo, s, result)
+		}
 		return nil
 	}
 	if s.hasCore {
@@ -1077,7 +1144,8 @@ func applyPatchSettings(csgo string, s savedPatchSettings) error {
 			return err
 		}
 	}
-	if s.difficulty.Current != "" {
+	if s.difficulty.Current == CustomDifficultyLevel {
+	} else if s.difficulty.Current != "" {
 		if err := setDifficultyWith(csgo, s.difficulty.Current, false); err != nil {
 			return err
 		}
@@ -1127,7 +1195,29 @@ func applyPatchSettings(csgo string, s savedPatchSettings) error {
 	if err := setMolotovWith(csgo, s.rules.MolotovMultiplier, false); err != nil {
 		return err
 	}
-	return setDropKnivesWith(csgo, s.knives.BindKey, s.knives.Selected, s.knives.Enabled, false)
+	if err := setDropKnivesWith(csgo, s.knives.BindKey, s.knives.Selected, s.knives.Enabled, false); err != nil {
+		return err
+	}
+	if s.stateDir != "" {
+		if err := reconcileCustomDifficultiesForInstall(csgo, s.stateDir, s.customActive); err != nil {
+			result.CustomDifficultyError = err
+		}
+		restoreSavedActiveProfile(csgo, s, result)
+	}
+	return nil
+}
+
+func restoreSavedActiveProfile(csgo string, s savedPatchSettings, result *PatchInstallResult) {
+	var customErr *CustomDifficultyError
+	if !s.customActive || !errors.As(result.CustomDifficultyError, &customErr) || customErr.Outcome != CustomOutcomeUnchanged {
+		return
+	}
+	path := filepath.Join(csgo, "overrides", "botprofile.vpk")
+	if s.activePresent {
+		_ = WriteFileAtomic(path, s.activeProfile, 0o644)
+		return
+	}
+	_ = os.Remove(path)
 }
 
 func botItemStateValue(s BotItemsState, key string) bool {

@@ -224,7 +224,7 @@ func LoadConfig(path string) (Config, error) {
 	if cfg.DropKnifeBind == "" {
 		cfg.DropKnifeBind = `\`
 	}
-	if cfg.Difficulty != "Low" && cfg.Difficulty != "Medium" && cfg.Difficulty != "High" {
+	if cfg.Difficulty != "Low" && cfg.Difficulty != "Medium" && cfg.Difficulty != "High" && cfg.Difficulty != CustomDifficultyLevel {
 		cfg.Difficulty = "Medium"
 	}
 	if cfg.Rules.C4Timer == 0 {

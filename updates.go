@@ -35,6 +35,10 @@ type updateService interface {
 	Relaunch()
 	LatestUpstreamTag(context.Context) (string, error)
 }
+
+type customUpstreamPatchService interface {
+	InstallUpstreamPatchWithCustom(context.Context, string, core.CatalogEntry, *core.CatalogEntry, func(int64, int64), string, string) (core.PatchInstallResult, error)
+}
 type catalogSource interface {
 	Seed() core.Catalog
 	Load(context.Context) (core.Catalog, core.CatalogLoadResult)
@@ -88,6 +92,10 @@ func (a *App) panelUpdateManaged() bool {
 
 func (mygoUpstreamPatchService) InstallUpstreamPatch(ctx context.Context, csgo string, entry core.CatalogEntry, installedEntry *core.CatalogEntry, progress func(int64, int64)) (core.PatchInstallResult, error) {
 	return core.InstallUpstreamPatch(ctx, csgo, entry, installedEntry, progress)
+}
+
+func (mygoUpstreamPatchService) InstallUpstreamPatchWithCustom(ctx context.Context, csgo string, entry core.CatalogEntry, installedEntry *core.CatalogEntry, progress func(int64, int64), stateDir, recorded string) (core.PatchInstallResult, error) {
+	return core.InstallUpstreamPatchWithCustom(ctx, csgo, entry, installedEntry, progress, stateDir, recorded)
 }
 
 func (a *App) runOnUI(fn func()) {
@@ -404,7 +412,15 @@ func (a *App) installUpstreamPatch() {
 	a.installingUpstream.Set(true)
 	a.upstreamProgress.Set(-1)
 	go func() {
-		result, err := svc.InstallUpstreamPatch(context.Background(), csgo, target, installedEntry, func(done, total int64) {
+		install := func(progress func(int64, int64)) (core.PatchInstallResult, error) {
+			return svc.InstallUpstreamPatch(context.Background(), csgo, target, installedEntry, progress)
+		}
+		if custom, ok := svc.(customUpstreamPatchService); ok {
+			install = func(progress func(int64, int64)) (core.PatchInstallResult, error) {
+				return custom.InstallUpstreamPatchWithCustom(context.Background(), csgo, target, installedEntry, progress, a.stateDir(), a.cfg.Difficulty)
+			}
+		}
+		result, err := install(func(done, total int64) {
 			fraction := -1.0
 			if total > 0 {
 				fraction = float64(done) / float64(total)
@@ -442,6 +458,21 @@ func (a *App) installUpstreamPatch() {
 			a.refreshPreInstallFileBackups()
 			a.refreshUpstreamStatus(csgo, true)
 			a.refresh(false)
+			if result.CustomDifficultyError != nil {
+				var customErr *core.CustomDifficultyError
+				if errors.As(result.CustomDifficultyError, &customErr) {
+					switch customErr.Outcome {
+					case core.CustomOutcomeLastGood:
+						a.cfg.Difficulty = core.CustomDifficultyLevel
+					case core.CustomOutcomeMedium:
+						a.cfg.Difficulty = "Medium"
+					}
+				}
+				a.customPreviewing = false
+				a.refresh(false)
+				a.saveConfig()
+				a.fail(result.CustomDifficultyError)
+			}
 		})
 	}()
 }
