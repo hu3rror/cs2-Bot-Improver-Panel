@@ -114,8 +114,11 @@ func TestCustomDifficultyPreviewExplicitApplyAndPersistence(t *testing.T) {
 		t.Fatalf("click Custom: %v", err)
 	}
 	tt.Frame()
-	if !tt.HasText(a.T("custom.preview")) {
-		t.Fatalf("preview label missing: %v", tt.Texts())
+	if !tt.HasText(a.Tf("custom.currentActive", map[string]string{"level": a.T("diff.medium")})) {
+		t.Fatalf("active profile label missing: %v", tt.Texts())
+	}
+	if !tt.HasText(a.Tf("custom.scale", map[string]string{"lower": a.T("diff.low"), "upper": a.T("diff.medium")})) {
+		t.Fatalf("low-medium scale hint missing: %v", tt.Texts())
 	}
 	if got := customSliderValue(t, tt, a.T("custom.timing")); got != 75 {
 		t.Fatalf("default timing = %v, want 75", got)
@@ -162,6 +165,9 @@ func TestCustomDifficultyPreviewExplicitApplyAndPersistence(t *testing.T) {
 		t.Fatalf("switch range: %v", err)
 	}
 	tt.Frame()
+	if !tt.HasText(a.Tf("custom.scale", map[string]string{"lower": a.T("diff.medium"), "upper": a.T("diff.high")})) {
+		t.Fatalf("medium-high scale hint missing: %v", tt.Texts())
+	}
 	if got := customSliderValue(t, tt, a.T("custom.timing")); got != 75 {
 		t.Fatalf("medium_high default timing = %v, want independent 75", got)
 	}
@@ -257,8 +263,8 @@ func TestCustomDifficultyPreviewExplicitApplyAndPersistence(t *testing.T) {
 	if got := customSliderValue(t, ct, c.T("custom.timing")); got != 100 {
 		t.Fatalf("restored timing = %v, want 100", got)
 	}
-	if !ct.HasText(c.T("custom.preview")) {
-		t.Fatalf("selecting Custom over built-in should preview: %v", ct.Texts())
+	if !ct.HasText(c.Tf("custom.currentActive", map[string]string{"level": c.T("diff.low")})) {
+		t.Fatalf("selecting Custom over built-in should show active Low: %v", ct.Texts())
 	}
 	if info, ok := ct.AccessByRole(ui.RoleButton, c.T("custom.apply")); !ok || info.Disabled {
 		t.Fatalf("Apply = %+v, want enabled when Custom previewed over built-in", info)

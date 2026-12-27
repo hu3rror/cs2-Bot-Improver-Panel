@@ -177,14 +177,13 @@
   "custom.rangeLabel": "Temel profil aralığı",
   "custom.rangeLowMedium": "Düşük–Orta",
   "custom.rangeMediumHigh": "Orta–Yüksek",
-  "custom.scale": "0 alt temel profili izler; 100 üst temel profili izler.",
+  "custom.scale": "Kaydırıcı 0 = {lower} zorluk, 100 = {upper} zorluk; sağa doğru {upper} seviyesine yaklaşır.",
   "custom.rangeUnavailable": "Bu temel profil aralığı kullanılamıyor. Önce gerekli yerleşik profilleri yükleyin.",
   "custom.unavailable": "Özel zorluk, yüklü Low/Medium veya Medium/High profilleri gerektirir.",
   "custom.timing": "Zamanlama",
   "custom.motion": "Hareket",
   "custom.precision": "Hassasiyet",
   "custom.applied": "Uygulanan tarif: {range}",
-  "custom.preview": "Ön izleme",
   "custom.unsaved": "Kaydedilmemiş değişiklikler",
   "custom.reset": "Sıfırla",
   "custom.apply": "Uygula",
@@ -205,5 +204,6 @@
   "errcat.custom_verification": "Özel profil doğrulaması başarısız oldu.",
   "custom.timingInfo": "Tepki süresini, saldırı gecikmesini ve hedef edinme hızını kontrol eder. Düşük değerler daha yavaş tepki verir ve hedef edinir; yüksek değerler daha hızlıdır. Botlar çok hızlı tepki veriyorsa düşürün, ağır kalıyorsa yükseltin.",
   "custom.motionInfo": "Dönüş ivmesini, takip hızını, etrafa bakma menzilini ve kaçınma hareketini kontrol eder. Düşük değerler daha yavaş hareket eder ve takip eder; yüksek değerler daha hızlı döner ve takip eder. Botlar fazla çevik geliyorsa düşürün, takip yavaş geliyorsa yükseltin.",
-  "custom.precisionInfo": "Nişan alma edinme ve hazır açı toleranslarını kontrol eder. Düşük değerler daha geniş nişan hatasına izin verir; yüksek değerler toleransları daraltır ve daha hassas nişan alır. Botlar fazla isabetli nişan alıyorsa düşürün, sık sık ıskalıyorsa yükseltin."
+  "custom.precisionInfo": "Nişan alma edinme ve hazır açı toleranslarını kontrol eder. Düşük değerler daha geniş nişan hatasına izin verir; yüksek değerler toleransları daraltır ve daha hassas nişan alır. Botlar fazla isabetli nişan alıyorsa düşürün, sık sık ıskalıyorsa yükseltin.",
+  "custom.currentActive": "Şu anda etkin: {level}"
 }

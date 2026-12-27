@@ -177,14 +177,13 @@
   "custom.rangeLabel": "Intervallo profili di base",
   "custom.rangeLowMedium": "Basso–Medio",
   "custom.rangeMediumHigh": "Medio–Alto",
-  "custom.scale": "0 segue il profilo inferiore; 100 segue quello superiore.",
+  "custom.scale": "Cursore 0 = {lower} difficoltà, 100 = {upper} difficoltà; più a destra è più vicino a {upper}.",
   "custom.rangeUnavailable": "Questo intervallo di profili di base non è disponibile. Installa prima i profili integrati richiesti.",
   "custom.unavailable": "La difficoltà Personalizzato richiede profili Low/Medium o Medium/High installati.",
   "custom.timing": "Tempistica",
   "custom.motion": "Movimento",
   "custom.precision": "Precisione",
   "custom.applied": "Ricetta applicata: {range}",
-  "custom.preview": "Anteprima",
   "custom.unsaved": "Modifiche non salvate",
   "custom.reset": "Reimposta",
   "custom.apply": "Applica",
@@ -205,5 +204,6 @@
   "errcat.custom_verification": "Verifica del profilo Personalizzato non riuscita.",
   "custom.timingInfo": "Controlla il tempo di reazione, il ritardo di attacco e la velocità di acquisizione del bersaglio. Valori bassi reagiscono e acquisiscono più lentamente; valori alti reagiscono e acquisiscono più rapidamente. Abbassalo se i bot reagiscono troppo in fretta, o alzalo se sembrano lenti.",
   "custom.motionInfo": "Controlla l’accelerazione di rotazione, la velocità di tracciamento, il raggio di osservazione e il movimento di schivata. Valori bassi si muovono e tracciano più lentamente; valori alti ruotano e tracciano più rapidamente. Abbassalo se i bot sembrano troppo agili, o alzalo se il tracciamento sembra lento.",
-  "custom.precisionInfo": "Controlla le tolleranze di acquisizione della mira e dell’angolo di prontezza. Valori bassi consentono un errore di mira maggiore; valori alti restringono le tolleranze e mirano con più precisione. Abbassalo se i bot mirano troppo precisamente, o alzalo se mancano il bersaglio troppo spesso."
+  "custom.precisionInfo": "Controlla le tolleranze di acquisizione della mira e dell’angolo di prontezza. Valori bassi consentono un errore di mira maggiore; valori alti restringono le tolleranze e mirano con più precisione. Abbassalo se i bot mirano troppo precisamente, o alzalo se mancano il bersaglio troppo spesso.",
+  "custom.currentActive": "Attivo attualmente: {level}"
 }

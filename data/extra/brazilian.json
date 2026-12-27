@@ -177,14 +177,13 @@
   "custom.rangeLabel": "Faixa de referência",
   "custom.rangeLowMedium": "Baixo–Médio",
   "custom.rangeMediumHigh": "Médio–Alto",
-  "custom.scale": "0 segue o perfil inferior; 100 segue o perfil superior.",
+  "custom.scale": "Slider 0 = {lower} dificuldade, 100 = {upper} dificuldade; mais à direita fica mais perto de {upper}.",
   "custom.rangeUnavailable": "Esta faixa de referência não está disponível. Instale os perfis integrados necessários primeiro.",
   "custom.unavailable": "A dificuldade Personalizada requer perfis Low/Medium ou Medium/High instalados.",
   "custom.timing": "Tempo",
   "custom.motion": "Movimento",
   "custom.precision": "Precisão",
   "custom.applied": "Receita aplicada: {range}",
-  "custom.preview": "Pré-visualização",
   "custom.unsaved": "Alterações não salvas",
   "custom.reset": "Redefinir",
   "custom.apply": "Aplicar",
@@ -205,5 +204,6 @@
   "errcat.custom_verification": "A verificação do perfil Personalizado falhou.",
   "custom.timingInfo": "Controla o tempo de reação, atraso de disparo e velocidade de aquisição de alvo. Valores menores reagem e adquirem o alvo mais devagar; valores maiores reagem e adquirem mais rápido. Reduza se os bots reagirem rápido demais; aumente se parecerem lentos.",
   "custom.motionInfo": "Controla a aceleração da virada, velocidade de rastreamento, alcance de visão e movimentação de esquiva. Valores menores movem e rastreiam mais devagar; valores maiores viram e rastreiam mais rápido. Reduza se os bots parecerem muito ágeis; aumente se o rastreamento parecer lento.",
-  "custom.precisionInfo": "Controla as tolerâncias de aquisição de mira e ângulo de prontidão. Valores menores permitem erro de mira maior; valores maiores apertam as tolerâncias e tornam a mira mais precisa. Reduza se os bots mirarem com precisão demais; aumente se errarem muito."
+  "custom.precisionInfo": "Controla as tolerâncias de aquisição de mira e ângulo de prontidão. Valores menores permitem erro de mira maior; valores maiores apertam as tolerâncias e tornam a mira mais precisa. Reduza se os bots mirarem com precisão demais; aumente se errarem muito.",
+  "custom.currentActive": "Ativo no momento: {level}"
 }

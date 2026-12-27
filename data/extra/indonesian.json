@@ -177,14 +177,13 @@
   "custom.rangeLabel": "Rentang profil dasar",
   "custom.rangeLowMedium": "Rendah–Sedang",
   "custom.rangeMediumHigh": "Sedang–Tinggi",
-  "custom.scale": "0 mengikuti profil bawah; 100 mengikuti profil atas.",
+  "custom.scale": "Penggeser 0 = {lower} kesulitan, 100 = {upper} kesulitan; makin ke kanan makin dekat ke {upper}.",
   "custom.rangeUnavailable": "Rentang profil dasar ini tidak tersedia. Pasang profil bawaan yang diperlukan terlebih dahulu.",
   "custom.unavailable": "Tingkat kesulitan Kustom memerlukan profil Low/Medium atau Medium/High yang terpasang.",
   "custom.timing": "Waktu",
   "custom.motion": "Gerakan",
   "custom.precision": "Presisi",
   "custom.applied": "Resep diterapkan: {range}",
-  "custom.preview": "Pratinjau",
   "custom.unsaved": "Perubahan belum disimpan",
   "custom.reset": "Reset",
   "custom.apply": "Terapkan",
@@ -205,5 +204,6 @@
   "errcat.custom_verification": "Verifikasi profil Kustom gagal.",
   "custom.timingInfo": "Mengatur waktu reaksi, jeda serangan, dan kecepatan pengambilan target. Nilai lebih rendah bereaksi dan mengambil target lebih lambat; nilai lebih tinggi lebih cepat. Turunkan jika bot bereaksi terlalu cepat, atau naikkan jika terasa lambat.",
   "custom.motionInfo": "Mengatur akselerasi belok, kecepatan pelacakan, jangkauan pandang, dan gerakan menghindar. Nilai lebih rendah bergerak dan melacak lebih lambat; nilai lebih tinggi berbelok dan melacak lebih cepat. Turunkan jika bot terasa terlalu gesit, atau naikkan jika pelacakan terasa lambat.",
-  "custom.precisionInfo": "Mengatur toleransi pengambilan bidikan dan sudut siap. Nilai lebih rendah memungkinkan kesalahan bidik lebih besar; nilai lebih tinggi memperketat toleransi dan membidik lebih tepat. Turunkan jika bot membidik terlalu akurat, atau naikkan jika sering meleset."
+  "custom.precisionInfo": "Mengatur toleransi pengambilan bidikan dan sudut siap. Nilai lebih rendah memungkinkan kesalahan bidik lebih besar; nilai lebih tinggi memperketat toleransi dan membidik lebih tepat. Turunkan jika bot membidik terlalu akurat, atau naikkan jika sering meleset.",
+  "custom.currentActive": "Aktif saat ini: {level}"
 }

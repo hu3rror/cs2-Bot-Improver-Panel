@@ -177,14 +177,13 @@
   "custom.rangeLabel": "ベースプロファイル範囲",
   "custom.rangeLowMedium": "低–中",
   "custom.rangeMediumHigh": "中–高",
-  "custom.scale": "0 は下位ベースプロファイルに従い、100 は上位に従います。",
+  "custom.scale": "スライダー 0 = {lower} 難易度、100 = {upper} 難易度。右に寄るほど {upper} に近づきます。",
   "custom.rangeUnavailable": "このベースプロファイル範囲は利用できません。必要な組み込みプロファイルを先にインストールしてください。",
   "custom.unavailable": "カスタム難易度には Low/Medium または Medium/High プロファイルのインストールが必要です。",
   "custom.timing": "タイミング",
   "custom.motion": "動き",
   "custom.precision": "精度",
   "custom.applied": "適用済みレシピ: {range}",
-  "custom.preview": "プレビュー",
   "custom.unsaved": "未保存の変更",
   "custom.reset": "リセット",
   "custom.apply": "適用",
@@ -205,5 +204,6 @@
   "errcat.custom_verification": "カスタムプロファイルの確認に失敗しました。",
   "custom.timingInfo": "反応時間、攻撃遅延、ターゲット捕捉速度を制御します。低い値では反応と捕捉が遅くなり、高い値では速くなります。ボットの反応が速すぎる場合は下げ、鈍く感じる場合は上げてください。",
   "custom.motionInfo": "旋回加速度、追従速度、見回し範囲、回避移動を制御します。低い値では移動と追従が遅くなり、高い値では旋回と追従が速くなります。ボットが機敏すぎる場合は下げ、追従が遅く感じる場合は上げてください。",
-  "custom.precisionInfo": "照準捕捉と待機角度の許容範囲を制御します。低い値では照準誤差が大きくなり、高い値では許容範囲が狭まり照準が正確になります。ボットの照準が正確すぎる場合は下げ、外しすぎる場合は上げてください。"
+  "custom.precisionInfo": "照準捕捉と待機角度の許容範囲を制御します。低い値では照準誤差が大きくなり、高い値では許容範囲が狭まり照準が正確になります。ボットの照準が正確すぎる場合は下げ、外しすぎる場合は上げてください。",
+  "custom.currentActive": "現在有効: {level}"
 }

@@ -177,14 +177,13 @@
   "custom.rangeLabel": "Basprofilintervall",
   "custom.rangeLowMedium": "Låg–Medel",
   "custom.rangeMediumHigh": "Medel–Hög",
-  "custom.scale": "0 följer den lägre basprofilen; 100 följer den högre.",
+  "custom.scale": "Skjutreglage 0 = {lower} svårighetsgrad, 100 = {upper} svårighetsgrad; längre höger är närmare {upper}.",
   "custom.rangeUnavailable": "Detta basprofilintervall är inte tillgängligt. Installera de nödvändiga inbyggda profilerna först.",
   "custom.unavailable": "Anpassad svårighetsgrad kräver installerade Low/Medium- eller Medium/High-profiler.",
   "custom.timing": "Timing",
   "custom.motion": "Rörelse",
   "custom.precision": "Precision",
   "custom.applied": "Använt recept: {range}",
-  "custom.preview": "Förhandsvisning",
   "custom.unsaved": "Osparade ändringar",
   "custom.reset": "Återställ",
   "custom.apply": "Använd",
@@ -205,5 +204,6 @@
   "errcat.custom_verification": "Verifiering av den anpassade profilen misslyckades.",
   "custom.timingInfo": "Styr reaktionstid, attackfördröjning och hastighet för målhämtning. Lägre värden reagerar och hämtar mål långsammare; högre värden reagerar och hämtar snabbare. Sänk den om botar reagerar för snabbt, eller höj den om de känns tröga.",
   "custom.motionInfo": "Styr svängacceleration, spårningshastighet, utsiktsområde och undvikanderörelse. Lägre värden rör sig och spårar långsammare; högre värden svänger och spårar snabbare. Sänk den om botar känns för smidiga, eller höj den om spårningen känns långsam.",
-  "custom.precisionInfo": "Styr toleranserna för siktinhämtning och beredskapsvinkel. Lägre värden tillåter större siktfel; högre värden stramar åt toleranserna och siktar mer exakt. Sänk den om botar siktar för exakt, eller höj den om de missar för ofta."
+  "custom.precisionInfo": "Styr toleranserna för siktinhämtning och beredskapsvinkel. Lägre värden tillåter större siktfel; högre värden stramar åt toleranserna och siktar mer exakt. Sänk den om botar siktar för exakt, eller höj den om de missar för ofta.",
+  "custom.currentActive": "Aktivt nu: {level}"
 }

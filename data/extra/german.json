@@ -177,14 +177,13 @@
   "custom.rangeLabel": "Basisprofilbereich",
   "custom.rangeLowMedium": "Niedrig–Mittel",
   "custom.rangeMediumHigh": "Mittel–Hoch",
-  "custom.scale": "0 folgt dem unteren Basisprofil; 100 folgt dem oberen.",
+  "custom.scale": "Regler 0 = {lower} Schwierigkeit, 100 = {upper} Schwierigkeit; weiter rechts liegt näher an {upper}.",
   "custom.rangeUnavailable": "Dieser Basisprofilbereich ist nicht verfügbar. Installiere zuerst die erforderlichen integrierten Profile.",
   "custom.unavailable": "Benutzerdefinierte Schwierigkeit erfordert installierte Low/Medium- oder Medium/High-Profile.",
   "custom.timing": "Timing",
   "custom.motion": "Bewegung",
   "custom.precision": "Präzision",
   "custom.applied": "Angewendetes Rezept: {range}",
-  "custom.preview": "Vorschau",
   "custom.unsaved": "Nicht gespeicherte Änderungen",
   "custom.reset": "Zurücksetzen",
   "custom.apply": "Anwenden",
@@ -205,5 +204,6 @@
   "errcat.custom_verification": "Die Prüfung des benutzerdefinierten Profils ist fehlgeschlagen.",
   "custom.timingInfo": "Steuert Reaktionszeit, Angriffsverzögerung und Geschwindigkeit der Zielerfassung. Niedrigere Werte reagieren und erfassen langsamer; höhere Werte reagieren und erfassen schneller. Verringere den Wert, wenn Bots zu schnell reagieren, oder erhöhe ihn, wenn sie träge wirken.",
   "custom.motionInfo": "Steuert Drehbeschleunigung, Verfolgungsgeschwindigkeit, Blickbereich und Ausweichbewegung. Niedrigere Werte bewegen und verfolgen langsamer; höhere Werte drehen und verfolgen schneller. Verringere den Wert, wenn Bots zu agil wirken, oder erhöhe ihn, wenn die Verfolgung langsam wirkt.",
-  "custom.precisionInfo": "Steuert die Toleranzen für Zielerfassung und Bereitschaftswinkel. Niedrigere Werte erlauben größere Zielfehler; höhere Werte verkleinern die Toleranzen und zielen genauer. Verringere den Wert, wenn Bots zu genau zielen, oder erhöhe ihn, wenn sie zu oft danebenliegen."
+  "custom.precisionInfo": "Steuert die Toleranzen für Zielerfassung und Bereitschaftswinkel. Niedrigere Werte erlauben größere Zielfehler; höhere Werte verkleinern die Toleranzen und zielen genauer. Verringere den Wert, wenn Bots zu genau zielen, oder erhöhe ihn, wenn sie zu oft danebenliegen.",
+  "custom.currentActive": "Derzeit aktiv: {level}"
 }

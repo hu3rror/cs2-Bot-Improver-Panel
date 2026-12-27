@@ -177,14 +177,13 @@
   "custom.rangeLabel": "Interval de profile de bază",
   "custom.rangeLowMedium": "Scăzut–Mediu",
   "custom.rangeMediumHigh": "Mediu–Ridicat",
-  "custom.scale": "0 urmează profilul inferior; 100 urmează profilul superior.",
+  "custom.scale": "Glisor 0 = {lower} dificultate, 100 = {upper} dificultate; mai la dreapta este mai aproape de {upper}.",
   "custom.rangeUnavailable": "Acest interval de profile de bază nu este disponibil. Instalați mai întâi profilele integrate necesare.",
   "custom.unavailable": "Dificultatea Personalizat necesită profile Low/Medium sau Medium/High instalate.",
   "custom.timing": "Timp",
   "custom.motion": "Mișcare",
   "custom.precision": "Precizie",
   "custom.applied": "Rețetă aplicată: {range}",
-  "custom.preview": "Previzualizare",
   "custom.unsaved": "Modificări nesalvate",
   "custom.reset": "Resetează",
   "custom.apply": "Aplică",
@@ -205,5 +204,6 @@
   "errcat.custom_verification": "Verificarea profilului Personalizat a eșuat.",
   "custom.timingInfo": "Controlează timpul de reacție, întârzierea atacului și viteza de achiziție a țintei. Valorile mici reacționează și achiziționează mai lent; valorile mari reacționează și achiziționează mai rapid. Scădeți-l dacă boții reacționează prea rapid sau creșteți-l dacă par lenți.",
   "custom.motionInfo": "Controlează accelerația virajului, viteza de urmărire, raza de observare și mișcarea de eschivare. Valorile mici se mișcă și urmăresc mai lent; valorile mari virează și urmăresc mai rapid. Scădeți-l dacă boții par prea agili sau creșteți-l dacă urmărirea pare lentă.",
-  "custom.precisionInfo": "Controlează toleranțele de achiziție a țintei și unghiul de pregătire. Valorile mici permit erori mai mari de țintire; valorile mari strâng toleranțele și țintesc mai precis. Scădeți-l dacă boții țintesc prea precis sau creșteți-l dacă ratează prea des."
+  "custom.precisionInfo": "Controlează toleranțele de achiziție a țintei și unghiul de pregătire. Valorile mici permit erori mai mari de țintire; valorile mari strâng toleranțele și țintesc mai precis. Scădeți-l dacă boții țintesc prea precis sau creșteți-l dacă ratează prea des.",
+  "custom.currentActive": "Activ acum: {level}"
 }

@@ -177,14 +177,13 @@
   "custom.rangeLabel": "Phạm vi hồ sơ cơ sở",
   "custom.rangeLowMedium": "Thấp–Trung bình",
   "custom.rangeMediumHigh": "Trung bình–Cao",
-  "custom.scale": "0 theo hồ sơ thấp hơn; 100 theo hồ sơ cao hơn.",
+  "custom.scale": "Thanh trượt 0 = {lower} độ khó, 100 = {upper} độ khó; càng sang phải càng gần {upper}.",
   "custom.rangeUnavailable": "Phạm vi hồ sơ cơ sở này không khả dụng. Hãy cài đặt các hồ sơ tích hợp cần thiết trước.",
   "custom.unavailable": "Độ khó Tùy chỉnh yêu cầu cài đặt hồ sơ Low/Medium hoặc Medium/High.",
   "custom.timing": "Thời gian",
   "custom.motion": "Chuyển động",
   "custom.precision": "Độ chính xác",
   "custom.applied": "Công thức đã áp dụng: {range}",
-  "custom.preview": "Xem trước",
   "custom.unsaved": "Thay đổi chưa lưu",
   "custom.reset": "Đặt lại",
   "custom.apply": "Áp dụng",
@@ -205,5 +204,6 @@
   "errcat.custom_verification": "Xác minh hồ sơ Tùy chỉnh thất bại.",
   "custom.timingInfo": "Điều khiển thời gian phản ứng, độ trễ tấn công và tốc độ tiếp nhận mục tiêu. Giá trị thấp phản ứng và tiếp nhận chậm hơn; giá trị cao nhanh hơn. Giảm nếu bot phản ứng quá nhanh, hoặc tăng nếu bot có vẻ chậm chạp.",
   "custom.motionInfo": "Điều khiển gia tốc xoay, tốc độ theo dõi, phạm vi quan sát và chuyển động né tránh. Giá trị thấp di chuyển và theo dõi chậm hơn; giá trị cao xoay và theo dõi nhanh hơn. Giảm nếu bot có vẻ quá lanh lẹ, hoặc tăng nếu theo dõi có vẻ chậm.",
-  "custom.precisionInfo": "Điều khiển dung sai tiếp nhận ngắm và góc sẵn sàng. Giá trị thấp cho phép sai số ngắm lớn hơn; giá trị cao siết chặt dung sai và ngắm chính xác hơn. Giảm nếu bot ngắm quá chính xác, hoặc tăng nếu bot bắn trượt quá thường xuyên."
+  "custom.precisionInfo": "Điều khiển dung sai tiếp nhận ngắm và góc sẵn sàng. Giá trị thấp cho phép sai số ngắm lớn hơn; giá trị cao siết chặt dung sai và ngắm chính xác hơn. Giảm nếu bot ngắm quá chính xác, hoặc tăng nếu bot bắn trượt quá thường xuyên.",
+  "custom.currentActive": "Đang kích hoạt: {level}"
 }

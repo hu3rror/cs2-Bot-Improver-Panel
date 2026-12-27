@@ -177,14 +177,13 @@
   "custom.rangeLabel": "Rango de perfiles base",
   "custom.rangeLowMedium": "Bajo–Medio",
   "custom.rangeMediumHigh": "Medio–Alto",
-  "custom.scale": "0 sigue el perfil inferior; 100 sigue el superior.",
+  "custom.scale": "Deslizador 0 = {lower} dificultad, 100 = {upper} dificultad; más a la derecha queda más cerca de {upper}.",
   "custom.rangeUnavailable": "Este rango de perfiles base no está disponible. Instala primero los perfiles integrados necesarios.",
   "custom.unavailable": "La dificultad Personalizado requiere perfiles Low/Medium o Medium/High instalados.",
   "custom.timing": "Tiempo",
   "custom.motion": "Movimiento",
   "custom.precision": "Precisión",
   "custom.applied": "Receta aplicada: {range}",
-  "custom.preview": "Vista previa",
   "custom.unsaved": "Cambios sin guardar",
   "custom.reset": "Restablecer",
   "custom.apply": "Aplicar",
@@ -205,5 +204,6 @@
   "errcat.custom_verification": "Falló la verificación del perfil Personalizado.",
   "custom.timingInfo": "Controla el tiempo de reacción, el retraso de ataque y la velocidad de adquisición de objetivo. Los valores bajos reaccionan y adquieren más lentamente; los altos reaccionan y adquieren más rápido. Bájalo si los bots reaccionan demasiado rápido o súbelo si se sienten lentos.",
   "custom.motionInfo": "Controla la aceleración de giro, la velocidad de seguimiento, el rango de observación y el movimiento de esquiva. Los valores bajos se mueven y siguen más lentamente; los altos giran y siguen más rápido. Bájalo si los bots se sienten demasiado ágiles o súbelo si el seguimiento se siente lento.",
-  "custom.precisionInfo": "Controla las tolerancias de adquisición de puntería y ángulo de preparación. Los valores bajos permiten mayor error de puntería; los altos ajustan las tolerancias y apuntan con más precisión. Bájalo si los bots apuntan con demasiada precisión o súbelo si fallan demasiado."
+  "custom.precisionInfo": "Controla las tolerancias de adquisición de puntería y ángulo de preparación. Los valores bajos permiten mayor error de puntería; los altos ajustan las tolerancias y apuntan con más precisión. Bájalo si los bots apuntan con demasiada precisión o súbelo si fallan demasiado.",
+  "custom.currentActive": "Activo actualmente: {level}"
 }

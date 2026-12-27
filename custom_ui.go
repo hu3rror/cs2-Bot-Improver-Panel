@@ -153,11 +153,39 @@ func (a *App) customRangeLabel(name string) string {
 	}
 }
 
+func (a *App) difficultyLabel(level string) string {
+	switch level {
+	case "Low":
+		return a.T("diff.low")
+	case "Medium":
+		return a.T("diff.medium")
+	case "High":
+		return a.T("diff.high")
+	case core.CustomDifficultyLevel:
+		return a.T("diff.custom")
+	default:
+		return level
+	}
+}
+
 func (a *App) customStateLabel() string {
-	if a.diff.Get().Current == core.CustomDifficultyLevel && a.customHasApplied {
+	info := a.diff.Get()
+	if info.Current == core.CustomDifficultyLevel && a.customHasApplied {
 		return a.Tf("custom.applied", map[string]string{"range": a.customRangeLabel(a.customApplied.Range)})
 	}
-	return a.T("custom.preview")
+	if info.Current != "" {
+		return a.Tf("custom.currentActive", map[string]string{"level": a.difficultyLabel(info.Current)})
+	}
+	return ""
+}
+
+func (a *App) customScaleText() string {
+	a.customRangeIdx.Get()
+	lower, upper := a.difficultyLabel("Low"), a.difficultyLabel("Medium")
+	if a.customEditor.Range == core.CustomRangeMediumHigh {
+		lower, upper = a.difficultyLabel("Medium"), a.difficultyLabel("High")
+	}
+	return a.Tf("custom.scale", map[string]string{"lower": lower, "upper": upper})
 }
 
 func (a *App) customRangeReady() bool {
@@ -317,7 +345,7 @@ func (a *App) customDifficultyControls() {
 			seg.Choice(0).Disabled(func() bool { return !customRangeAvailable(ranges, core.CustomRangeLowMedium) })
 			seg.Choice(1).Disabled(func() bool { return !customRangeAvailable(ranges, core.CustomRangeMediumHigh) })
 		})
-		ui.Text(a.T("custom.scale")).Style(s.Of(smallStyle(), s.TextColor(s.Palette.TextMuted)))
+		ui.Text(func() string { return a.customScaleText() }).Style(s.Of(smallStyle(), s.TextColor(s.Palette.TextMuted)))
 		ui.Show(func() bool { return !a.customRangeReady() }, func() {
 			ui.Text(a.T("custom.rangeUnavailable")).Style(s.Of(smallStyle(), s.TextColor(s.Palette.Danger)))
 		})

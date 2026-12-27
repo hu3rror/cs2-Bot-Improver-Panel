@@ -177,14 +177,13 @@
   "custom.rangeLabel": "Alapprofil-tartomány",
   "custom.rangeLowMedium": "Alacsony–Közepes",
   "custom.rangeMediumHigh": "Közepes–Magas",
-  "custom.scale": "0 az alsó alapprofilt követi; 100 a felsőt.",
+  "custom.scale": "Csúszka 0 = {lower} nehézség, 100 = {upper} nehézség; jobbra közelebb van a {upper} szinthez.",
   "custom.rangeUnavailable": "Ez az alapprofil-tartomány nem érhető el. Előbb telepítse a szükséges beépített profilokat.",
   "custom.unavailable": "Az egyéni nehézséghez telepített Low/Medium vagy Medium/High profilok kellenek.",
   "custom.timing": "Időzítés",
   "custom.motion": "Mozgás",
   "custom.precision": "Pontosság",
   "custom.applied": "Alkalmazott recept: {range}",
-  "custom.preview": "Előnézet",
   "custom.unsaved": "Mentetlen módosítások",
   "custom.reset": "Visszaállítás",
   "custom.apply": "Alkalmaz",
@@ -205,5 +204,6 @@
   "errcat.custom_verification": "Az egyéni profil ellenőrzése sikertelen.",
   "custom.timingInfo": "A reakcióidőt, a támadási késleltetést és a célfelvétel sebességét szabályozza. Az alacsonyabb értékek lassabban reagálnak és vesznek fel célt; a magasabbak gyorsabban. Csökkentse, ha a botok túl gyorsan reagálnak, vagy növelje, ha lassúnak tűnnek.",
   "custom.motionInfo": "A fordulási gyorsulást, a követési sebességet, a körülnézési tartományt és a kitérési mozgást szabályozza. Az alacsonyabb értékek lassabban mozognak és követnek; a magasabbak gyorsabban fordulnak és követnek. Csökkentse, ha a botok túl fürgék, vagy növelje, ha a követés lassúnak tűnik.",
-  "custom.precisionInfo": "A célzásfelvétel és a készszög tűréseit szabályozza. Az alacsonyabb értékek nagyobb célzási hibát engednek; a magasabbak szűkítik a tűréseket és pontosabban céloznak. Csökkentse, ha a botok túl pontosan céloznak, vagy növelje, ha túl gyakran mellélőnek."
+  "custom.precisionInfo": "A célzásfelvétel és a készszög tűréseit szabályozza. Az alacsonyabb értékek nagyobb célzási hibát engednek; a magasabbak szűkítik a tűréseket és pontosabban céloznak. Csökkentse, ha a botok túl pontosan céloznak, vagy növelje, ha túl gyakran mellélőnek.",
+  "custom.currentActive": "Jelenleg aktív: {level}"
 }

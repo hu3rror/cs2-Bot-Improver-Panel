@@ -177,14 +177,13 @@
   "custom.rangeLabel": "Plage de référence",
   "custom.rangeLowMedium": "Faible–Moyen",
   "custom.rangeMediumHigh": "Moyen–Élevé",
-  "custom.scale": "0 suit le profil inférieur ; 100 suit le profil supérieur.",
+  "custom.scale": "Curseur 0 = {lower} difficulté, 100 = {upper} difficulté ; plus à droite est plus proche de {upper}.",
   "custom.rangeUnavailable": "Cette plage de référence est indisponible. Installez d'abord les profils intégrés requis.",
   "custom.unavailable": "La difficulté Personnalisé nécessite des profils Low/Medium ou Medium/High installés.",
   "custom.timing": "Timing",
   "custom.motion": "Mouvement",
   "custom.precision": "Précision",
   "custom.applied": "Recette appliquée : {range}",
-  "custom.preview": "Aperçu",
   "custom.unsaved": "Modifications non enregistrées",
   "custom.reset": "Réinitialiser",
   "custom.apply": "Appliquer",
@@ -205,5 +204,6 @@
   "errcat.custom_verification": "La vérification du profil Personnalisé a échoué.",
   "custom.timingInfo": "Contrôle le temps de réaction, le délai d’attaque et la vitesse d’acquisition de cible. Des valeurs basses réagissent et acquièrent plus lentement ; des valeurs hautes réagissent et acquièrent plus vite. Baissez si les bots réagissent trop vite, ou augmentez s’ils semblent lents.",
   "custom.motionInfo": "Contrôle l’accélération de rotation, la vitesse de suivi, la plage d’observation et les mouvements d’esquive. Des valeurs basses bougent et suivent plus lentement ; des valeurs hautes tournent et suivent plus vite. Baissez si les bots semblent trop agiles, ou augmentez si le suivi semble lent.",
-  "custom.precisionInfo": "Contrôle les tolérances d’acquisition de visée et d’angle de préparation. Des valeurs basses autorisent une plus grande erreur de visée ; des valeurs hautes resserrent les tolérances et visent plus précisément. Baissez si les bots visent trop précisément, ou augmentez s’ils ratent trop souvent."
+  "custom.precisionInfo": "Contrôle les tolérances d’acquisition de visée et d’angle de préparation. Des valeurs basses autorisent une plus grande erreur de visée ; des valeurs hautes resserrent les tolérances et visent plus précisément. Baissez si les bots visent trop précisément, ou augmentez s’ils ratent trop souvent.",
+  "custom.currentActive": "Actuellement actif : {level}"
 }

@@ -177,14 +177,13 @@
   "custom.rangeLabel": "Baseline-område",
   "custom.rangeLowMedium": "Lav–Mellem",
   "custom.rangeMediumHigh": "Mellem–Høj",
-  "custom.scale": "0 følger den lavere baseline; 100 følger den højere.",
+  "custom.scale": "Skyder 0 = {lower} sværhedsgrad, 100 = {upper} sværhedsgrad; længere til højre er tættere på {upper}.",
   "custom.rangeUnavailable": "Dette baseline-område er ikke tilgængeligt. Installer de nødvendige indbyggede profiler først.",
   "custom.unavailable": "Tilpasset sværhedsgrad kræver installerede Low/Medium- eller Medium/High-profiler.",
   "custom.timing": "Timing",
   "custom.motion": "Bevægelse",
   "custom.precision": "Præcision",
   "custom.applied": "Anvendt opskrift: {range}",
-  "custom.preview": "Forhåndsvisning",
   "custom.unsaved": "Ugemte ændringer",
   "custom.reset": "Nulstil",
   "custom.apply": "Anvend",
@@ -205,5 +204,6 @@
   "errcat.custom_verification": "Verificering af den tilpassede profil mislykkedes.",
   "custom.timingInfo": "Styrer reaktionstid, angrebsforsinkelse og hastighed for måloptagelse. Lavere værdier reagerer og optager mål langsommere; højere værdier reagerer og optager hurtigere. Sænk den, hvis bots reagerer for hurtigt, eller hæv den, hvis de virker sløve.",
   "custom.motionInfo": "Styrer svingacceleration, sporingshastighed, udsynsområde og undvigebevægelse. Lavere værdier bevæger og sporer langsommere; højere værdier drejer og sporer hurtigere. Sænk den, hvis bots virker for adrætte, eller hæv den, hvis sporing virker langsom.",
-  "custom.precisionInfo": "Styrer tolerancer for sigteoptagelse og klar-vinkel. Lavere værdier tillader større sigtefejl; højere værdier strammer tolerancerne og sigter mere præcist. Sænk den, hvis bots sigter for præcist, eller hæv den, hvis de rammer forbi for ofte."
+  "custom.precisionInfo": "Styrer tolerancer for sigteoptagelse og klar-vinkel. Lavere værdier tillader større sigtefejl; højere værdier strammer tolerancerne og sigter mere præcist. Sænk den, hvis bots sigter for præcist, eller hæv den, hvis de rammer forbi for ofte.",
+  "custom.currentActive": "Aktiv i øjeblikket: {level}"
 }

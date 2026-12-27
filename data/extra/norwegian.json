@@ -177,14 +177,13 @@
   "custom.rangeLabel": "Basisprofilområde",
   "custom.rangeLowMedium": "Lav–Middels",
   "custom.rangeMediumHigh": "Middels–Høy",
-  "custom.scale": "0 følger den lavere basisprofilen; 100 følger den høyere.",
+  "custom.scale": "Skyver 0 = {lower} vanskelighetsgrad, 100 = {upper} vanskelighetsgrad; lenger til høyre er nærmere {upper}.",
   "custom.rangeUnavailable": "Dette basisprofilområdet er ikke tilgjengelig. Installer de nødvendige innebygde profilene først.",
   "custom.unavailable": "Tilpasset vanskelighetsgrad krever installerte Low/Medium- eller Medium/High-profiler.",
   "custom.timing": "Timing",
   "custom.motion": "Bevegelse",
   "custom.precision": "Presisjon",
   "custom.applied": "Brukt oppskrift: {range}",
-  "custom.preview": "Forhåndsvisning",
   "custom.unsaved": "Ulagrede endringer",
   "custom.reset": "Tilbakestill",
   "custom.apply": "Bruk",
@@ -205,5 +204,6 @@
   "errcat.custom_verification": "Verifisering av den tilpassede profilen mislyktes.",
   "custom.timingInfo": "Styrer reaksjonstid, angrepsforsinkelse og hastighet for målanskaffelse. Lavere verdier reagerer og anskaffer saktere; høyere verdier reagerer og anskaffer raskere. Senk den hvis boter reagerer for raskt, eller øk den hvis de virker trege.",
   "custom.motionInfo": "Styrer svingakselerasjon, sporingshastighet, utsynsområde og unngåelsesbevegelse. Lavere verdier beveger og sporer saktere; høyere verdier svinger og sporer raskere. Senk den hvis boter virker for smidige, eller øk den hvis sporing virker langsom.",
-  "custom.precisionInfo": "Styrer toleransene for sikteanskaffelse og klar-vinkel. Lavere verdier tillater større siktefeil; høyere verdier strammer toleransene og sikter mer presist. Senk den hvis boter sikter for presist, eller øk den hvis de bommer for ofte."
+  "custom.precisionInfo": "Styrer toleransene for sikteanskaffelse og klar-vinkel. Lavere verdier tillater større siktefeil; høyere verdier strammer toleransene og sikter mer presist. Senk den hvis boter sikter for presist, eller øk den hvis de bommer for ofte.",
+  "custom.currentActive": "Aktiv nå: {level}"
 }

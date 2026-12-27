@@ -177,14 +177,13 @@
   "custom.rangeLabel": "Rozsah základních profilů",
   "custom.rangeLowMedium": "Nízká–Střední",
   "custom.rangeMediumHigh": "Střední–Vysoká",
-  "custom.scale": "0 sleduje nižší základní profil; 100 sleduje vyšší.",
+  "custom.scale": "Posuvník 0 = {lower} obtížnost, 100 = {upper} obtížnost; víc vpravo je blíž k {upper}.",
   "custom.rangeUnavailable": "Tento rozsah základních profilů není dostupný. Nejprve nainstalujte požadované vestavěné profily.",
   "custom.unavailable": "Vlastní obtížnost vyžaduje nainstalované profily Low/Medium nebo Medium/High.",
   "custom.timing": "Časování",
   "custom.motion": "Pohyb",
   "custom.precision": "Přesnost",
   "custom.applied": "Použitý recept: {range}",
-  "custom.preview": "Náhled",
   "custom.unsaved": "Neuložené změny",
   "custom.reset": "Obnovit výchozí",
   "custom.apply": "Použít",
@@ -205,5 +204,6 @@
   "errcat.custom_verification": "Ověření vlastního profilu selhalo.",
   "custom.timingInfo": "Řídí reakční dobu, zpoždění střelby a rychlost získání cíle. Nižší hodnoty reagují a získávají cíl pomaleji; vyšší hodnoty reagují a získávají cíl rychleji. Snižte je, pokud boti reagují příliš rychle, nebo zvyšte, pokud působí zpomaleně.",
   "custom.motionInfo": "Řídí zrychlení otáčení, rychlost sledování, rozsah rozhlížení a pohyb při uhýbání. Nižší hodnoty se pohybují a sledují pomaleji; vyšší hodnoty se otáčejí a sledují rychleji. Snižte je, pokud boti působí příliš hbitě, nebo zvyšte, pokud sledování působí pomalu.",
-  "custom.precisionInfo": "Řídí tolerance zaměření a připraveného úhlu. Nižší hodnoty povolují větší chybu míření; vyšší hodnoty tolerance zužují a míření zpřesňují. Snižte je, pokud boti míří příliš přesně, nebo zvyšte, pokud často míjejí."
+  "custom.precisionInfo": "Řídí tolerance zaměření a připraveného úhlu. Nižší hodnoty povolují větší chybu míření; vyšší hodnoty tolerance zužují a míření zpřesňují. Snižte je, pokud boti míří příliš přesně, nebo zvyšte, pokud často míjejí.",
+  "custom.currentActive": "Aktuálně aktivní: {level}"
 }

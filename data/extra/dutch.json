@@ -177,14 +177,13 @@
   "custom.rangeLabel": "Basisprofielbereik",
   "custom.rangeLowMedium": "Laag–Gemiddeld",
   "custom.rangeMediumHigh": "Gemiddeld–Hoog",
-  "custom.scale": "0 volgt de lagere basis; 100 volgt de hogere.",
+  "custom.scale": "Schuif 0 = {lower} moeilijkheid, 100 = {upper} moeilijkheid; verder naar rechts ligt dichter bij {upper}.",
   "custom.rangeUnavailable": "Dit basisprofielbereik is niet beschikbaar. Installeer eerst de vereiste ingebouwde profielen.",
   "custom.unavailable": "Aangepaste moeilijkheid vereist geïnstalleerde Low/Medium- of Medium/High-profielen.",
   "custom.timing": "Timing",
   "custom.motion": "Beweging",
   "custom.precision": "Precisie",
   "custom.applied": "Toegepast recept: {range}",
-  "custom.preview": "Voorbeeld",
   "custom.unsaved": "Niet-opgeslagen wijzigingen",
   "custom.reset": "Herstellen",
   "custom.apply": "Toepassen",
@@ -205,5 +204,6 @@
   "errcat.custom_verification": "Verificatie van het aangepaste profiel mislukt.",
   "custom.timingInfo": "Bepaalt reactietijd, aanvalsvertraging en snelheid van doelwitaankwiring. Lagere waarden reageren en verwerven langzamer; hogere waarden reageren en verwerven sneller. Verlaag dit als bots te snel reageren, of verhoog het als ze traag aanvoelen.",
   "custom.motionInfo": "Bepaalt draaiacceleratie, volgsnelheid, rondkijkbereik en ontwijkbeweging. Lagere waarden bewegen en volgen langzamer; hogere waarden draaien en volgen sneller. Verlaag dit als bots te wendbaar aanvoelen, of verhoog het als volgen traag aanvoelt.",
-  "custom.precisionInfo": "Bepaalt toleranties voor richthaken en gereedheidshoek. Lagere waarden staan grotere richtfouten toe; hogere waarden maken de toleranties strenger en richten nauwkeuriger. Verlaag dit als bots te nauwkeurig richten, of verhoog het als ze te vaak missen."
+  "custom.precisionInfo": "Bepaalt toleranties voor richthaken en gereedheidshoek. Lagere waarden staan grotere richtfouten toe; hogere waarden maken de toleranties strenger en richten nauwkeuriger. Verlaag dit als bots te nauwkeurig richten, of verhoog het als ze te vaak missen.",
+  "custom.currentActive": "Momenteel actief: {level}"
 }

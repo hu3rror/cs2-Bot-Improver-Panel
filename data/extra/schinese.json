@@ -177,14 +177,13 @@
   "custom.rangeLabel": "基准区间",
   "custom.rangeLowMedium": "低–中",
   "custom.rangeMediumHigh": "中–高",
-  "custom.scale": "0 跟随较低基准，100 跟随较高基准。",
+  "custom.scale": "滑块 0 = {lower}难度，100 = {upper}难度；越靠右越接近{upper}难度。",
   "custom.rangeUnavailable": "此基准区间不可用。请先安装所需的内置配置。",
   "custom.unavailable": "Custom 难度需要已安装的 Low/Medium 或 Medium/High 配置。",
   "custom.timing": "Timing",
   "custom.motion": "Motion",
   "custom.precision": "Precision",
   "custom.applied": "已应用配方：{range}",
-  "custom.preview": "预览",
   "custom.unsaved": "未保存更改",
   "custom.reset": "重置",
   "custom.apply": "应用",
@@ -205,5 +204,6 @@
   "errcat.custom_verification": "Custom 配置验证失败。",
   "custom.timingInfo": "控制反应时间、开火延迟和目标捕捉速度。数值越低，反应和捕捉越慢；数值越高，反应和捕捉越快。建议：bot 反应太快时调低；bot 显得迟钝时调高。",
   "custom.motionInfo": "控制转向加速、追踪速度、观察范围和闪避动作。数值越低，移动和追踪越慢；数值越高，转向和追踪越快。建议：bot 过于灵活时调低；追踪跟不上目标时调高。",
-  "custom.precisionInfo": "控制瞄准捕捉和待机角度容差。数值越低，允许的瞄准误差越大；数值越高，容差越小、瞄准越精准。建议：bot 瞄准过于精准时调低；bot 经常瞄偏时调高。"
+  "custom.precisionInfo": "控制瞄准捕捉和待机角度容差。数值越低，允许的瞄准误差越大；数值越高，容差越小、瞄准越精准。建议：bot 瞄准过于精准时调低；bot 经常瞄偏时调高。",
+  "custom.currentActive": "当前生效：{level}"
 }

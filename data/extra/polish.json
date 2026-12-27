@@ -177,14 +177,13 @@
   "custom.rangeLabel": "Zakres profili bazowych",
   "custom.rangeLowMedium": "Niski–Średni",
   "custom.rangeMediumHigh": "Średni–Wysoki",
-  "custom.scale": "0 podąża za niższym profilem bazowym; 100 za wyższym.",
+  "custom.scale": "Suwak 0 = {lower} trudność, 100 = {upper} trudność; bardziej w prawo jest bliżej {upper}.",
   "custom.rangeUnavailable": "Ten zakres profili bazowych jest niedostępny. Najpierw zainstaluj wymagane wbudowane profile.",
   "custom.unavailable": "Własny poziom trudności wymaga zainstalowanych profili Low/Medium lub Medium/High.",
   "custom.timing": "Timing",
   "custom.motion": "Ruch",
   "custom.precision": "Precyzja",
   "custom.applied": "Zastosowana receptura: {range}",
-  "custom.preview": "Podgląd",
   "custom.unsaved": "Niezapisane zmiany",
   "custom.reset": "Resetuj",
   "custom.apply": "Zastosuj",
@@ -205,5 +204,6 @@
   "errcat.custom_verification": "Weryfikacja własnego profilu nie powiodła się.",
   "custom.timingInfo": "Steruje czasem reakcji, opóźnieniem ataku i szybkością przejmowania celu. Niższe wartości reagują i przejmują wolniej; wyższe — szybciej. Obniż, jeśli boty reagują zbyt szybko, lub podnieś, jeśli wydają się ospałe.",
   "custom.motionInfo": "Steruje przyspieszeniem obrotu, szybkością śledzenia, zakresem rozglądania się i ruchem uniku. Niższe wartości poruszają się i śledzą wolniej; wyższe — szybciej. Obniż, jeśli boty wydają się zbyt zwinne, lub podnieś, jeśli śledzenie wydaje się wolne.",
-  "custom.precisionInfo": "Steruje tolerancjami przejmowania celu i kąta gotowości. Niższe wartości pozwalają na większy błąd celowania; wyższe zaostrzają tolerancje i celują dokładniej. Obniż, jeśli boty celują zbyt dokładnie, lub podnieś, jeśli zbyt często chybiają."
+  "custom.precisionInfo": "Steruje tolerancjami przejmowania celu i kąta gotowości. Niższe wartości pozwalają na większy błąd celowania; wyższe zaostrzają tolerancje i celują dokładniej. Obniż, jeśli boty celują zbyt dokładnie, lub podnieś, jeśli zbyt często chybiają.",
+  "custom.currentActive": "Obecnie aktywny: {level}"
 }
