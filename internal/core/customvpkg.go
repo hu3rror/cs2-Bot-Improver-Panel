@@ -18,6 +18,7 @@ import (
 	"sort"
 	"strconv"
 	"strings"
+	"sync"
 )
 
 const (
@@ -1527,16 +1528,45 @@ func loadCustomBaselinePair(csgo, rangeName string) (customBaselinePair, error) 
 	return pair, nil
 }
 
+type customRangesCacheEntry struct {
+	stamps  [3]fileStamp
+	present [3]bool
+	ranges  []string
+}
+
+var (
+	customRangesCacheMu sync.Mutex
+	customRangesCache   = map[string]customRangesCacheEntry{}
+)
+
 func availableCustomRanges(csgo string) []string {
-	var out []string
 	if csgo == "" {
-		return out
+		return nil
 	}
-	for _, r := range customRanges {
-		if _, err := loadCustomBaselinePair(csgo, r); err == nil {
-			out = append(out, r)
+	key := filepath.Clean(csgo)
+	var stamps [3]fileStamp
+	var present [3]bool
+	for i, level := range DifficultyLevels {
+		if st, err := statStamp(filepath.Join(csgo, "overrides", level, "botprofile.vpk")); err == nil {
+			stamps[i] = st
+			present[i] = true
 		}
 	}
+	customRangesCacheMu.Lock()
+	entry, ok := customRangesCache[key]
+	customRangesCacheMu.Unlock()
+	if ok && entry.stamps == stamps && entry.present == present {
+		return append([]string(nil), entry.ranges...)
+	}
+	var out []string
+	for _, rangeName := range customRanges {
+		if _, err := loadCustomBaselinePair(csgo, rangeName); err == nil {
+			out = append(out, rangeName)
+		}
+	}
+	customRangesCacheMu.Lock()
+	customRangesCache[key] = customRangesCacheEntry{stamps: stamps, present: present, ranges: append([]string(nil), out...)}
+	customRangesCacheMu.Unlock()
 	return out
 }
 

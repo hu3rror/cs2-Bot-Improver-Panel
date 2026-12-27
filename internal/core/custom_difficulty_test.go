@@ -952,3 +952,30 @@ func TestCustomDifficultyPatchUpdateIntegration(t *testing.T) {
 		}
 	})
 }
+
+func TestAvailableCustomRangesRefreshesWhenBaselinesChange(t *testing.T) {
+	csgo, _ := customTestCSGO(t, 1)
+	assertRanges := func(want ...string) {
+		t.Helper()
+		if got := strings.Join(availableCustomRanges(csgo), ","); got != strings.Join(want, ",") {
+			t.Fatalf("available custom ranges = %q, want %q", got, strings.Join(want, ","))
+		}
+	}
+	assertRanges(CustomRangeLowMedium, CustomRangeMediumHigh)
+
+	if err := os.Remove(filepath.Join(csgo, "overrides", "Low", "botprofile.vpk")); err != nil {
+		t.Fatal(err)
+	}
+	assertRanges(CustomRangeMediumHigh)
+
+	writeCustomBaseline(t, csgo, 1, 1)
+	assertRanges(CustomRangeLowMedium, CustomRangeMediumHigh)
+
+	if err := os.WriteFile(filepath.Join(csgo, "overrides", "High", "botprofile.vpk"), []byte("invalid"), 0o644); err != nil {
+		t.Fatal(err)
+	}
+	assertRanges(CustomRangeLowMedium)
+
+	writeCustomBaseline(t, csgo, 3, 1)
+	assertRanges(CustomRangeLowMedium, CustomRangeMediumHigh)
+}
