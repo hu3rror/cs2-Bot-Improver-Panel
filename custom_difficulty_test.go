@@ -139,6 +139,17 @@ func TestCustomDifficultyPreviewExplicitApplyAndPersistence(t *testing.T) {
 	}
 
 	focusCustomSlider(t, tt, a.T("custom.timing"))
+	tt.Key(0, ui.KeyHome)
+	tt.Frame()
+	if got := customSliderValue(t, tt, a.T("custom.timing")); got != 0 {
+		t.Fatalf("timing after Home = %v, want 0", got)
+	}
+	tt.Key(0, ui.KeyRight)
+	tt.Frame()
+	if got := customSliderValue(t, tt, a.T("custom.timing")); got != 5 {
+		t.Fatalf("timing after Right = %v, want 5", got)
+	}
+	tt.Frame()
 	tt.Key(0, ui.KeyEnd)
 	tt.Frame()
 	if got := customSliderValue(t, tt, a.T("custom.timing")); got != 100 {
