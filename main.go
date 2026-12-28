@@ -43,6 +43,20 @@ type App struct {
 	firstRun                  *ui.Signal[bool]
 	updates                   updateService
 	components                core.ComponentLifecycleService
+	localSkins                *ui.Signal[core.LocalSkinsInspection]
+	localSkinsStore           *ui.Signal[core.SkinRecordStore]
+	localSkinsSelection       *ui.Signal[core.SteamIDSelection]
+	localSkinsManual          *ui.Signal[string]
+	localSkinsDef             *ui.Signal[string]
+	localSkinsPaint           *ui.Signal[string]
+	localSkinsWear            *ui.Signal[string]
+	localSkinsSeed            *ui.Signal[string]
+	localSkinsNametag         *ui.Signal[string]
+	localSkinsStatTrak        *ui.Signal[string]
+	localSkinsTeam            *ui.Signal[int]
+	localSkinsError           *ui.Signal[string]
+	localSkinsSaved           *ui.Signal[bool]
+	localSkinsRestart         *ui.Signal[bool]
 	updateInfo                *ui.Signal[*panelUpdate]
 	updateOpen                *ui.Signal[bool]
 	updating                  *ui.Signal[bool]
@@ -173,6 +187,20 @@ func newApp(cfgPath string, cfg core.Config) *App {
 		firstRun:                  ui.NewSignal(!cfg.FirstRunDone),
 		updates:                   mygoUpdateService{},
 		components:                components,
+		localSkins:                ui.NewSignalFunc(core.LocalSkinsInspection{}, equalValue[core.LocalSkinsInspection]),
+		localSkinsStore:           ui.NewSignalFunc(core.EmptySkinStore(), equalValue[core.SkinRecordStore]),
+		localSkinsSelection:       ui.NewSignalFunc(core.SteamIDSelection{}, equalValue[core.SteamIDSelection]),
+		localSkinsManual:          ui.NewSignal(""),
+		localSkinsDef:             ui.NewSignal(""),
+		localSkinsPaint:           ui.NewSignal(""),
+		localSkinsWear:            ui.NewSignal(""),
+		localSkinsSeed:            ui.NewSignal(""),
+		localSkinsNametag:         ui.NewSignal(""),
+		localSkinsStatTrak:        ui.NewSignal(""),
+		localSkinsTeam:            ui.NewSignal(0),
+		localSkinsError:           ui.NewSignal(""),
+		localSkinsSaved:           ui.NewSignal(false),
+		localSkinsRestart:         ui.NewSignal(false),
 		updateInfo:                ui.NewSignal[*panelUpdate](nil),
 		updateOpen:                ui.NewSignal(false),
 		updating:                  ui.NewSignal(false),
@@ -257,6 +285,7 @@ func newApp(cfgPath string, cfg core.Config) *App {
 	for _, key := range core.BotItemKeys {
 		a.pendingBot[key] = ui.NewSignal(cfg.Pending.BotItems[key])
 	}
+	a.refreshLocalSkins(true)
 	return a
 }
 
@@ -342,6 +371,7 @@ func (a *App) refresh(full bool) {
 	a.items.Set(items)
 	a.rules.Set(rules)
 	a.knives.Set(knives)
+	a.refreshLocalSkins(full)
 
 	modeSel := mode.Current
 	if modeSel != "online" && modeSel != "bots" {

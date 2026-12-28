@@ -17,6 +17,9 @@ type ComponentLifecycleService interface {
 	PreInstallFileBackups() (PreInstallFileBackupListing, error)
 	InspectLegacyAdoption(string, string, Catalog) LegacyAdoptionInspection
 	AdoptLegacyUpstreamPatch(context.Context, LegacyUpstreamPatchAdoptionRequest, func(int64, int64)) (LegacyUpstreamPatchAdoptionResult, error)
+	InspectLocalSkins(string, string) LocalSkinsInspection
+	ReadLocalSkinsStore(string) (SkinRecordStore, error)
+	SaveLocalSkinsStore(string, SkinRecordStore) (SkinRecordStore, error)
 }
 
 type UpstreamPatchInstallRequest struct {
@@ -90,4 +93,16 @@ func (s componentLifecycleService) InspectLegacyAdoption(csgo, stateDir string, 
 
 func (s componentLifecycleService) AdoptLegacyUpstreamPatch(ctx context.Context, request LegacyUpstreamPatchAdoptionRequest, progress func(int64, int64)) (LegacyUpstreamPatchAdoptionResult, error) {
 	return AdoptLegacyUpstreamPatchWithProgress(ctx, request, progress)
+}
+
+func (s componentLifecycleService) InspectLocalSkins(csgo, stateDir string) LocalSkinsInspection {
+	return InspectLocalSkins(csgo, stateDir)
+}
+
+func (s componentLifecycleService) ReadLocalSkinsStore(stateDir string) (SkinRecordStore, error) {
+	return LoadSkinStore(stateDir)
+}
+
+func (s componentLifecycleService) SaveLocalSkinsStore(stateDir string, store SkinRecordStore) (SkinRecordStore, error) {
+	return SaveSkinStore(stateDir, store)
 }

@@ -33,6 +33,9 @@ type fakeUpstreamService struct {
 	uninstallFn           func(context.Context, core.UpstreamPatchUninstallRequest, func(int64, int64)) (core.UpstreamPatchUninstallResult, error)
 	inspectAdoptionFn     func(string, string, core.Catalog) core.LegacyAdoptionInspection
 	adoptFn               func(context.Context, core.LegacyUpstreamPatchAdoptionRequest, func(int64, int64)) (core.LegacyUpstreamPatchAdoptionResult, error)
+	inspectLocalSkinsFn   func(string, string) core.LocalSkinsInspection
+	readLocalSkinsFn      func(string) (core.SkinRecordStore, error)
+	saveLocalSkinsFn      func(string, core.SkinRecordStore) (core.SkinRecordStore, error)
 	catalogCalls          atomic.Int32
 	latestCalls           atomic.Int32
 	installCalls          atomic.Int32
@@ -153,6 +156,27 @@ func (f *fakeUpstreamService) AdoptLegacyUpstreamPatch(ctx context.Context, requ
 		return f.adoptFn(ctx, request, progress)
 	}
 	return core.LegacyUpstreamPatchAdoptionResult{}, nil
+}
+
+func (f *fakeUpstreamService) InspectLocalSkins(csgo, stateDir string) core.LocalSkinsInspection {
+	if f.inspectLocalSkinsFn != nil {
+		return f.inspectLocalSkinsFn(csgo, stateDir)
+	}
+	return core.InspectLocalSkins(csgo, stateDir)
+}
+
+func (f *fakeUpstreamService) ReadLocalSkinsStore(stateDir string) (core.SkinRecordStore, error) {
+	if f.readLocalSkinsFn != nil {
+		return f.readLocalSkinsFn(stateDir)
+	}
+	return core.LoadSkinStore(stateDir)
+}
+
+func (f *fakeUpstreamService) SaveLocalSkinsStore(stateDir string, store core.SkinRecordStore) (core.SkinRecordStore, error) {
+	if f.saveLocalSkinsFn != nil {
+		return f.saveLocalSkinsFn(stateDir, store)
+	}
+	return core.SaveSkinStore(stateDir, store)
 }
 
 func upstreamTestPE64(t *testing.T, code []byte) []byte {

@@ -83,6 +83,14 @@ var errorRules = []errorRule{
 	{"legacy upstream patch adoption requires explicit confirmation", "E1055", "config"},
 	{"legacy upstream patch installation not detected", "E1056", "path"},
 	{"upstream patch is already owned by a component manifest", "E1057", "config"},
+	{"invalid SteamID64", "E1058", "config"},
+	{"unsupported skin record store version", "E1059", "config"},
+	{"invalid skin record store", "E1060", "config"},
+	{"invalid skin record", "E1061", "config"},
+	{"skin record store read: ", "E1062", "io"},
+	{"skin record store parse: ", "E1063", "parse"},
+	{"skin record store write: ", "E1064", "io"},
+	{"skin record store encode: ", "E1065", "io"},
 }
 
 func classifyError(err error) appError {

@@ -64,21 +64,23 @@ func tinyStyle() s.Attr {
 }
 
 const (
-	pageDashboard = "dashboard"
-	pagePresets   = "presets"
-	pageItems     = "items"
-	pageRules     = "rules"
-	pageCommands  = "commands"
-	pageSettings  = "settings"
+	pageDashboard  = "dashboard"
+	pagePresets    = "presets"
+	pageItems      = "items"
+	pageLocalSkins = "local_skins"
+	pageRules      = "rules"
+	pageCommands   = "commands"
+	pageSettings   = "settings"
 )
 
 var pageTitles = map[string]string{
-	pageDashboard: "nav.overview",
-	pagePresets:   "pre.dropKnives",
-	pageItems:     "bi.title",
-	pageRules:     "rules.title",
-	pageCommands:  "cmd.title",
-	pageSettings:  "set.title",
+	pageDashboard:  "nav.overview",
+	pagePresets:    "pre.dropKnives",
+	pageItems:      "bi.title",
+	pageLocalSkins: "skins.title",
+	pageRules:      "rules.title",
+	pageCommands:   "cmd.title",
+	pageSettings:   "set.title",
 }
 
 func (a *App) view() {
@@ -143,6 +145,7 @@ func (a *App) sidebar() {
 			ui.SidebarItem(pageDashboard, nil, a.T("nav.overview"))
 			ui.SidebarItem(pagePresets, nil, a.T("pre.dropKnives"))
 			ui.SidebarItem(pageItems, nil, a.T("bi.title"))
+			ui.SidebarItem(pageLocalSkins, nil, a.T("skins.title"))
 			ui.SidebarItem(pageRules, nil, a.T("rules.title"))
 			ui.SidebarItem(pageCommands, nil, a.T("cmd.title"))
 			ui.SidebarItem(pageSettings, nil, a.T("set.title"))
@@ -384,7 +387,7 @@ func (a *App) content() {
 					a.settingsPage()
 					return
 				}
-				if a.csgo.Get() == "" && a.page.Get() != pageCommands {
+				if a.csgo.Get() == "" && a.page.Get() != pageCommands && a.page.Get() != pageLocalSkins {
 					a.directoryPromptCard()
 					return
 				}
@@ -393,6 +396,8 @@ func (a *App) content() {
 					a.dropKnivesPage()
 				case pageItems:
 					a.itemsPage()
+				case pageLocalSkins:
+					a.localSkinsPage()
 				case pageRules:
 					a.rulesPage()
 				case pageCommands:
