@@ -40,6 +40,48 @@ func (a *App) localSkinsPayloadChecksumText() string {
 	}
 }
 
+func (a *App) localSkinsCompatibilityStatusText() string {
+	compatibility := a.localSkins.Get().Compatibility
+	if compatibility.Compatible {
+		return a.T("skins.compatibilityCompatible")
+	}
+	if compatibility.Descriptor.Platform == "" && len(compatibility.BlockingReasons) == 0 {
+		return a.T("st.unverified")
+	}
+	return a.T("skins.compatibilityBlocked")
+}
+
+func (a *App) localSkinsDependencyText(installed bool) string {
+	if installed {
+		return a.T("skins.dependencyInstalled")
+	}
+	return a.T("skins.dependencyMissing")
+}
+
+func (a *App) localSkinsCompatibilityReasonText(reason core.LocalSkinBlockingReason) string {
+	if strings.TrimSpace(reason.Message) != "" {
+		return reason.Message
+	}
+	switch reason.Code {
+	case core.LocalSkinCompatibilityReasonMissingUpstreamPatch:
+		return a.T("skins.reasonMissingUpstreamPatch")
+	case core.LocalSkinCompatibilityReasonMissingRuntime:
+		return a.T("skins.reasonMissingRuntime")
+	case core.LocalSkinCompatibilityReasonPlatformMismatch:
+		return a.T("skins.reasonPlatformMismatch")
+	case core.LocalSkinCompatibilityReasonBuildMismatch:
+		return a.T("skins.reasonBuildMismatch")
+	case core.LocalSkinCompatibilityReasonProbeFailure:
+		return a.T("skins.reasonProbeFailure")
+	default:
+		return a.T("skins.compatibilityBlocked")
+	}
+}
+
+func (a *App) localSkinsRuntimeAPICompatibilityText() string {
+	return a.T("st.unverified")
+}
+
 func intFieldString(v *int) string {
 	if v == nil {
 		return ""
@@ -582,6 +624,34 @@ func (a *App) localSkinsPluginCard() {
 		ui.Row().Style(s.Gap(currentTheme().Space(2)), s.Align(s.Center)).Children(func() {
 			ui.Text(a.T("skins.status")).Style(s.Of(smallStyle(), s.TextColor(s.Palette.TextMuted)))
 			ui.Text(a.localSkinsPluginStatusText())
+		})
+
+		ui.Dynamic(func() {
+			compatibility := a.localSkins.Get().Compatibility
+			if compatibility.Descriptor.Platform == "" && len(compatibility.BlockingReasons) == 0 {
+				return
+			}
+			ui.Row().Style(s.Gap(currentTheme().Space(2)), s.Align(s.Center)).Children(func() {
+				ui.Text(a.T("skins.compatibility")).Style(s.Of(smallStyle(), s.TextColor(s.Palette.TextMuted)))
+				ui.Text(a.localSkinsCompatibilityStatusText())
+			})
+			if compatibility.Descriptor.Platform != "" || compatibility.Dependencies.UpstreamPatchInstalled || compatibility.Dependencies.RuntimeInstalled || len(compatibility.BlockingReasons) > 0 {
+				ui.Row().Style(s.Gap(currentTheme().Space(2)), s.Align(s.Center)).Children(func() {
+					ui.Text(a.T("skins.upstreamDependency")).Style(s.Of(smallStyle(), s.TextColor(s.Palette.TextMuted)))
+					ui.Text(a.localSkinsDependencyText(compatibility.Dependencies.UpstreamPatchInstalled))
+				})
+				ui.Row().Style(s.Gap(currentTheme().Space(2)), s.Align(s.Center)).Children(func() {
+					ui.Text(a.T("skins.runtimeDependency")).Style(s.Of(smallStyle(), s.TextColor(s.Palette.TextMuted)))
+					ui.Text(a.localSkinsDependencyText(compatibility.Dependencies.RuntimeInstalled))
+				})
+				ui.Row().Style(s.Gap(currentTheme().Space(2)), s.Align(s.Center)).Children(func() {
+					ui.Text(a.T("skins.runtimeApiCompatibility")).Style(s.Of(smallStyle(), s.TextColor(s.Palette.TextMuted)))
+					ui.Text(a.localSkinsRuntimeAPICompatibilityText())
+				})
+			}
+			for _, reason := range compatibility.BlockingReasons {
+				ui.Text(func() string { return a.localSkinsCompatibilityReasonText(reason) }).Style(s.Of(tinyStyle(), s.TextColor(s.Palette.Danger)))
+			}
 		})
 		ui.Show(func() bool { return a.localSkins.Get().Payload.Version != "" }, func() {
 			ui.Row().Style(s.Gap(currentTheme().Space(2)), s.Align(s.Center)).Children(func() {

@@ -311,3 +311,81 @@ func TestLocalSkinsPluginStatusComesFromService(t *testing.T) {
 		}
 	}
 }
+
+func TestLocalSkinsCompatibilityStatusComesFromService(t *testing.T) {
+	csgo, _ := localSkinsFixture(t, singleAccountLogin("76561198000000001"))
+	cfg := core.DefaultConfig()
+	cfg.FirstRunDone = true
+	cfg.Language = "english"
+	cfg.CSGOPath = csgo
+	cfgPath := filepath.Join(t.TempDir(), "config.json")
+	a := newApp(cfgPath, cfg)
+	svc := &fakeUpstreamService{}
+	compatibility := core.LocalSkinCompatibilityStatus{
+		Compatible: false,
+		Platform:   core.PlatformWindows,
+		Descriptor: core.LocalSkinCompatibilityDescriptor{
+			Platform: core.PlatformWindows,
+			RuntimeDependency: core.LocalSkinRuntimeDependency{
+				Name:             core.LocalSkinRequiredRuntimeName,
+				Version:          core.LocalSkinRequiredRuntimeVersion,
+				PluginAPI:        core.LocalSkinPluginAPIVersion,
+				APICompatibility: core.LocalSkinRuntimeAPIUnverified,
+			},
+		},
+		Dependencies: core.LocalSkinDependencyStatus{
+			UpstreamPatchInstalled: false,
+			RuntimeInstalled:       true,
+		},
+		BlockingReasons: []core.LocalSkinBlockingReason{{
+			Code:    core.LocalSkinCompatibilityReasonMissingUpstreamPatch,
+			Message: "service message",
+		}},
+	}
+	svc.inspectLocalSkinsFn = func(gotCSGO, gotState string) core.LocalSkinsInspection {
+		return core.LocalSkinsInspection{
+			Plugin: core.LocalSkinPluginStatus{
+				Component:       core.LocalSkinPluginComponentID,
+				State:           core.LocalSkinPluginStateDisabled,
+				Installed:       true,
+				DefaultDisabled: true,
+			},
+			Payload:       core.LocalSkinPluginPayloadStatus{Version: core.LocalSkinPluginVersion, ChecksumStatus: core.LocalSkinPluginChecksumVerified},
+			Compatibility: compatibility,
+			SteamIDs:      core.SteamIDDetection{Accounts: []core.SteamAccount{{SteamID64: "76561198000000001", MostRecent: true}}},
+		}
+	}
+	a.components = svc
+	a.refresh(true)
+	tt := ui.NewTester(a.view, 1000, 1200)
+	tt.Frame()
+	openLocalSkins(t, a, tt)
+	for _, key := range []string{
+		"skins.compatibility",
+		"skins.compatibilityBlocked",
+		"skins.upstreamDependency",
+		"skins.runtimeDependency",
+		"skins.dependencyMissing",
+		"skins.dependencyInstalled",
+		"skins.runtimeApiCompatibility",
+		"st.unverified",
+	} {
+		if !tt.HasText(a.T(key)) {
+			t.Fatalf("missing %q (%s): %v", key, a.T(key), tt.Texts())
+		}
+	}
+	if !tt.HasText("service message") {
+		t.Fatalf("service reason message not shown: %v", tt.Texts())
+	}
+	compatibility.Compatible = true
+	compatibility.BlockingReasons = nil
+	compatibility.Dependencies.UpstreamPatchInstalled = true
+	a.refresh(true)
+	tt.Frame()
+	if !tt.HasText(a.T("skins.compatibilityCompatible")) {
+		t.Fatalf("compatible status not shown: %v", tt.Texts())
+	}
+	if tt.HasText(a.T("skins.compatibilityBlocked")) || tt.HasText("service message") {
+		t.Fatalf("blocked status survived service refresh: %v", tt.Texts())
+	}
+}

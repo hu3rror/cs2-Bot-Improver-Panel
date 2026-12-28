@@ -1,0 +1,293 @@
+package core
+
+import (
+	"os"
+	"path/filepath"
+	"strings"
+	"testing"
+)
+
+func localSkinProbeCode(t *testing.T, probes []Probe, module string) []byte {
+	t.Helper()
+	var out []byte
+	for _, probe := range probes {
+		if probe.Module != module {
+			continue
+		}
+		pattern, err := ParseSignaturePattern(probe.Pattern)
+		if err != nil {
+			t.Fatalf("parse probe %q: %v", probe.Name, err)
+		}
+		for _, b := range pattern {
+			if b < 0 {
+				out = append(out, 0x90)
+			} else {
+				out = append(out, byte(b))
+			}
+		}
+		out = append(out, 0xCC, 0xCC, 0xCC, 0xCC)
+	}
+	return out
+}
+
+func writeLocalSkinModules(t *testing.T, csgo string, probes []Probe, platform string, failEngine bool) {
+	t.Helper()
+	serverModule, engineModule := "server.dll", "engine2.dll"
+	if platform == PlatformLinux {
+		serverModule, engineModule = "libserver.so", "libengine2.so"
+	}
+	engineCode := localSkinProbeCode(t, probes, engineModule)
+	if failEngine {
+		engineCode = []byte{0xCC, 0xCC, 0xCC, 0xCC}
+	}
+	serverCode := localSkinProbeCode(t, probes, serverModule)
+	if platform == PlatformLinux {
+		writeLinuxModule(t, csgo, serverModule, serverCode)
+		writeLinuxModule(t, csgo, engineModule, engineCode)
+		return
+	}
+	writeModule(t, csgo, serverModule, serverCode)
+	writeModule(t, csgo, engineModule, engineCode)
+}
+
+func saveLocalSkinTestManifest(t *testing.T, stateDir, component, platform, version string) {
+	t.Helper()
+	manifest := ComponentManifest{
+		SchemaVersion:      ComponentManifestVersion,
+		Component:          component,
+		Platform:           platform,
+		Version:            version,
+		Tag:                version,
+		PayloadSHA256:      strings.Repeat("b", 64),
+		OwnedFiles:         []ManifestFile{},
+		GeneratedFiles:     []ManifestFile{},
+		CreatedDirectories: []string{},
+		Backups:            []ManifestBackup{},
+		Dependencies:       []string{},
+		Enabled:            true,
+	}
+	if component == LocalSkinPluginComponentID {
+		manifest.Dependencies = []string{UpstreamPatchComponentID}
+	}
+	if err := SaveComponentManifest(stateDir, manifest); err != nil {
+		t.Fatalf("save %s manifest: %v", component, err)
+	}
+}
+
+func writeLocalSkinRuntime(t *testing.T, csgo, platform string) {
+	t.Helper()
+	descriptor, ok, err := LocalSkinCompatibilityDescriptorForPlatform(platform)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if !ok {
+		t.Fatalf("descriptor missing for %q", platform)
+	}
+	runtimePath := filepath.Join(csgo, filepath.FromSlash(descriptor.RuntimeDependency.Path))
+	if err := os.MkdirAll(filepath.Dir(runtimePath), 0o755); err != nil {
+		t.Fatal(err)
+	}
+	if err := os.WriteFile(runtimePath, []byte("runtime"), 0o644); err != nil {
+		t.Fatal(err)
+	}
+}
+
+func localSkinCompatibilityFixture(t *testing.T, platform string) (string, string, LocalSkinCompatibilityDescriptor) {
+	t.Helper()
+	csgo := writeTestCS2Tree(t)
+	descriptor, ok, err := LocalSkinCompatibilityDescriptorForPlatform(platform)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if !ok {
+		t.Fatalf("descriptor missing for %q", platform)
+	}
+	writeLocalSkinModules(t, csgo, descriptor.Probes, platform, false)
+	stateDir := t.TempDir()
+	saveLocalSkinTestManifest(t, stateDir, UpstreamPatchComponentID, platform, "v1.4.10")
+	saveLocalSkinTestManifest(t, stateDir, LocalSkinPluginComponentID, platform, LocalSkinPluginVersion)
+	writeLocalSkinRuntime(t, csgo, platform)
+	return csgo, stateDir, descriptor
+}
+
+func hasLocalSkinReason(result LocalSkinCompatibilityStatus, code string) bool {
+	for _, reason := range result.BlockingReasons {
+		if reason.Code == code {
+			return true
+		}
+	}
+	return false
+}
+
+func TestLocalSkinCompatibilityDescriptorsCoverBothPlatforms(t *testing.T) {
+	descriptors, err := LocalSkinCompatibilityDescriptors()
+	if err != nil {
+		t.Fatal(err)
+	}
+	if len(descriptors) != 2 {
+		t.Fatalf("descriptors = %d, want 2", len(descriptors))
+	}
+	seen := map[string]bool{}
+	for _, descriptor := range descriptors {
+		seen[descriptor.Platform] = true
+		if descriptor.Component != LocalSkinPluginComponentID || descriptor.PluginVersion != LocalSkinPluginVersion {
+			t.Fatalf("descriptor identity = %+v", descriptor)
+		}
+		if descriptor.CS2Build.BuildID != "27459479" || descriptor.CS2Build.PatchVersion != "1.42.0.2" || descriptor.CS2Build.SourceRevision != "11349698" {
+			t.Fatalf("descriptor CS2 build = %+v", descriptor.CS2Build)
+		}
+		if descriptor.RuntimeDependency.Name != "CounterStrikeSharp" || descriptor.RuntimeDependency.Version != "1.0.381" ||
+			descriptor.RuntimeDependency.PluginAPI != "1.0.380" ||
+			descriptor.RuntimeDependency.APICompatibility != LocalSkinRuntimeAPIUnverified {
+			t.Fatalf("descriptor runtime = %+v", descriptor.RuntimeDependency)
+		}
+		if len(descriptor.Dependencies) != 1 || descriptor.Dependencies[0] != UpstreamPatchComponentID {
+			t.Fatalf("descriptor dependencies = %+v", descriptor.Dependencies)
+		}
+		if len(descriptor.Probes) != 19 {
+			t.Fatalf("%s probes = %d, want 19", descriptor.Platform, len(descriptor.Probes))
+		}
+		if descriptor.NumericOffsetCount != 17 || descriptor.NumericOffsetsVerifiable {
+			t.Fatalf("descriptor offsets = count %d verifiable %v", descriptor.NumericOffsetCount, descriptor.NumericOffsetsVerifiable)
+		}
+		wantModule := map[string]bool{"server.dll": true, "engine2.dll": true}
+		if descriptor.Platform == PlatformLinux {
+			wantModule = map[string]bool{"libserver.so": true, "libengine2.so": true}
+		}
+		for _, probe := range descriptor.Probes {
+			if !wantModule[probe.Module] {
+				t.Fatalf("%s probe %q module = %q", descriptor.Platform, probe.Name, probe.Module)
+			}
+			if strings.Contains(probe.Name, "offsets") {
+				t.Fatalf("%s probe includes numeric offset: %q", descriptor.Platform, probe.Name)
+			}
+		}
+	}
+	if !seen[PlatformWindows] || !seen[PlatformLinux] {
+		t.Fatalf("platform descriptors = %+v", seen)
+	}
+}
+
+func TestLocalSkinCompatibilityMatchesOnBothPlatforms(t *testing.T) {
+	for _, platform := range []string{PlatformWindows, PlatformLinux} {
+		t.Run(platform, func(t *testing.T) {
+			csgo, stateDir, descriptor := localSkinCompatibilityFixture(t, platform)
+			result := InspectLocalSkinCompatibility(csgo, stateDir)
+			if !result.Compatible || len(result.BlockingReasons) != 0 {
+				t.Fatalf("compatibility = %+v", result)
+			}
+			if result.Platform != platform || !result.PlatformMatch || !result.BuildMatch || !result.ProbesPassed {
+				t.Fatalf("compatibility checks = %+v", result)
+			}
+			if !result.Dependencies.UpstreamPatchInstalled || !result.Dependencies.RuntimeInstalled {
+				t.Fatalf("dependencies = %+v", result.Dependencies)
+			}
+			if result.Descriptor.Platform != platform || len(result.Descriptor.Probes) != 19 || result.Descriptor.RuntimeDependency.Path != descriptor.RuntimeDependency.Path {
+				t.Fatalf("result descriptor = %+v", result.Descriptor)
+			}
+		})
+	}
+}
+
+func TestLocalSkinCompatibilityBlocksEachGateOnBothPlatforms(t *testing.T) {
+	for _, platform := range []string{PlatformWindows, PlatformLinux} {
+		t.Run(platform, func(t *testing.T) {
+			tests := []struct {
+				name  string
+				code  string
+				setup func(t *testing.T, csgo, stateDir string, descriptor LocalSkinCompatibilityDescriptor)
+			}{
+				{
+					name: "missing dependency",
+					code: LocalSkinCompatibilityReasonMissingUpstreamPatch,
+					setup: func(t *testing.T, csgo, stateDir string, descriptor LocalSkinCompatibilityDescriptor) {
+						if err := os.Remove(ComponentManifestPath(stateDir, UpstreamPatchComponentID)); err != nil {
+							t.Fatal(err)
+						}
+					},
+				},
+				{
+					name: "missing runtime",
+					code: LocalSkinCompatibilityReasonMissingRuntime,
+					setup: func(t *testing.T, csgo, stateDir string, descriptor LocalSkinCompatibilityDescriptor) {
+						if err := os.Remove(filepath.Join(csgo, filepath.FromSlash(descriptor.RuntimeDependency.Path))); err != nil {
+							t.Fatal(err)
+						}
+					},
+				},
+				{
+					name: "incompatible runtime",
+					code: LocalSkinCompatibilityReasonRuntimeIncompatible,
+					setup: func(t *testing.T, csgo, stateDir string, descriptor LocalSkinCompatibilityDescriptor) {
+						runtimePath := filepath.Join(csgo, filepath.FromSlash(descriptor.RuntimeDependency.Path))
+						if err := os.WriteFile(runtimePath, nil, 0o644); err != nil {
+							t.Fatal(err)
+						}
+					},
+				},
+				{
+					name: "platform mismatch",
+					code: LocalSkinCompatibilityReasonPlatformMismatch,
+					setup: func(t *testing.T, csgo, stateDir string, descriptor LocalSkinCompatibilityDescriptor) {
+						other := PlatformWindows
+						if platform == PlatformWindows {
+							other = PlatformLinux
+						}
+						saveLocalSkinTestManifest(t, stateDir, LocalSkinPluginComponentID, other, LocalSkinPluginVersion)
+					},
+				},
+				{
+					name: "build mismatch",
+					code: LocalSkinCompatibilityReasonBuildMismatch,
+					setup: func(t *testing.T, csgo, stateDir string, descriptor LocalSkinCompatibilityDescriptor) {
+						manifestPath := filepath.Join(SteamRootFromCSGO(csgo), "steamapps", "appmanifest_730.acf")
+						data, err := os.ReadFile(manifestPath)
+						if err != nil {
+							t.Fatal(err)
+						}
+						updated := strings.Replace(string(data), "27459479", "27459478", 1)
+						if updated == string(data) {
+							t.Fatalf("build fixture did not contain build id: %s", data)
+						}
+						if err := os.WriteFile(manifestPath, []byte(updated), 0o644); err != nil {
+							t.Fatal(err)
+						}
+					},
+				},
+				{
+					name: "probe failure",
+					code: LocalSkinCompatibilityReasonProbeFailure,
+					setup: func(t *testing.T, csgo, stateDir string, descriptor LocalSkinCompatibilityDescriptor) {
+						writeLocalSkinModules(t, csgo, descriptor.Probes, platform, true)
+					},
+				},
+			}
+			for _, tc := range tests {
+				t.Run(tc.name, func(t *testing.T) {
+					csgo, stateDir, descriptor := localSkinCompatibilityFixture(t, platform)
+					tc.setup(t, csgo, stateDir, descriptor)
+					result := InspectLocalSkinCompatibility(csgo, stateDir)
+					if result.Compatible {
+						t.Fatalf("compatibility unexpectedly allowed: %+v", result)
+					}
+					if !hasLocalSkinReason(result, tc.code) {
+						t.Fatalf("missing reason %q: %+v", tc.code, result.BlockingReasons)
+					}
+					for _, reason := range result.BlockingReasons {
+						if strings.TrimSpace(reason.Message) == "" {
+							t.Fatalf("reason %q has no actionable message", reason.Code)
+						}
+					}
+				})
+			}
+		})
+	}
+}
+
+func TestInspectLocalSkinsIncludesCompatibility(t *testing.T) {
+	csgo, stateDir, _ := localSkinCompatibilityFixture(t, PlatformLinux)
+	inspection := InspectLocalSkins(csgo, stateDir)
+	if !inspection.Compatibility.Compatible || inspection.Compatibility.Platform != PlatformLinux {
+		t.Fatalf("inspection compatibility = %+v", inspection.Compatibility)
+	}
+}
