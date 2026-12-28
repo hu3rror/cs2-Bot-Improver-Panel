@@ -71,6 +71,10 @@ type App struct {
 	localSkinsError           *ui.Signal[string]
 	localSkinsSaved           *ui.Signal[bool]
 	localSkinsRestart         *ui.Signal[bool]
+	localSkinsEnable          *ui.Signal[bool]
+	localSkinsPlanAOpen       *ui.Signal[bool]
+	localSkinsInstalling      *ui.Signal[bool]
+	localSkinsProgress        *ui.Signal[float64]
 	updateInfo                *ui.Signal[*panelUpdate]
 	updateOpen                *ui.Signal[bool]
 	updating                  *ui.Signal[bool]
@@ -229,6 +233,10 @@ func newApp(cfgPath string, cfg core.Config) *App {
 		localSkinsError:           ui.NewSignal(""),
 		localSkinsSaved:           ui.NewSignal(false),
 		localSkinsRestart:         ui.NewSignal(false),
+		localSkinsEnable:          ui.NewSignal(false),
+		localSkinsPlanAOpen:       ui.NewSignal(false),
+		localSkinsInstalling:      ui.NewSignal(false),
+		localSkinsProgress:        ui.NewSignal(-1.0),
 		updateInfo:                ui.NewSignal[*panelUpdate](nil),
 		updateOpen:                ui.NewSignal(false),
 		updating:                  ui.NewSignal(false),
@@ -647,6 +655,12 @@ func (a *App) errTextMsg(msg string) string {
 		return a.T("err.molotovRange")
 	case "close Counter-Strike 2 before uninstalling the upstream patch":
 		return a.T("upstream.uninstallCs2Running")
+	case "close Counter-Strike 2 before installing the local skin plugin":
+		return a.T("skins.errorCs2Running")
+	case "local skin plugin payload checksum mismatch":
+		return a.T("skins.errorChecksum")
+	case "another component operation is already running":
+		return a.T("skins.errorLocked")
 	case "switch to Online mode before uninstalling the upstream patch":
 		return a.T("upstream.uninstallRequiresOnline") + " " + a.T("upstream.uninstallManualSwitch")
 	}
@@ -697,6 +711,9 @@ func (a *App) errTextMsg(msg string) string {
 	}
 	if v, ok := value("upstream patch uninstall incomplete: "); ok {
 		return a.Tf("upstream.uninstallIncomplete", map[string]string{"paths": v})
+	}
+	if _, ok := value("local skin plugin is blocked"); ok {
+		return a.T("skins.errorBlocked")
 	}
 	return msg
 }

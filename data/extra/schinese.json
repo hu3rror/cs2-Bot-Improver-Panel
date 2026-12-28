@@ -358,5 +358,15 @@
   "skins.reasonMissingRuntime": "The Upstream CounterStrikeSharp runtime is missing. Reinstall or repair the Upstream patch.",
   "skins.reasonPlatformMismatch": "The installed components target another platform. Reinstall them for the detected CS2 platform.",
   "skins.reasonBuildMismatch": "This CS2 build is not supported by the bundled Local skins plugin. Use the supported build or update the plugin.",
-  "skins.reasonProbeFailure": "Plugin signature probes failed. Reinstall the verified Upstream patch or update the plugin."
+  "skins.reasonProbeFailure": "Plugin signature probes failed. Reinstall the verified Upstream patch or update the plugin.",
+  "skins.enable": "启用本地皮肤插件",
+  "skins.installing": "正在安装本地皮肤插件...",
+  "skins.installedNotice": "本地皮肤插件已安装并启用。",
+  "skins.planATitle": "请先切换到机器人模式",
+  "skins.planABody": "本地皮肤插件仅在机器人模式下可用。请先将此配置切换到机器人模式，然后再启用。未进行任何更改。",
+  "skins.errorCs2Running": "安装本地皮肤插件前请关闭 Counter-Strike 2。",
+  "skins.errorChecksum": "内置本地皮肤插件载荷校验和无效。",
+  "skins.errorBlocked": "未满足本地皮肤插件的要求。请检查 Upstream 补丁、CounterStrikeSharp 运行时、CS2 构建和插件探测。",
+  "skins.errorLocked": "另一个组件操作正在运行。请等待其完成。",
+  "skins.errorInstallFailed": "无法安装本地皮肤插件。"
 }

@@ -93,6 +93,12 @@ var errorRules = []errorRule{
 	{"skin record store encode: ", "E1065", "io"},
 	{"no active skin record", "E1066", "config"},
 	{"skin inventory projection encode: ", "E1067", "io"},
+	{"close Counter-Strike 2 before installing the local skin plugin", "E1068", "io"},
+	{"local skin plugin payload checksum mismatch", "E1069", "io"},
+	{"local skin plugin is blocked", "E1070", "config"},
+	{"unsafe local skin plugin path", "E1071", "path"},
+	{"local skin plugin archive", "E1072", "parse"},
+	{"local skin runtime inventory write: ", "E1073", "io"},
 }
 
 func classifyError(err error) appError {

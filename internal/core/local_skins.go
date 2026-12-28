@@ -170,6 +170,9 @@ func SaveSkinStore(stateDir string, store SkinRecordStore) (SkinRecordStore, err
 	if err := WriteFileAtomic(SkinStorePath(stateDir), data, 0o644); err != nil {
 		return SkinRecordStore{}, fmt.Errorf("skin record store write: %w", err)
 	}
+	if err := regenerateLocalSkinRuntimeInventory(stateDir); err != nil {
+		return SkinRecordStore{}, fmt.Errorf("local skin runtime inventory write: %w", err)
+	}
 	return store, nil
 }
 

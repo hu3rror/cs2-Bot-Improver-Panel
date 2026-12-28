@@ -351,6 +351,9 @@ func (a *App) refreshLocalSkins(syncForm bool) {
 	a.localSkins.Set(inspection)
 	a.localSkinsStore.Set(store)
 	a.localSkinsSelection.Set(selection)
+	if a.localSkinsEnable != nil && (a.localSkinsInstalling == nil || !a.localSkinsInstalling.Peek()) {
+		a.localSkinsEnable.Set(inspection.Plugin.Enabled)
+	}
 	if syncForm {
 		a.localSkinsManual.Set(store.ManualSteamID)
 		a.loadLocalSkinsSlotForm()
@@ -624,6 +627,8 @@ func (a *App) localSkinsPluginCard() {
 		ui.Row().Style(s.Gap(currentTheme().Space(2)), s.Align(s.Center)).Children(func() {
 			ui.Text(a.T("skins.status")).Style(s.Of(smallStyle(), s.TextColor(s.Palette.TextMuted)))
 			ui.Text(a.localSkinsPluginStatusText())
+			ui.Box().Style(s.Grow(1))
+			ui.Checkbox(a.localSkinsEnable, "").Label(a.T("skins.enable")).Disabled(func() bool { return a.localSkinsInstalling.Get() }).OnChange(func() { a.localSkinsEnableChanged() })
 		})
 
 		ui.Dynamic(func() {
@@ -662,6 +667,10 @@ func (a *App) localSkinsPluginCard() {
 				ui.Text(a.T("skins.checksumStatus")).Style(s.Of(smallStyle(), s.TextColor(s.Palette.TextMuted)))
 				ui.Text(a.localSkinsPayloadChecksumText())
 			})
+		})
+		ui.Show(func() bool { return a.localSkinsInstalling.Get() }, func() {
+			ui.Text(a.T("skins.installing"))
+			ui.ProgressBar(func() float64 { return a.localSkinsProgress.Get() }).Label(a.T("skins.installing"))
 		})
 		ui.Show(func() bool { return a.localSkins.Get().Plugin.DefaultDisabled }, func() {
 			ui.Text(a.T("skins.defaultDisabled")).Style(s.Of(smallStyle(), s.TextColor(s.Palette.TextMuted)))

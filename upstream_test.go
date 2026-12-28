@@ -20,41 +20,42 @@ import (
 )
 
 type fakeUpstreamService struct {
-	catalog               core.Catalog
-	catalogErr            error
-	fetchFn               func(context.Context) (core.Catalog, error)
-	latestTag             string
-	latestErr             error
-	latestFn              func(context.Context) (string, error)
-	installFn             func(context.Context, core.UpstreamPatchInstallRequest, func(int64, int64)) (core.PatchInstallResult, error)
-	inspectFn             func(string, core.Catalog) core.UpstreamPatchInspection
-	backupsFn             func() (core.PreInstallFileBackupListing, error)
-	inspectUninstallFn    func(string, string) core.UpstreamPatchUninstallInspection
-	uninstallFn           func(context.Context, core.UpstreamPatchUninstallRequest, func(int64, int64)) (core.UpstreamPatchUninstallResult, error)
-	inspectAdoptionFn     func(string, string, core.Catalog) core.LegacyAdoptionInspection
-	adoptFn               func(context.Context, core.LegacyUpstreamPatchAdoptionRequest, func(int64, int64)) (core.LegacyUpstreamPatchAdoptionResult, error)
-	inspectLocalSkinsFn   func(string, string) core.LocalSkinsInspection
-	readLocalSkinsFn      func(string) (core.SkinRecordStore, error)
-	saveLocalSkinsFn      func(string, core.SkinRecordStore) (core.SkinRecordStore, error)
-	catalogCalls          atomic.Int32
-	latestCalls           atomic.Int32
-	installCalls          atomic.Int32
-	inspectCalls          atomic.Int32
-	backupCalls           atomic.Int32
-	inspectUninstallCalls atomic.Int32
-	uninstallCalls        atomic.Int32
-	inspectAdoptionCalls  atomic.Int32
-	adoptCalls            atomic.Int32
-	installRequest        core.UpstreamPatchInstallRequest
-	uninstallRequest      core.UpstreamPatchUninstallRequest
-	adoptionRequest       core.LegacyUpstreamPatchAdoptionRequest
-	inspectCSGO           string
-	inspectCatalog        core.Catalog
-	inspectUninstallCSGO  string
-	inspectUninstallDir   string
-	inspectAdoptionCSGO   string
-	inspectAdoptionDir    string
-	inspectAdoptionCat    core.Catalog
+	catalog                 core.Catalog
+	catalogErr              error
+	fetchFn                 func(context.Context) (core.Catalog, error)
+	latestTag               string
+	latestErr               error
+	latestFn                func(context.Context) (string, error)
+	installFn               func(context.Context, core.UpstreamPatchInstallRequest, func(int64, int64)) (core.PatchInstallResult, error)
+	inspectFn               func(string, core.Catalog) core.UpstreamPatchInspection
+	backupsFn               func() (core.PreInstallFileBackupListing, error)
+	inspectUninstallFn      func(string, string) core.UpstreamPatchUninstallInspection
+	uninstallFn             func(context.Context, core.UpstreamPatchUninstallRequest, func(int64, int64)) (core.UpstreamPatchUninstallResult, error)
+	inspectAdoptionFn       func(string, string, core.Catalog) core.LegacyAdoptionInspection
+	adoptFn                 func(context.Context, core.LegacyUpstreamPatchAdoptionRequest, func(int64, int64)) (core.LegacyUpstreamPatchAdoptionResult, error)
+	enableLocalSkinPluginFn func(context.Context, core.LocalSkinPluginEnableRequest, func(int64, int64)) (core.LocalSkinPluginInstallResult, error)
+	inspectLocalSkinsFn     func(string, string) core.LocalSkinsInspection
+	readLocalSkinsFn        func(string) (core.SkinRecordStore, error)
+	saveLocalSkinsFn        func(string, core.SkinRecordStore) (core.SkinRecordStore, error)
+	catalogCalls            atomic.Int32
+	latestCalls             atomic.Int32
+	installCalls            atomic.Int32
+	inspectCalls            atomic.Int32
+	backupCalls             atomic.Int32
+	inspectUninstallCalls   atomic.Int32
+	uninstallCalls          atomic.Int32
+	inspectAdoptionCalls    atomic.Int32
+	adoptCalls              atomic.Int32
+	installRequest          core.UpstreamPatchInstallRequest
+	uninstallRequest        core.UpstreamPatchUninstallRequest
+	adoptionRequest         core.LegacyUpstreamPatchAdoptionRequest
+	inspectCSGO             string
+	inspectCatalog          core.Catalog
+	inspectUninstallCSGO    string
+	inspectUninstallDir     string
+	inspectAdoptionCSGO     string
+	inspectAdoptionDir      string
+	inspectAdoptionCat      core.Catalog
 }
 
 func (f *fakeUpstreamService) SeedCatalog() core.Catalog {
@@ -177,6 +178,13 @@ func (f *fakeUpstreamService) SaveLocalSkinsStore(stateDir string, store core.Sk
 		return f.saveLocalSkinsFn(stateDir, store)
 	}
 	return core.SaveSkinStore(stateDir, store)
+}
+
+func (f *fakeUpstreamService) EnableLocalSkinPlugin(ctx context.Context, request core.LocalSkinPluginEnableRequest, progress func(int64, int64)) (core.LocalSkinPluginInstallResult, error) {
+	if f.enableLocalSkinPluginFn != nil {
+		return f.enableLocalSkinPluginFn(ctx, request, progress)
+	}
+	return core.EnableLocalSkinPlugin(ctx, request, progress)
 }
 
 func upstreamTestPE64(t *testing.T, code []byte) []byte {
