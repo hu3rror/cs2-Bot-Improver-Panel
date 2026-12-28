@@ -20,18 +20,26 @@ import (
 )
 
 type fakeUpstreamService struct {
-	catalog               core.Catalog
-	catalogErr            error
-	fetchFn               func(context.Context) (core.Catalog, error)
-	installFn             func(context.Context, string, core.CatalogEntry, *core.CatalogEntry, func(int64, int64)) (core.PatchInstallResult, error)
-	catalogCalls          atomic.Int32
-	installCalls          atomic.Int32
-	installCSGO           string
-	installEntry          core.CatalogEntry
-	installInstalledEntry *core.CatalogEntry
+	catalog        core.Catalog
+	catalogErr     error
+	fetchFn        func(context.Context) (core.Catalog, error)
+	latestTag      string
+	latestErr      error
+	latestFn       func(context.Context) (string, error)
+	installFn      func(context.Context, core.UpstreamPatchInstallRequest, func(int64, int64)) (core.PatchInstallResult, error)
+	inspectFn      func(string, core.Catalog) core.UpstreamPatchInspection
+	backupsFn      func() (core.PreInstallFileBackupListing, error)
+	catalogCalls   atomic.Int32
+	latestCalls    atomic.Int32
+	installCalls   atomic.Int32
+	inspectCalls   atomic.Int32
+	backupCalls    atomic.Int32
+	installRequest core.UpstreamPatchInstallRequest
+	inspectCSGO    string
+	inspectCatalog core.Catalog
 }
 
-func (f *fakeUpstreamService) Seed() core.Catalog {
+func (f *fakeUpstreamService) SeedCatalog() core.Catalog {
 	seed, err := core.SeedCatalog()
 	if err != nil {
 		panic(err)
@@ -39,9 +47,9 @@ func (f *fakeUpstreamService) Seed() core.Catalog {
 	return seed
 }
 
-func (f *fakeUpstreamService) Load(ctx context.Context) (core.Catalog, core.CatalogLoadResult) {
+func (f *fakeUpstreamService) LoadCatalog(ctx context.Context) (core.Catalog, core.CatalogLoadResult) {
 	f.catalogCalls.Add(1)
-	seed := f.Seed()
+	seed := f.SeedCatalog()
 	var catalog core.Catalog
 	var err error
 	if f.fetchFn != nil {
@@ -58,15 +66,39 @@ func (f *fakeUpstreamService) Load(ctx context.Context) (core.Catalog, core.Cata
 	return catalog, core.CatalogLoadResult{Kind: core.CatalogFromRemote}
 }
 
-func (f *fakeUpstreamService) InstallUpstreamPatch(ctx context.Context, csgo string, entry core.CatalogEntry, installedEntry *core.CatalogEntry, progress func(int64, int64)) (core.PatchInstallResult, error) {
+func (f *fakeUpstreamService) LatestUpstreamTag(ctx context.Context) (string, error) {
+	f.latestCalls.Add(1)
+	if f.latestFn != nil {
+		return f.latestFn(ctx)
+	}
+	return f.latestTag, f.latestErr
+}
+
+func (f *fakeUpstreamService) InspectUpstreamPatch(csgo string, catalog core.Catalog) core.UpstreamPatchInspection {
+	f.inspectCalls.Add(1)
+	f.inspectCSGO = csgo
+	f.inspectCatalog = catalog
+	if f.inspectFn != nil {
+		return f.inspectFn(csgo, catalog)
+	}
+	return core.UpstreamPatchInspection{}
+}
+
+func (f *fakeUpstreamService) InstallUpstreamPatch(ctx context.Context, request core.UpstreamPatchInstallRequest, progress func(int64, int64)) (core.PatchInstallResult, error) {
 	f.installCalls.Add(1)
-	f.installCSGO = csgo
-	f.installEntry = entry
-	f.installInstalledEntry = installedEntry
+	f.installRequest = request
 	if f.installFn != nil {
-		return f.installFn(ctx, csgo, entry, installedEntry, progress)
+		return f.installFn(ctx, request, progress)
 	}
 	return core.PatchInstallResult{}, nil
+}
+
+func (f *fakeUpstreamService) PreInstallFileBackups() (core.PreInstallFileBackupListing, error) {
+	f.backupCalls.Add(1)
+	if f.backupsFn != nil {
+		return f.backupsFn()
+	}
+	return core.PreInstallFileBackupListing{}, nil
 }
 
 func upstreamTestPE64(t *testing.T, code []byte) []byte {
@@ -193,8 +225,13 @@ func upstreamTestApp(t *testing.T, updates *fakeUpdateService, svc *fakeUpstream
 	cfg.CSGOPath = csgo
 	a := newApp(filepath.Join(t.TempDir(), "config.json"), cfg)
 	a.updates = updates
-	a.catalogSource = svc
-	a.upstreams = svc
+	if svc.inspectFn == nil {
+		svc.inspectFn = core.InspectUpstreamPatch
+	}
+	if svc.backupsFn == nil {
+		svc.backupsFn = core.ListPreInstallFileBackups
+	}
+	a.components = svc
 	a.refresh(true)
 	tt := ui.NewTester(a.view, 980, 1200)
 	tt.Frame()
@@ -213,9 +250,10 @@ func loadUpstreamCatalog(t *testing.T, a *App, q *uiQueue, svc *fakeUpstreamServ
 func TestUpstreamInstallActionUsesExplicitUpstreamService(t *testing.T) {
 	csgo := writeUpstreamTestCS2Tree(t, "27459479")
 	entry := upstreamTestEntry(t, "v1.4.10", "27459479", "marker-v1")
-	updater := &fakeUpdateService{upstreamTag: "v1.4.10"}
+	updater := &fakeUpdateService{}
 	installer := &fakeUpstreamService{
-		catalog: upstreamTestCatalog(t, entry),
+		catalog:   upstreamTestCatalog(t, entry),
+		latestTag: "v1.4.10",
 	}
 	a, tt := upstreamTestApp(t, updater, installer, csgo)
 
@@ -225,11 +263,12 @@ func TestUpstreamInstallActionUsesExplicitUpstreamService(t *testing.T) {
 	if _, ok := tt.AccessByRole(ui.RoleButton, a.Tf("upstream.install", map[string]string{"tag": "v1.4.10"})); !ok {
 		t.Fatalf("install action missing with explicit upstream service: %v", tt.AccessAll())
 	}
-	catalogOnly := &fakeUpstreamService{catalog: upstreamTestCatalog(t, entry)}
-	without, tt2 := upstreamTestApp(t, &fakeUpdateService{upstreamTag: "v1.4.10"}, catalogOnly, csgo)
-	without.upstreams = nil
+	catalogOnly := &fakeUpstreamService{catalog: upstreamTestCatalog(t, entry), latestTag: "v1.4.10"}
+	without, tt2 := upstreamTestApp(t, &fakeUpdateService{}, catalogOnly, csgo)
+	q2 := queueUpdates(without)
+	loadUpstreamCatalog(t, without, q2, catalogOnly)
+	without.components = nil
 	without.refresh(true)
-	loadUpstreamCatalog(t, without, queueUpdates(without), catalogOnly)
 	showSettingsPage(t, without, tt2)
 	if _, ok := tt2.AccessByRole(ui.RoleButton, without.Tf("upstream.install", map[string]string{"tag": "v1.4.10"})); ok {
 		t.Fatalf("install action shown without upstream service: %v", tt2.AccessAll())
@@ -241,13 +280,14 @@ func TestUpstreamInstallUsesExplicitUpstreamService(t *testing.T) {
 	entry := upstreamTestEntry(t, "v1.4.10", "27459479", "marker-v1")
 	started := make(chan struct{})
 	installer := &fakeUpstreamService{
-		catalog: upstreamTestCatalog(t, entry),
+		catalog:   upstreamTestCatalog(t, entry),
+		latestTag: "v1.4.10",
 	}
-	installer.installFn = func(context.Context, string, core.CatalogEntry, *core.CatalogEntry, func(int64, int64)) (core.PatchInstallResult, error) {
+	installer.installFn = func(context.Context, core.UpstreamPatchInstallRequest, func(int64, int64)) (core.PatchInstallResult, error) {
 		close(started)
 		return core.PatchInstallResult{}, nil
 	}
-	a, tt := upstreamTestApp(t, &fakeUpdateService{upstreamTag: "v1.4.10"}, installer, csgo)
+	a, tt := upstreamTestApp(t, &fakeUpdateService{}, installer, csgo)
 
 	q := queueUpdates(a)
 	loadUpstreamCatalog(t, a, q, installer)
@@ -270,14 +310,20 @@ func TestUpstreamInstallUsesExplicitUpstreamService(t *testing.T) {
 	if !tt.HasText(a.Tf("upstream.success", map[string]string{"tag": "v1.4.10"})) {
 		t.Fatalf("success notice missing: %v", tt.Texts())
 	}
+	if installer.catalogCalls.Load() != 1 || installer.latestCalls.Load() != 1 || installer.installCalls.Load() != 1 {
+		t.Fatalf("service calls catalog=%d latest=%d install=%d", installer.catalogCalls.Load(), installer.latestCalls.Load(), installer.installCalls.Load())
+	}
+	if installer.installRequest.CSGO != csgo || installer.installRequest.Entry.Tag != "v1.4.10" || installer.installRequest.StateDir == "" || installer.installRequest.StateDir != a.stateDir() || installer.installRequest.Difficulty != "Medium" || installer.installRequest.InstalledEntry != nil {
+		t.Fatalf("install request = %+v", installer.installRequest)
+	}
 }
 
 func TestUpstreamCatalogFailureKeepsSeedAndRejectsInvalidRemote(t *testing.T) {
 	csgo := writeUpstreamTestCS2Tree(t, "27459479")
 	entry := upstreamTestEntry(t, "v9.9.9", "27459479", "marker-v999")
 	invalid := core.Catalog{Version: core.CatalogVersion, Entries: []core.CatalogEntry{entry, entry}}
-	updates := &fakeUpdateService{upstreamTag: "v9.9.9"}
-	svc := &fakeUpstreamService{fetchFn: func(context.Context) (core.Catalog, error) {
+	updates := &fakeUpdateService{}
+	svc := &fakeUpstreamService{latestTag: "v9.9.9", fetchFn: func(context.Context) (core.Catalog, error) {
 		return invalid, nil
 	}}
 	a, tt := upstreamTestApp(t, updates, svc, csgo)
@@ -307,8 +353,8 @@ func TestUpstreamPatchStatesAndActionVisibility(t *testing.T) {
 	t.Run("not installed install action", func(t *testing.T) {
 		csgo := writeUpstreamTestCS2Tree(t, "27459479")
 		entry := upstreamTestEntry(t, "v1.4.10", "27459479", "marker-v1")
-		updates := &fakeUpdateService{upstreamTag: "v1.4.10"}
-		svc := &fakeUpstreamService{catalog: upstreamTestCatalog(t, entry)}
+		updates := &fakeUpdateService{}
+		svc := &fakeUpstreamService{catalog: upstreamTestCatalog(t, entry), latestTag: "v1.4.10"}
 		a, tt := upstreamTestApp(t, updates, svc, csgo)
 		q := queueUpdates(a)
 		loadUpstreamCatalog(t, a, q, svc)
@@ -328,8 +374,8 @@ func TestUpstreamPatchStatesAndActionVisibility(t *testing.T) {
 		csgo := writeUpstreamTestCS2Tree(t, "27459479")
 		entry := upstreamTestEntry(t, "v1.4.10", "27459479", "marker-v1")
 		writeMarker(t, csgo, "marker-v1")
-		updates := &fakeUpdateService{upstreamTag: "v1.4.10"}
-		svc := &fakeUpstreamService{catalog: upstreamTestCatalog(t, entry)}
+		updates := &fakeUpdateService{}
+		svc := &fakeUpstreamService{catalog: upstreamTestCatalog(t, entry), latestTag: "v1.4.10"}
 		a, tt := upstreamTestApp(t, updates, svc, csgo)
 		q := queueUpdates(a)
 		loadUpstreamCatalog(t, a, q, svc)
@@ -349,8 +395,8 @@ func TestUpstreamPatchStatesAndActionVisibility(t *testing.T) {
 		csgo := writeUpstreamTestCS2Tree(t, "27459479")
 		entry := upstreamTestEntry(t, "v1.4.10", "27459479", "marker-v1")
 		writeMarker(t, csgo, "different")
-		updates := &fakeUpdateService{upstreamTag: "v1.4.10"}
-		svc := &fakeUpstreamService{catalog: upstreamTestCatalog(t, entry)}
+		updates := &fakeUpdateService{}
+		svc := &fakeUpstreamService{catalog: upstreamTestCatalog(t, entry), latestTag: "v1.4.10"}
 		a, tt := upstreamTestApp(t, updates, svc, csgo)
 		q := queueUpdates(a)
 		loadUpstreamCatalog(t, a, q, svc)
@@ -365,8 +411,8 @@ func TestUpstreamPatchStatesAndActionVisibility(t *testing.T) {
 		oldEntry := upstreamTestEntry(t, "v1.4.10", "27459479", "marker-v1")
 		newEntry := upstreamTestEntry(t, "v1.4.11", "27459479", "marker-v2")
 		writeMarker(t, csgo, "marker-v1")
-		updates := &fakeUpdateService{upstreamTag: "v1.4.11"}
-		svc := &fakeUpstreamService{catalog: upstreamTestCatalog(t, newEntry, oldEntry)}
+		updates := &fakeUpdateService{}
+		svc := &fakeUpstreamService{catalog: upstreamTestCatalog(t, newEntry, oldEntry), latestTag: "v1.4.11"}
 		a, tt := upstreamTestApp(t, updates, svc, csgo)
 		q := queueUpdates(a)
 		loadUpstreamCatalog(t, a, q, svc)
@@ -385,8 +431,8 @@ func TestUpstreamPatchStatesAndActionVisibility(t *testing.T) {
 	t.Run("unverified newer release keeps link without install", func(t *testing.T) {
 		csgo := writeUpstreamTestCS2Tree(t, "27459479")
 		entry := upstreamTestEntry(t, "v1.4.10", "999", "marker-v1")
-		updates := &fakeUpdateService{upstreamTag: "v1.4.99"}
-		svc := &fakeUpstreamService{catalog: upstreamTestCatalog(t, entry)}
+		updates := &fakeUpdateService{}
+		svc := &fakeUpstreamService{catalog: upstreamTestCatalog(t, entry), latestTag: "v1.4.99"}
 		a, tt := upstreamTestApp(t, updates, svc, csgo)
 		q := queueUpdates(a)
 		loadUpstreamCatalog(t, a, q, svc)
@@ -405,8 +451,8 @@ func TestUpstreamPatchStatesAndActionVisibility(t *testing.T) {
 	t.Run("verified key requires build metadata match", func(t *testing.T) {
 		csgo := writeUpstreamTestCS2Tree(t, "27459479")
 		entry := upstreamTestEntry(t, "v1.4.10", "12345", "marker-v1")
-		updates := &fakeUpdateService{upstreamTag: "v1.4.10"}
-		svc := &fakeUpstreamService{catalog: upstreamTestCatalog(t, entry)}
+		updates := &fakeUpdateService{}
+		svc := &fakeUpstreamService{catalog: upstreamTestCatalog(t, entry), latestTag: "v1.4.10"}
 		a, tt := upstreamTestApp(t, updates, svc, csgo)
 		q := queueUpdates(a)
 		loadUpstreamCatalog(t, a, q, svc)
@@ -425,11 +471,16 @@ func TestUpstreamPatchInstallConfirmationProgressSuccessAndRefresh(t *testing.T)
 	entry := upstreamTestEntry(t, "v1.4.10", "27459479", "marker-v1")
 	started := make(chan struct{})
 	release := make(chan struct{})
-	updates := &fakeUpdateService{update: &panelUpdate{Version: "0.3.1", Notes: "Panel notes"}, upstreamTag: "v1.4.10"}
-	svc := &fakeUpstreamService{catalog: upstreamTestCatalog(t, entry)}
-	svc.installFn = func(_ context.Context, csgo string, got core.CatalogEntry, _ *core.CatalogEntry, progress func(int64, int64)) (core.PatchInstallResult, error) {
+	updates := &fakeUpdateService{update: &panelUpdate{Version: "0.3.1", Notes: "Panel notes"}}
+	svc := &fakeUpstreamService{catalog: upstreamTestCatalog(t, entry), latestTag: "v1.4.10"}
+	svc.installFn = func(_ context.Context, request core.UpstreamPatchInstallRequest, progress func(int64, int64)) (core.PatchInstallResult, error) {
+		csgo := request.CSGO
+		got := request.Entry
 		if got.Tag != "v1.4.10" {
 			t.Fatalf("installed tag = %q", got.Tag)
+		}
+		if request.StateDir == "" || request.Difficulty != core.DefaultConfig().Difficulty {
+			t.Fatalf("install request = %+v", request)
 		}
 		progress(50, 100)
 		writeMarker(t, csgo, "marker-v1")
@@ -484,8 +535,8 @@ func TestUpstreamPatchInstallConfirmationProgressSuccessAndRefresh(t *testing.T)
 	})
 	q.drain()
 	tt.Frame()
-	if svc.installCalls.Load() != 1 || svc.installCSGO != csgo || svc.installEntry.Tag != "v1.4.10" {
-		t.Fatalf("install call = %d csgo=%q entry=%q", svc.installCalls.Load(), svc.installCSGO, svc.installEntry.Tag)
+	if svc.installCalls.Load() != 1 || svc.installRequest.CSGO != csgo || svc.installRequest.Entry.Tag != "v1.4.10" {
+		t.Fatalf("install call = %d request=%+v", svc.installCalls.Load(), svc.installRequest)
 	}
 	if !tt.HasText(a.Tf("upstream.success", map[string]string{"tag": "v1.4.10"})) {
 		t.Fatalf("success notice missing: %v", tt.Texts())
@@ -509,10 +560,11 @@ func TestUpstreamPatchInstallFailureShowsLocalizedNoticeWithoutDetail(t *testing
 	entry := upstreamTestEntry(t, "v1.4.11", "27459479", "marker-v2")
 	writeMarker(t, csgo, "marker-v1")
 	oldEntry := upstreamTestEntry(t, "v1.4.10", "27459479", "marker-v1")
-	updates := &fakeUpdateService{upstreamTag: "v1.4.11"}
+	updates := &fakeUpdateService{}
 	svc := &fakeUpstreamService{
-		catalog: upstreamTestCatalog(t, entry, oldEntry),
-		installFn: func(context.Context, string, core.CatalogEntry, *core.CatalogEntry, func(int64, int64)) (core.PatchInstallResult, error) {
+		catalog:   upstreamTestCatalog(t, entry, oldEntry),
+		latestTag: "v1.4.11",
+		installFn: func(context.Context, core.UpstreamPatchInstallRequest, func(int64, int64)) (core.PatchInstallResult, error) {
 			return core.PatchInstallResult{}, errors.New("secret /internal/path")
 		},
 	}
@@ -553,16 +605,15 @@ func TestUpstreamPatchInstallFailureShowsLocalizedNoticeWithoutDetail(t *testing
 func TestUpstreamPatchButtonsLocalized(t *testing.T) {
 	csgo := writeUpstreamTestCS2Tree(t, "27459479")
 	entry := upstreamTestEntry(t, "v1.4.10", "27459479", "marker-v1")
-	updates := &fakeUpdateService{upstreamTag: "v1.4.10"}
-	svc := &fakeUpstreamService{catalog: upstreamTestCatalog(t, entry)}
+	updates := &fakeUpdateService{}
+	svc := &fakeUpstreamService{catalog: upstreamTestCatalog(t, entry), latestTag: "v1.4.10", inspectFn: core.InspectUpstreamPatch}
 	cfg := core.DefaultConfig()
 	cfg.FirstRunDone = true
 	cfg.Language = "schinese"
 	cfg.CSGOPath = csgo
 	a := newApp(filepath.Join(t.TempDir(), "config.json"), cfg)
 	a.updates = updates
-	a.catalogSource = svc
-	a.upstreams = svc
+	a.components = svc
 	a.refresh(true)
 	q := queueUpdates(a)
 	tt := ui.NewTester(a.view, 980, 1200)
@@ -604,9 +655,12 @@ func TestUpstreamPatchInstallPassesInstalledEntryAndBackupNotice(t *testing.T) {
 	newEntry := upstreamTestEntry(t, "v1.4.11", "27459479", "marker-v2")
 	writeMarker(t, csgo, "marker-v1")
 	archiveName := "pre-install-file-backup-20250101T000000.000000000Z-v1.4.10-v1.4.11.zip"
-	updates := &fakeUpdateService{upstreamTag: "v1.4.11"}
-	svc := &fakeUpstreamService{catalog: upstreamTestCatalog(t, newEntry, oldEntry)}
-	svc.installFn = func(_ context.Context, csgo string, got core.CatalogEntry, installed *core.CatalogEntry, _ func(int64, int64)) (core.PatchInstallResult, error) {
+	updates := &fakeUpdateService{}
+	svc := &fakeUpstreamService{catalog: upstreamTestCatalog(t, newEntry, oldEntry), latestTag: "v1.4.11"}
+	svc.installFn = func(_ context.Context, request core.UpstreamPatchInstallRequest, _ func(int64, int64)) (core.PatchInstallResult, error) {
+		csgo := request.CSGO
+		got := request.Entry
+		installed := request.InstalledEntry
 		if got.Tag != "v1.4.11" {
 			t.Fatalf("installed tag = %q", got.Tag)
 		}
@@ -642,8 +696,8 @@ func TestUpstreamPatchInstallPassesInstalledEntryAndBackupNotice(t *testing.T) {
 	}
 	waitFor(t, "upstream backup install finish", func() bool { return q.pending() > 0 })
 	q.drain()
-	if svc.installInstalledEntry == nil || svc.installInstalledEntry.Tag != "v1.4.10" {
-		t.Fatalf("service installed entry = %+v", svc.installInstalledEntry)
+	if svc.installRequest.InstalledEntry == nil || svc.installRequest.InstalledEntry.Tag != "v1.4.10" {
+		t.Fatalf("service install request = %+v", svc.installRequest)
 	}
 	notice := a.Tf("upstream.successPreInstallFileBackup", map[string]string{
 		"tag":   "v1.4.11",
@@ -683,11 +737,12 @@ func TestUpstreamPatchInstallPassesNilInstalledEntryWithoutBackup(t *testing.T) 
 			if tc.marker != "" {
 				writeMarker(t, csgo, tc.marker)
 			}
-			updates := &fakeUpdateService{upstreamTag: "v1.4.10"}
-			svc := &fakeUpstreamService{catalog: upstreamTestCatalog(t, entry)}
-			svc.installFn = func(_ context.Context, csgo string, got core.CatalogEntry, installed *core.CatalogEntry, _ func(int64, int64)) (core.PatchInstallResult, error) {
-				if installed != nil {
-					t.Fatalf("installed entry = %+v, want nil", installed)
+			updates := &fakeUpdateService{}
+			svc := &fakeUpstreamService{catalog: upstreamTestCatalog(t, entry), latestTag: "v1.4.10"}
+			svc.installFn = func(_ context.Context, request core.UpstreamPatchInstallRequest, _ func(int64, int64)) (core.PatchInstallResult, error) {
+				csgo := request.CSGO
+				if request.InstalledEntry != nil {
+					t.Fatalf("installed entry = %+v, want nil", request.InstalledEntry)
 				}
 				writeMarker(t, csgo, "marker-v1")
 				return core.PatchInstallResult{}, nil
@@ -724,8 +779,8 @@ func TestSettingsRefreshesPreInstallFileBackupsOnRender(t *testing.T) {
 	backupDir := isolateUpstreamBackupDir(t)
 	csgo := writeUpstreamTestCS2Tree(t, "27459479")
 	entry := upstreamTestEntry(t, "v1.4.10", "27459479", "marker-v1")
-	svc := &fakeUpstreamService{catalog: upstreamTestCatalog(t, entry)}
-	a, tt := upstreamTestApp(t, &fakeUpdateService{upstreamTag: "v1.4.10"}, svc, csgo)
+	svc := &fakeUpstreamService{catalog: upstreamTestCatalog(t, entry), latestTag: "v1.4.10"}
+	a, tt := upstreamTestApp(t, &fakeUpdateService{}, svc, csgo)
 	showSettingsPage(t, a, tt)
 	if !tt.HasText(a.T("settings.preInstallFileBackupsEmpty")) {
 		t.Fatalf("empty backup state missing: %v", tt.Texts())
@@ -747,5 +802,8 @@ func TestSettingsRefreshesPreInstallFileBackupsOnRender(t *testing.T) {
 	}
 	if info, ok := tt.AccessByRole(ui.RoleButton, a.T("settings.preInstallFileBackupsOpen")); !ok || info.Disabled {
 		t.Fatalf("open backup button not enabled: ok=%v info=%+v", ok, info)
+	}
+	if svc.backupCalls.Load() != 2 {
+		t.Fatalf("backup service calls = %d, want 2", svc.backupCalls.Load())
 	}
 }

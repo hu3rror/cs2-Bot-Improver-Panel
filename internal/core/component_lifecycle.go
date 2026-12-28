@@ -1,0 +1,73 @@
+package core
+
+import (
+	"context"
+	"errors"
+	"fmt"
+)
+
+type ComponentLifecycleService interface {
+	SeedCatalog() Catalog
+	LoadCatalog(context.Context) (Catalog, CatalogLoadResult)
+	InspectUpstreamPatch(string, Catalog) UpstreamPatchInspection
+	InstallUpstreamPatch(context.Context, UpstreamPatchInstallRequest, func(int64, int64)) (PatchInstallResult, error)
+	LatestUpstreamTag(context.Context) (string, error)
+	PreInstallFileBackups() (PreInstallFileBackupListing, error)
+}
+
+type UpstreamPatchInstallRequest struct {
+	CSGO           string
+	Entry          CatalogEntry
+	InstalledEntry *CatalogEntry
+	StateDir       string
+	Difficulty     string
+}
+
+type componentLifecycleService struct {
+	source  TrustedCatalogSource
+	loadErr error
+}
+
+func NewComponentLifecycleService() ComponentLifecycleService {
+	source, err := NewTrustedCatalogSource()
+	if err != nil {
+		seed, seedErr := SeedCatalog()
+		loadErr := err
+		if seedErr != nil {
+			seed = Catalog{Version: CatalogVersion}
+			loadErr = errors.Join(err, fmt.Errorf("seed catalog: %w", seedErr))
+		}
+		return componentLifecycleService{
+			source:  TrustedCatalogSource{seed: seed},
+			loadErr: fmt.Errorf("create trusted catalog source: %w", loadErr),
+		}
+	}
+	return componentLifecycleService{source: source}
+}
+
+func (s componentLifecycleService) SeedCatalog() Catalog {
+	return s.source.Seed()
+}
+
+func (s componentLifecycleService) LoadCatalog(ctx context.Context) (Catalog, CatalogLoadResult) {
+	if s.loadErr != nil {
+		return s.source.Seed(), CatalogLoadResult{Kind: CatalogFromSeed, Err: s.loadErr}
+	}
+	return s.source.Load(ctx)
+}
+
+func (s componentLifecycleService) InspectUpstreamPatch(csgo string, catalog Catalog) UpstreamPatchInspection {
+	return InspectUpstreamPatch(csgo, catalog)
+}
+
+func (s componentLifecycleService) InstallUpstreamPatch(ctx context.Context, request UpstreamPatchInstallRequest, progress func(int64, int64)) (PatchInstallResult, error) {
+	return InstallUpstreamPatchWithCustom(ctx, request.CSGO, request.Entry, request.InstalledEntry, progress, request.StateDir, request.Difficulty)
+}
+
+func (s componentLifecycleService) LatestUpstreamTag(ctx context.Context) (string, error) {
+	return LatestReleaseTag(ctx)
+}
+
+func (s componentLifecycleService) PreInstallFileBackups() (PreInstallFileBackupListing, error) {
+	return ListPreInstallFileBackups()
+}

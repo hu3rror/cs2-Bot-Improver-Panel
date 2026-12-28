@@ -33,19 +33,6 @@ type updateService interface {
 	CheckPanelUpdate(context.Context) (*panelUpdate, error)
 	InstallPanelUpdate(context.Context, *panelUpdate, func(int64, int64)) error
 	Relaunch()
-	LatestUpstreamTag(context.Context) (string, error)
-}
-
-type customUpstreamPatchService interface {
-	InstallUpstreamPatchWithCustom(context.Context, string, core.CatalogEntry, *core.CatalogEntry, func(int64, int64), string, string) (core.PatchInstallResult, error)
-}
-type catalogSource interface {
-	Seed() core.Catalog
-	Load(context.Context) (core.Catalog, core.CatalogLoadResult)
-}
-
-type upstreamPatchService interface {
-	InstallUpstreamPatch(context.Context, string, core.CatalogEntry, *core.CatalogEntry, func(int64, int64)) (core.PatchInstallResult, error)
 }
 
 type mygoUpdateService struct{}
@@ -79,23 +66,9 @@ func (mygoUpdateService) Relaunch() {
 	mygo.App.Relaunch()
 }
 
-func (mygoUpdateService) LatestUpstreamTag(ctx context.Context) (string, error) {
-	return core.LatestReleaseTag(ctx)
-}
-
-type mygoUpstreamPatchService struct{}
-
 func (a *App) panelUpdateManaged() bool {
 	s, ok := a.updates.(interface{ PanelUpdateManaged() bool })
 	return ok && s.PanelUpdateManaged()
-}
-
-func (mygoUpstreamPatchService) InstallUpstreamPatch(ctx context.Context, csgo string, entry core.CatalogEntry, installedEntry *core.CatalogEntry, progress func(int64, int64)) (core.PatchInstallResult, error) {
-	return core.InstallUpstreamPatch(ctx, csgo, entry, installedEntry, progress)
-}
-
-func (mygoUpstreamPatchService) InstallUpstreamPatchWithCustom(ctx context.Context, csgo string, entry core.CatalogEntry, installedEntry *core.CatalogEntry, progress func(int64, int64), stateDir, recorded string) (core.PatchInstallResult, error) {
-	return core.InstallUpstreamPatchWithCustom(ctx, csgo, entry, installedEntry, progress, stateDir, recorded)
 }
 
 func (a *App) runOnUI(fn func()) {
@@ -126,28 +99,28 @@ func (a *App) performUpdateCheck() {
 			a.updateState.Set(updateCheckUpToDate)
 		})
 	}
-	if a.catalogSource != nil {
+	if a.components != nil {
 		catalog := a.resolveUpstreamCatalog()
 		a.runOnUI(func() { a.setUpstreamCatalog(catalog) })
-	}
-	tag, err := a.updates.LatestUpstreamTag(context.Background())
-	if err != nil {
-		log.Printf("upstream patch check: %v", err)
-		a.runOnUI(func() {
-			a.upstreamTag.Set("")
-			a.upstreamHasUpdate.Set(false)
-		})
-		return
-	}
-	a.runOnUI(func() {
-		a.upstreamTag.Set(tag)
-		isNew := tag != "" && tag != a.cfg.UpstreamTag
-		a.upstreamHasUpdate.Set(isNew)
-		if isNew {
-			a.cfg.UpstreamTag = tag
-			a.saveConfig()
+		tag, err := a.components.LatestUpstreamTag(context.Background())
+		if err != nil {
+			log.Printf("upstream patch check: %v", err)
+			a.runOnUI(func() {
+				a.upstreamTag.Set("")
+				a.upstreamHasUpdate.Set(false)
+			})
+			return
 		}
-	})
+		a.runOnUI(func() {
+			a.upstreamTag.Set(tag)
+			isNew := tag != "" && tag != a.cfg.UpstreamTag
+			a.upstreamHasUpdate.Set(isNew)
+			if isNew {
+				a.cfg.UpstreamTag = tag
+				a.saveConfig()
+			}
+		})
+	}
 }
 
 func (a *App) beginUpdateCheck() bool {
@@ -263,7 +236,7 @@ func (a *App) updateDialog() {
 }
 
 func (a *App) resolveUpstreamCatalog() core.Catalog {
-	catalog, result := a.catalogSource.Load(context.Background())
+	catalog, result := a.components.LoadCatalog(context.Background())
 	if result.Err != nil {
 		log.Printf("upstream catalog: %v", result.Err)
 	}
@@ -294,11 +267,15 @@ func catalogEntryByTag(catalog core.Catalog, tag, platform string) (core.Catalog
 	return core.CatalogEntry{}, false
 }
 
+func notInstalledPatchInspection() core.UpstreamPatchInspection {
+	return core.UpstreamPatchInspection{Installed: core.InstalledPatch{State: core.InstalledStateNotInstalled}}
+}
+
 func (a *App) refreshUpstreamStatus(csgo string, force bool) {
 	if csgo == "" {
 		a.upstreamInstalled.Set(core.InstalledPatch{State: core.InstalledStateNotInstalled})
 		a.upstreamVerified.Set(nil)
-		a.upstreamPatchCheck.Set(core.UpstreamPatchInspection{Installed: core.InstalledPatch{State: core.InstalledStateNotInstalled}})
+		a.upstreamPatchCheck.Set(notInstalledPatchInspection())
 		a.upstreamStatusCSGO = ""
 		a.upstreamStatusRev = a.upstreamCatalogRev
 		return
@@ -307,7 +284,12 @@ func (a *App) refreshUpstreamStatus(csgo string, force bool) {
 		return
 	}
 	catalog := a.upstreamCatalog.Peek()
-	inspection := core.InspectUpstreamPatch(csgo, catalog)
+	var inspection core.UpstreamPatchInspection
+	if a.components != nil {
+		inspection = a.components.InspectUpstreamPatch(csgo, catalog)
+	} else {
+		inspection = notInstalledPatchInspection()
+	}
 	a.upstreamPatchCheck.Set(inspection)
 	a.upstreamInstalled.Set(inspection.Installed)
 	a.upstreamVerified.Set(inspection.VerifiedEntry)
@@ -320,7 +302,7 @@ func (a *App) upstreamActionEntry() *core.CatalogEntry {
 	if entry == nil {
 		return nil
 	}
-	if a.upstreams == nil {
+	if a.components == nil {
 		return nil
 	}
 	installed := a.upstreamInstalled.Get()
@@ -390,7 +372,7 @@ func (a *App) installUpstreamPatch() {
 	if entry == nil || a.installingUpstream.Get() {
 		return
 	}
-	svc := a.upstreams
+	svc := a.components
 	if svc == nil {
 		log.Printf("upstream patch install: service unavailable")
 		a.notice.Set(a.T("upstream.failed"))
@@ -409,18 +391,17 @@ func (a *App) installUpstreamPatch() {
 		}
 	}
 	target := *entry
+	request := core.UpstreamPatchInstallRequest{
+		CSGO:           csgo,
+		Entry:          target,
+		InstalledEntry: installedEntry,
+		StateDir:       a.stateDir(),
+		Difficulty:     a.cfg.Difficulty,
+	}
 	a.installingUpstream.Set(true)
 	a.upstreamProgress.Set(-1)
 	go func() {
-		install := func(progress func(int64, int64)) (core.PatchInstallResult, error) {
-			return svc.InstallUpstreamPatch(context.Background(), csgo, target, installedEntry, progress)
-		}
-		if custom, ok := svc.(customUpstreamPatchService); ok {
-			install = func(progress func(int64, int64)) (core.PatchInstallResult, error) {
-				return custom.InstallUpstreamPatchWithCustom(context.Background(), csgo, target, installedEntry, progress, a.stateDir(), a.cfg.Difficulty)
-			}
-		}
-		result, err := install(func(done, total int64) {
+		result, err := svc.InstallUpstreamPatch(context.Background(), request, func(done, total int64) {
 			fraction := -1.0
 			if total > 0 {
 				fraction = float64(done) / float64(total)

@@ -82,8 +82,8 @@ func requirePatchDotColor(t *testing.T, tt *ui.Tester, label ui.Rect, want [][3]
 
 func loadPatchCatalogApp(t *testing.T, csgo string, entries ...core.CatalogEntry) (*App, *ui.Tester, *uiQueue, *fakeUpstreamService) {
 	t.Helper()
-	updates := &fakeUpdateService{upstreamTag: entries[0].Tag}
-	svc := &fakeUpstreamService{catalog: upstreamTestCatalog(t, entries...)}
+	updates := &fakeUpdateService{}
+	svc := &fakeUpstreamService{catalog: upstreamTestCatalog(t, entries...), latestTag: entries[0].Tag}
 	a, tt := upstreamTestApp(t, updates, svc, csgo)
 	q := queueUpdates(a)
 	loadUpstreamCatalog(t, a, q, svc)
@@ -157,7 +157,10 @@ func TestPatchStatusNotInstalledAndDetails(t *testing.T) {
 	requireIsolatedSteam(t)
 	csgo := writeUpstreamTestCS2Tree(t, "27459479")
 	entry := upstreamTestEntry(t, "v1.4.10", "27459479", "marker-v1")
-	a, tt, _, _ := loadPatchCatalogApp(t, csgo, entry)
+	a, tt, _, svc := loadPatchCatalogApp(t, csgo, entry)
+	if svc.catalogCalls.Load() != 1 || svc.latestCalls.Load() != 1 {
+		t.Fatalf("service calls catalog=%d latest=%d", svc.catalogCalls.Load(), svc.latestCalls.Load())
+	}
 
 	label := patchButtonInfo(t, tt, a, "Not installed").Bounds
 	requirePatchDotColor(t, tt, label, statusMuted, "not installed")
@@ -181,6 +184,9 @@ func TestPatchStatusNotInstalledAndDetails(t *testing.T) {
 		t.Fatalf("install action missing for verified available patch: %v", tt.AccessAll())
 	}
 	closePatchDetails(t, tt, a)
+	if svc.inspectCalls.Load() == 0 || svc.inspectCSGO != csgo || len(svc.inspectCatalog.Entries) != 1 || svc.inspectCatalog.Entries[0].Tag != "v1.4.10" {
+		t.Fatalf("inspect calls=%d csgo=%q catalog=%+v", svc.inspectCalls.Load(), svc.inspectCSGO, svc.inspectCatalog)
+	}
 }
 
 func TestPatchStatusVerifiedAndUpdateAction(t *testing.T) {
@@ -405,9 +411,11 @@ func TestPatchDetailsInstallFlowClosesDialogAndRefreshesStatus(t *testing.T) {
 	entry := upstreamTestEntry(t, "v1.4.10", "27459479", "marker-v1")
 	started := make(chan struct{})
 	release := make(chan struct{})
-	updates := &fakeUpdateService{upstreamTag: "v1.4.10"}
-	svc := &fakeUpstreamService{catalog: upstreamTestCatalog(t, entry)}
-	svc.installFn = func(_ context.Context, csgo string, got core.CatalogEntry, _ *core.CatalogEntry, progress func(int64, int64)) (core.PatchInstallResult, error) {
+	updates := &fakeUpdateService{}
+	svc := &fakeUpstreamService{catalog: upstreamTestCatalog(t, entry), latestTag: "v1.4.10"}
+	svc.installFn = func(_ context.Context, request core.UpstreamPatchInstallRequest, progress func(int64, int64)) (core.PatchInstallResult, error) {
+		csgo := request.CSGO
+		got := request.Entry
 		if got.Tag != "v1.4.10" {
 			t.Fatalf("installed tag = %q", got.Tag)
 		}
@@ -475,10 +483,11 @@ func TestPatchDetailsInstallFailureKeepsActionAndLocalizedNotice(t *testing.T) {
 	oldEntry := upstreamTestEntry(t, "v1.4.10", "27459479", "marker-old")
 	newEntry := upstreamTestEntry(t, "v1.4.11", "27459479", "marker-new")
 	writeMarker(t, csgo, "marker-old")
-	updates := &fakeUpdateService{upstreamTag: "v1.4.11"}
+	updates := &fakeUpdateService{}
 	svc := &fakeUpstreamService{
-		catalog: upstreamTestCatalog(t, newEntry, oldEntry),
-		installFn: func(context.Context, string, core.CatalogEntry, *core.CatalogEntry, func(int64, int64)) (core.PatchInstallResult, error) {
+		catalog:   upstreamTestCatalog(t, newEntry, oldEntry),
+		latestTag: "v1.4.11",
+		installFn: func(context.Context, core.UpstreamPatchInstallRequest, func(int64, int64)) (core.PatchInstallResult, error) {
 			return core.PatchInstallResult{}, errors.New("secret /internal/path")
 		},
 	}
@@ -516,4 +525,40 @@ func TestPatchDetailsInstallFailureKeepsActionAndLocalizedNotice(t *testing.T) {
 		t.Fatalf("update action missing after failure: %v", tt.AccessAll())
 	}
 	closePatchDetails(t, tt, a)
+}
+
+func TestPatchStatusUsesInjectedServiceInspection(t *testing.T) {
+	csgo := writeUpstreamTestCS2Tree(t, "27459479")
+	writeMarker(t, csgo, "different")
+	entry := upstreamTestEntry(t, "v1.4.10", "27459479", "marker-v1")
+	svc := &fakeUpstreamService{
+		catalog:   upstreamTestCatalog(t, entry),
+		latestTag: "v1.4.10",
+		inspectFn: func(string, core.Catalog) core.UpstreamPatchInspection {
+			return core.UpstreamPatchInspection{
+				Installed:     core.InstalledPatch{State: core.InstalledStateInstalled, Tag: "v1.4.10"},
+				Platform:      "windows",
+				BuildID:       "27459479",
+				MetadataMatch: true,
+				Verified:      true,
+				VerifiedEntry: &entry,
+			}
+		},
+		backupsFn: func() (core.PreInstallFileBackupListing, error) {
+			return core.PreInstallFileBackupListing{Count: 0, Dir: "/fake/backups"}, nil
+		},
+	}
+	a, tt := upstreamTestApp(t, &fakeUpdateService{}, svc, csgo)
+	q := queueUpdates(a)
+	loadUpstreamCatalog(t, a, q, svc)
+	showSettingsPage(t, a, tt)
+	if !tt.HasText(a.Tf("upstream.installed", map[string]string{"tag": "v1.4.10"})) || !tt.HasText(a.Tf("upstream.verified", map[string]string{"tag": "v1.4.10"})) {
+		t.Fatalf("injected inspection state missing: %v", tt.Texts())
+	}
+	if svc.inspectCalls.Load() == 0 || svc.inspectCSGO != csgo || len(svc.inspectCatalog.Entries) != 1 || svc.inspectCatalog.Entries[0].Tag != "v1.4.10" {
+		t.Fatalf("inspect calls=%d csgo=%q catalog=%+v", svc.inspectCalls.Load(), svc.inspectCSGO, svc.inspectCatalog)
+	}
+	if svc.backupCalls.Load() != 1 {
+		t.Fatalf("backup calls = %d, want 1", svc.backupCalls.Load())
+	}
 }

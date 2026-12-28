@@ -42,8 +42,7 @@ type App struct {
 	appearance            *ui.Signal[int]
 	firstRun              *ui.Signal[bool]
 	updates               updateService
-	upstreams             upstreamPatchService
-	catalogSource         catalogSource
+	components            core.ComponentLifecycleService
 	updateInfo            *ui.Signal[*panelUpdate]
 	updateOpen            *ui.Signal[bool]
 	updating              *ui.Signal[bool]
@@ -119,27 +118,12 @@ func equalValue[T any](a, b T) bool {
 }
 
 func newApp(cfgPath string, cfg core.Config) *App {
-	return newAppWithCatalogSource(cfgPath, cfg, func() (catalogSource, error) {
-		return core.NewTrustedCatalogSource()
-	})
-}
-
-func newAppWithCatalogSource(cfgPath string, cfg core.Config, newSource func() (catalogSource, error)) *App {
 	lang := cfg.Language
 	if lang == "" {
 		lang = "english"
 	}
-	var source catalogSource
-	seedCatalog, err := core.SeedCatalog()
-	if err != nil {
-		log.Printf("upstream seed catalog: %v", err)
-	}
-	src, err := newSource()
-	if err != nil {
-		log.Printf("upstream catalog source: %v", err)
-	} else {
-		source = src
-	}
+	components := core.NewComponentLifecycleService()
+	seedCatalog := components.SeedCatalog()
 	editor := core.DefaultCustomRecipe()
 	applied := core.DefaultCustomRecipe()
 	hasApplied := false
@@ -174,8 +158,7 @@ func newAppWithCatalogSource(cfgPath string, cfg core.Config, newSource func() (
 		appearance:            ui.NewSignal(indexOf(core.AppearanceValues, cfg.Appearance)),
 		firstRun:              ui.NewSignal(!cfg.FirstRunDone),
 		updates:               mygoUpdateService{},
-		upstreams:             mygoUpstreamPatchService{},
-		catalogSource:         source,
+		components:            components,
 		updateInfo:            ui.NewSignal[*panelUpdate](nil),
 		updateOpen:            ui.NewSignal(false),
 		updating:              ui.NewSignal(false),
@@ -999,7 +982,10 @@ func (a *App) openPreInstallFileBackupDirectory() {
 }
 
 func (a *App) refreshPreInstallFileBackups() {
-	listing, err := core.ListPreInstallFileBackups()
+	if a.components == nil {
+		return
+	}
+	listing, err := a.components.PreInstallFileBackups()
 	if err != nil {
 		log.Printf("pre-install file backups: %v", err)
 		return

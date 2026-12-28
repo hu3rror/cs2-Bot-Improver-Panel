@@ -17,17 +17,13 @@ import (
 )
 
 type fakeUpdateService struct {
-	update        *panelUpdate
-	checkErr      error
-	upstreamTag   string
-	upstreamErr   error
-	install       func(context.Context, func(int64, int64)) error
-	installCalls  int
-	relaunch      func()
-	checkFn       func(context.Context) (*panelUpdate, error)
-	upstreamFn    func(context.Context) (string, error)
-	checkCalls    atomic.Int32
-	upstreamCalls atomic.Int32
+	update       *panelUpdate
+	checkErr     error
+	install      func(context.Context, func(int64, int64)) error
+	installCalls int
+	relaunch     func()
+	checkFn      func(context.Context) (*panelUpdate, error)
+	checkCalls   atomic.Int32
 }
 
 func (f *fakeUpdateService) CheckPanelUpdate(ctx context.Context) (*panelUpdate, error) {
@@ -50,14 +46,6 @@ func (f *fakeUpdateService) Relaunch() {
 	if f.relaunch != nil {
 		f.relaunch()
 	}
-}
-
-func (f *fakeUpdateService) LatestUpstreamTag(ctx context.Context) (string, error) {
-	f.upstreamCalls.Add(1)
-	if f.upstreamFn != nil {
-		return f.upstreamFn(ctx)
-	}
-	return f.upstreamTag, f.upstreamErr
 }
 
 type uiQueue struct {
@@ -105,15 +93,22 @@ func queueUpdates(a *App) *uiQueue {
 	return q
 }
 
-func updatesTestApp(t *testing.T, svc updateService) (*App, *ui.Tester) {
+func updatesTestApp(t *testing.T, svc *fakeUpdateService) (*App, *ui.Tester) {
+	t.Helper()
+	return updatesTestAppWithComponents(t, svc, &fakeUpstreamService{})
+}
+
+func updatesTestAppWithComponents(t *testing.T, svc *fakeUpdateService, components *fakeUpstreamService) (*App, *ui.Tester) {
 	t.Helper()
 	cfg := core.DefaultConfig()
 	cfg.FirstRunDone = true
 	cfg.Language = "english"
 	a := newApp(filepath.Join(t.TempDir(), "config.json"), cfg)
 	a.updates = svc
-	a.catalogSource = nil
-	a.upstreams = nil
+	if len(components.catalog.Entries) == 0 && components.fetchFn == nil && components.catalogErr == nil {
+		components.catalog = components.SeedCatalog()
+	}
+	a.components = components
 	tt := ui.NewTester(a.view, 980, 700)
 	tt.Frame()
 	return a, tt
@@ -265,8 +260,7 @@ func TestPanelUpdateInstallFailureNoticeUsesCurrentLanguage(t *testing.T) {
 	cfg.Language = "schinese"
 	a := newApp(filepath.Join(t.TempDir(), "config.json"), cfg)
 	a.updates = svc
-	a.catalogSource = nil
-	a.upstreams = nil
+	a.components = nil
 	tt := ui.NewTester(a.view, 980, 700)
 	tt.Frame()
 	q := queueUpdates(a)
@@ -293,8 +287,9 @@ func TestPanelUpdateInstallFailureNoticeUsesCurrentLanguage(t *testing.T) {
 }
 
 func TestSettingsShowsSeparatePanelAndUpstreamUpdates(t *testing.T) {
-	svc := &fakeUpdateService{upstreamTag: "v1.4.10"}
-	a, tt := updatesTestApp(t, svc)
+	svc := &fakeUpdateService{}
+	upstream := &fakeUpstreamService{latestTag: "v1.4.10"}
+	a, tt := updatesTestAppWithComponents(t, svc, upstream)
 	a.checkUpdatesOnce()
 	tt.Frame()
 	if err := tt.Click("Panel settings"); err != nil {
@@ -337,10 +332,10 @@ func TestOpenUpstreamReleaseOnlyAfterNewUpstreamUpdate(t *testing.T) {
 	var tag atomic.Value
 	tag.Store("v1.4.10")
 	svc := &fakeUpdateService{}
-	svc.upstreamFn = func(context.Context) (string, error) {
+	upstream := &fakeUpstreamService{latestFn: func(context.Context) (string, error) {
 		return tag.Load().(string), nil
-	}
-	a, tt := updatesTestApp(t, svc)
+	}}
+	a, tt := updatesTestAppWithComponents(t, svc, upstream)
 	q := queueUpdates(a)
 	showSettingsPage(t, a, tt)
 	if _, ok := tt.AccessByRole(ui.RoleButton, a.T("updates.open")); ok {
@@ -350,7 +345,7 @@ func TestOpenUpstreamReleaseOnlyAfterNewUpstreamUpdate(t *testing.T) {
 		t.Fatalf("click check for updates: %v", err)
 	}
 	waitFor(t, "first upstream check", func() bool {
-		return svc.checkCalls.Load() == 1 && svc.upstreamCalls.Load() == 1 && q.pending() >= 2
+		return svc.checkCalls.Load() == 1 && upstream.latestCalls.Load() == 1 && q.pending() >= 2
 	})
 	q.drain()
 	tt.Frame()
@@ -365,7 +360,7 @@ func TestOpenUpstreamReleaseOnlyAfterNewUpstreamUpdate(t *testing.T) {
 		t.Fatalf("click second check for updates: %v", err)
 	}
 	waitFor(t, "second upstream check", func() bool {
-		return svc.checkCalls.Load() == 2 && svc.upstreamCalls.Load() == 2 && q.pending() >= 2
+		return svc.checkCalls.Load() == 2 && upstream.latestCalls.Load() == 2 && q.pending() >= 2
 	})
 	q.drain()
 	tt.Frame()
@@ -377,7 +372,7 @@ func TestOpenUpstreamReleaseOnlyAfterNewUpstreamUpdate(t *testing.T) {
 		t.Fatalf("click third check for updates: %v", err)
 	}
 	waitFor(t, "third upstream check", func() bool {
-		return svc.checkCalls.Load() == 3 && svc.upstreamCalls.Load() == 3 && q.pending() >= 2
+		return svc.checkCalls.Load() == 3 && upstream.latestCalls.Load() == 3 && q.pending() >= 2
 	})
 	q.drain()
 	tt.Frame()
@@ -390,15 +385,16 @@ func TestOpenUpstreamReleaseOnlyAfterNewUpstreamUpdate(t *testing.T) {
 }
 
 func TestSettingsCheckButtonRefreshesBothRows(t *testing.T) {
-	svc := &fakeUpdateService{upstreamTag: "v1.4.10"}
-	a, tt := updatesTestApp(t, svc)
+	svc := &fakeUpdateService{}
+	upstream := &fakeUpstreamService{latestTag: "v1.4.10"}
+	a, tt := updatesTestAppWithComponents(t, svc, upstream)
 	q := queueUpdates(a)
 	showSettingsPage(t, a, tt)
 	if err := tt.Click(a.T("updates.check")); err != nil {
 		t.Fatalf("click check for updates: %v", err)
 	}
 	waitFor(t, "panel and upstream checks", func() bool {
-		return svc.checkCalls.Load() == 1 && svc.upstreamCalls.Load() == 1 && q.pending() >= 2
+		return svc.checkCalls.Load() == 1 && upstream.latestCalls.Load() == 1 && q.pending() >= 2
 	})
 	q.drain()
 	tt.Frame()
@@ -416,13 +412,14 @@ func TestSettingsCheckButtonRefreshesBothRows(t *testing.T) {
 func TestSettingsCheckShowsCheckingAndBlocksDuplicate(t *testing.T) {
 	started := make(chan struct{})
 	release := make(chan struct{})
-	svc := &fakeUpdateService{upstreamTag: "v1.4.10"}
+	svc := &fakeUpdateService{}
+	upstream := &fakeUpstreamService{latestTag: "v1.4.10"}
 	svc.checkFn = func(context.Context) (*panelUpdate, error) {
 		close(started)
 		<-release
 		return nil, nil
 	}
-	a, tt := updatesTestApp(t, svc)
+	a, tt := updatesTestAppWithComponents(t, svc, upstream)
 	q := queueUpdates(a)
 	showSettingsPage(t, a, tt)
 	if err := tt.Click(a.T("updates.check")); err != nil {
@@ -445,7 +442,7 @@ func TestSettingsCheckShowsCheckingAndBlocksDuplicate(t *testing.T) {
 	}
 	close(release)
 	waitFor(t, "check result", func() bool {
-		return svc.upstreamCalls.Load() == 1 && q.pending() >= 2
+		return upstream.latestCalls.Load() == 1 && q.pending() >= 2
 	})
 	q.drain()
 	tt.Frame()
@@ -458,12 +455,13 @@ func TestSettingsCheckShowsCheckingAndBlocksDuplicate(t *testing.T) {
 }
 
 func TestSettingsStartupCheckUsesInCardState(t *testing.T) {
-	svc := &fakeUpdateService{upstreamTag: "v1.4.10"}
-	a, tt := updatesTestApp(t, svc)
+	svc := &fakeUpdateService{}
+	upstream := &fakeUpstreamService{latestTag: "v1.4.10"}
+	a, tt := updatesTestAppWithComponents(t, svc, upstream)
 	q := queueUpdates(a)
 	a.startUpdateCheck()
 	waitFor(t, "startup check", func() bool {
-		return svc.checkCalls.Load() == 1 && svc.upstreamCalls.Load() == 1 && q.pending() >= 2
+		return svc.checkCalls.Load() == 1 && upstream.latestCalls.Load() == 1 && q.pending() >= 2
 	})
 	q.drain()
 	showSettingsPage(t, a, tt)
@@ -481,21 +479,22 @@ func TestSettingsStartupCheckUsesInCardState(t *testing.T) {
 func TestPanelUpdateCheckFailureShowsInCardAndCanRetry(t *testing.T) {
 	var fail atomic.Bool
 	fail.Store(true)
-	svc := &fakeUpdateService{upstreamTag: "v1.4.10"}
+	svc := &fakeUpdateService{}
+	upstream := &fakeUpstreamService{latestTag: "v1.4.10"}
 	svc.checkFn = func(context.Context) (*panelUpdate, error) {
 		if fail.Load() {
 			return nil, errors.New("network secret")
 		}
 		return nil, nil
 	}
-	a, tt := updatesTestApp(t, svc)
+	a, tt := updatesTestAppWithComponents(t, svc, upstream)
 	q := queueUpdates(a)
 	showSettingsPage(t, a, tt)
 	if err := tt.Click(a.T("updates.check")); err != nil {
 		t.Fatalf("click check for updates: %v", err)
 	}
 	waitFor(t, "failed check", func() bool {
-		return svc.checkCalls.Load() == 1 && svc.upstreamCalls.Load() == 1 && q.pending() >= 2
+		return svc.checkCalls.Load() == 1 && upstream.latestCalls.Load() == 1 && q.pending() >= 2
 	})
 	q.drain()
 	tt.Frame()
@@ -519,7 +518,7 @@ func TestPanelUpdateCheckFailureShowsInCardAndCanRetry(t *testing.T) {
 		t.Fatalf("click retry check: %v", err)
 	}
 	waitFor(t, "retry check", func() bool {
-		return svc.checkCalls.Load() == 2 && svc.upstreamCalls.Load() == 2 && q.pending() >= 2
+		return svc.checkCalls.Load() == 2 && upstream.latestCalls.Load() == 2 && q.pending() >= 2
 	})
 	q.drain()
 	tt.Frame()
@@ -602,8 +601,9 @@ func TestSettingsAboutCardShowsPanelAndRepositoryLinks(t *testing.T) {
 }
 
 func TestSettingsUpdatesAndAboutActionsStayInRows(t *testing.T) {
-	svc := &fakeUpdateService{update: &panelUpdate{Version: "0.2.0"}, upstreamTag: "v1.4.10"}
-	a, tt := updatesTestApp(t, svc)
+	svc := &fakeUpdateService{update: &panelUpdate{Version: "0.2.0"}}
+	upstream := &fakeUpstreamService{latestTag: "v1.4.10"}
+	a, tt := updatesTestAppWithComponents(t, svc, upstream)
 	a.checkUpdatesOnce()
 	showSettingsPage(t, a, tt)
 	if check, ok := tt.AccessByRole(ui.RoleButton, a.T("updates.check")); !ok || !check.Focusable {
@@ -639,8 +639,9 @@ func TestSettingsUpdatesAndAboutActionsStayInRows(t *testing.T) {
 }
 
 func TestUpstreamLookupFailureHidesTagAndLinkWithoutNotice(t *testing.T) {
-	svc := &fakeUpdateService{upstreamErr: errors.New("offline")}
-	a, tt := updatesTestApp(t, svc)
+	svc := &fakeUpdateService{}
+	upstream := &fakeUpstreamService{latestErr: errors.New("offline")}
+	a, tt := updatesTestAppWithComponents(t, svc, upstream)
 	a.checkUpdatesOnce()
 	tt.Frame()
 	if err := tt.Click("Panel settings"); err != nil {
