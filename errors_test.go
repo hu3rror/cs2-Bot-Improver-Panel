@@ -161,3 +161,26 @@ func hasAccessDescription(tt *ui.Tester, want string) bool {
 	}
 	return false
 }
+
+func TestClassifyLegacyLocalSkinMigrationErrors(t *testing.T) {
+	cases := []struct {
+		prefix   string
+		code     string
+		category string
+	}{
+		{"legacy skin inventory migration requires explicit confirmation", "E1077", "config"},
+		{"legacy skin inventory not detected", "E1078", "path"},
+		{"legacy skin inventory parse: bad", "E1079", "parse"},
+		{"legacy skin inventory invalid: bad", "E1080", "config"},
+		{"legacy skin inventory read: bad", "E1081", "io"},
+		{"legacy skin inventory backup: bad", "E1082", "io"},
+		{"legacy skin inventory remove: bad", "E1083", "io"},
+		{"legacy skin inventory path: bad", "E1084", "path"},
+	}
+	for _, tc := range cases {
+		got := classifyError(errors.New(tc.prefix))
+		if got.Code != tc.code || got.Category != tc.category {
+			t.Errorf("%q classification = %+v", tc.prefix, got)
+		}
+	}
+}

@@ -102,6 +102,14 @@ var errorRules = []errorRule{
 	{"close Counter-Strike 2 before uninstalling the local skin plugin", "E1074", "io"},
 	{"local skin plugin uninstall incomplete", "E1075", "io"},
 	{"remove the local skin plugin before updating the upstream patch", "E1076", "config"},
+	{"legacy skin inventory migration requires explicit confirmation", "E1077", "config"},
+	{"legacy skin inventory not detected", "E1078", "path"},
+	{"legacy skin inventory parse: ", "E1079", "parse"},
+	{"legacy skin inventory invalid: ", "E1080", "config"},
+	{"legacy skin inventory read: ", "E1081", "io"},
+	{"legacy skin inventory backup: ", "E1082", "io"},
+	{"legacy skin inventory remove: ", "E1083", "io"},
+	{"legacy skin inventory path: ", "E1084", "path"},
 }
 
 func classifyError(err error) appError {

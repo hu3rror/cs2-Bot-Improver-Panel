@@ -80,6 +80,11 @@ type App struct {
 	localSkinsUninstallError    *ui.Signal[string]
 	localSkinsUninstalling      *ui.Signal[bool]
 	localSkinsUninstallProgress *ui.Signal[float64]
+	localSkinsLegacyOpen        *ui.Signal[bool]
+	localSkinsLegacyResult      *ui.Signal[*core.LocalSkinLegacyMigrationResult]
+	localSkinsLegacyError       *ui.Signal[string]
+	localSkinsMigrating         *ui.Signal[bool]
+	localSkinsMigrationProgress *ui.Signal[float64]
 	updateInfo                  *ui.Signal[*panelUpdate]
 	updateOpen                  *ui.Signal[bool]
 	updating                    *ui.Signal[bool]
@@ -247,6 +252,11 @@ func newApp(cfgPath string, cfg core.Config) *App {
 		localSkinsUninstallError:    ui.NewSignal(""),
 		localSkinsUninstalling:      ui.NewSignal(false),
 		localSkinsUninstallProgress: ui.NewSignal(-1.0),
+		localSkinsLegacyOpen:        ui.NewSignal(false),
+		localSkinsLegacyResult:      ui.NewSignal[*core.LocalSkinLegacyMigrationResult](nil),
+		localSkinsLegacyError:       ui.NewSignal(""),
+		localSkinsMigrating:         ui.NewSignal(false),
+		localSkinsMigrationProgress: ui.NewSignal(-1.0),
 		updateInfo:                  ui.NewSignal[*panelUpdate](nil),
 		updateOpen:                  ui.NewSignal(false),
 		updating:                    ui.NewSignal(false),

@@ -1,0 +1,180 @@
+package core
+
+import (
+	"context"
+	"errors"
+	"fmt"
+	"os"
+	"path/filepath"
+	"sort"
+)
+
+var (
+	ErrLegacyLocalSkinRequiresConfirmation = errors.New("legacy skin inventory migration requires explicit confirmation")
+	ErrLegacyLocalSkinNotDetected          = errors.New("legacy skin inventory not detected")
+	ErrLegacyLocalSkinParse                = errors.New("legacy skin inventory parse")
+	ErrLegacyLocalSkinInvalid              = errors.New("legacy skin inventory invalid")
+	ErrLegacyLocalSkinRead                 = errors.New("legacy skin inventory read")
+	ErrLegacyLocalSkinBackup               = errors.New("legacy skin inventory backup")
+	ErrLegacyLocalSkinRemove               = errors.New("legacy skin inventory remove")
+	ErrLegacyLocalSkinPath                 = errors.New("legacy skin inventory path")
+)
+
+type LocalSkinLegacyInspection struct {
+	Detected bool     `json:"detected"`
+	Files    []string `json:"files"`
+}
+
+type LocalSkinLegacyMigrationRequest struct {
+	CSGO     string
+	StateDir string
+	Confirm  bool
+}
+
+type LocalSkinLegacyMigrationResult struct {
+	BackedUp  []string `json:"backed_up,omitempty"`
+	Imported  []string `json:"imported,omitempty"`
+	Removed   []string `json:"removed,omitempty"`
+	StorePath string   `json:"store_path,omitempty"`
+}
+
+var legacyLocalSkinInventoryRelPaths = []string{
+	"addons/counterstrikesharp/configs/plugins/InventorySimulator/" + LocalSkinRuntimeInventoryName,
+	LocalSkinRuntimeInventoryName,
+}
+
+func inspectLegacyLocalSkinInventories(csgo string) LocalSkinLegacyInspection {
+	inspection := LocalSkinLegacyInspection{Files: []string{}}
+	if csgo == "" {
+		return inspection
+	}
+	for _, rel := range legacyLocalSkinInventoryRelPaths {
+		info, err := os.Lstat(filepath.Join(csgo, filepath.FromSlash(rel)))
+		if err == nil && info.Mode().IsRegular() {
+			inspection.Files = append(inspection.Files, rel)
+		}
+	}
+	inspection.Detected = len(inspection.Files) > 0
+	return inspection
+}
+
+func MigrateLegacyLocalSkinsContext(ctx context.Context, request LocalSkinLegacyMigrationRequest, progress func(int64, int64)) (result LocalSkinLegacyMigrationResult, err error) {
+	if err := ctx.Err(); err != nil {
+		return result, err
+	}
+	csgo := request.CSGO
+	stateDir := request.StateDir
+	if csgo == "" {
+		return result, errors.New("CS2 directory not set")
+	}
+	if stateDir == "" {
+		return result, errors.New("state directory not set")
+	}
+	if !request.Confirm {
+		return result, ErrLegacyLocalSkinRequiresConfirmation
+	}
+	lock, err := acquireComponentLock(stateDir)
+	if err != nil {
+		return result, err
+	}
+	lockHeld := true
+	defer func() {
+		if lockHeld {
+			if releaseErr := lock.release(); releaseErr != nil {
+				err = errors.Join(err, releaseErr)
+			}
+		}
+	}()
+
+	inspection := inspectLegacyLocalSkinInventories(csgo)
+	if !inspection.Detected {
+		return result, ErrLegacyLocalSkinNotDetected
+	}
+	paths := make([]string, 0, len(inspection.Files))
+	for _, rel := range inspection.Files {
+		path := filepath.Join(csgo, filepath.FromSlash(rel))
+		info, statErr := os.Lstat(path)
+		if statErr != nil {
+			return result, fmt.Errorf("%w: %w", ErrLegacyLocalSkinRead, statErr)
+		}
+		if !info.Mode().IsRegular() {
+			return result, fmt.Errorf("%w: not a regular file: %s", ErrLegacyLocalSkinPath, rel)
+		}
+		paths = append(paths, path)
+	}
+
+	const totalSteps = int64(3)
+	reportMigrationProgress(progress, 1, totalSteps)
+	for _, path := range paths {
+		if err := BackupOnce(path); err != nil {
+			return result, fmt.Errorf("%w: %w", ErrLegacyLocalSkinBackup, err)
+		}
+		backup, err := backupPath(path)
+		if err != nil {
+			return result, fmt.Errorf("%w: %w", ErrLegacyLocalSkinBackup, err)
+		}
+		result.BackedUp = append(result.BackedUp, backup)
+	}
+
+	store, err := LoadSkinStore(stateDir)
+	if err != nil {
+		return result, err
+	}
+	imported := map[string]bool{}
+	for i := len(paths) - 1; i >= 0; i-- {
+		if err := ctx.Err(); err != nil {
+			return result, err
+		}
+		data, readErr := os.ReadFile(paths[i])
+		if readErr != nil {
+			return result, fmt.Errorf("%w: %w", ErrLegacyLocalSkinRead, readErr)
+		}
+		var ids []string
+		store, ids, err = mergeSkinRecordImport(store, data)
+		if err != nil {
+			return result, err
+		}
+		for _, id := range ids {
+			imported[id] = true
+		}
+	}
+	result.Imported = make([]string, 0, len(imported))
+	for id := range imported {
+		result.Imported = append(result.Imported, id)
+	}
+	sort.Strings(result.Imported)
+	reportMigrationProgress(progress, 2, totalSteps)
+	result.StorePath = SkinStorePath(stateDir)
+	if info, statErr := os.Stat(result.StorePath); statErr == nil && !info.IsDir() {
+		if backupErr := BackupOnce(result.StorePath); backupErr != nil {
+			return result, fmt.Errorf("%w: %w", ErrLegacyLocalSkinBackup, backupErr)
+		}
+		backup, backupErr := backupPath(result.StorePath)
+		if backupErr != nil {
+			return result, fmt.Errorf("%w: %w", ErrLegacyLocalSkinBackup, backupErr)
+		}
+		result.BackedUp = append(result.BackedUp, backup)
+	} else if statErr != nil && !errors.Is(statErr, os.ErrNotExist) {
+		return result, fmt.Errorf("%w: %w", ErrLegacyLocalSkinRead, statErr)
+	}
+	if _, err := SaveSkinStore(stateDir, store); err != nil {
+		return result, err
+	}
+	for i, path := range paths {
+		if err := ctx.Err(); err != nil {
+			return result, err
+		}
+		if err := os.Remove(path); err != nil {
+			return result, fmt.Errorf("%w: %w", ErrLegacyLocalSkinRemove, err)
+		}
+		result.Removed = append(result.Removed, inspection.Files[i])
+	}
+	reportMigrationProgress(progress, totalSteps, totalSteps)
+	return result, nil
+}
+
+func reportMigrationProgress(progress func(int64, int64), done, total int64) {
+	if progress != nil {
+		progress(done, total)
+	}
+}

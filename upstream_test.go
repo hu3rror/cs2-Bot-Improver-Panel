@@ -35,6 +35,7 @@ type fakeUpstreamService struct {
 	adoptFn                    func(context.Context, core.LegacyUpstreamPatchAdoptionRequest, func(int64, int64)) (core.LegacyUpstreamPatchAdoptionResult, error)
 	enableLocalSkinPluginFn    func(context.Context, core.LocalSkinPluginEnableRequest, func(int64, int64)) (core.LocalSkinPluginInstallResult, error)
 	uninstallLocalSkinPluginFn func(context.Context, core.LocalSkinPluginUninstallRequest, func(int64, int64)) (core.LocalSkinPluginUninstallResult, error)
+	migrateLegacyLocalSkinsFn  func(context.Context, core.LocalSkinLegacyMigrationRequest, func(int64, int64)) (core.LocalSkinLegacyMigrationResult, error)
 	inspectLocalSkinsFn        func(string, string) core.LocalSkinsInspection
 	readLocalSkinsFn           func(string) (core.SkinRecordStore, error)
 	saveLocalSkinsFn           func(string, core.SkinRecordStore) (core.SkinRecordStore, error)
@@ -942,4 +943,11 @@ func TestSettingsRefreshesPreInstallFileBackupsOnRender(t *testing.T) {
 	if svc.backupCalls.Load() != 2 {
 		t.Fatalf("backup service calls = %d, want 2", svc.backupCalls.Load())
 	}
+}
+
+func (f *fakeUpstreamService) MigrateLegacyLocalSkins(ctx context.Context, request core.LocalSkinLegacyMigrationRequest, progress func(int64, int64)) (core.LocalSkinLegacyMigrationResult, error) {
+	if f.migrateLegacyLocalSkinsFn != nil {
+		return f.migrateLegacyLocalSkinsFn(ctx, request, progress)
+	}
+	return core.MigrateLegacyLocalSkinsContext(ctx, request, progress)
 }

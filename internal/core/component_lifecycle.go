@@ -22,6 +22,7 @@ type ComponentLifecycleService interface {
 	SaveLocalSkinsStore(string, SkinRecordStore) (SkinRecordStore, error)
 	EnableLocalSkinPlugin(context.Context, LocalSkinPluginEnableRequest, func(int64, int64)) (LocalSkinPluginInstallResult, error)
 	UninstallLocalSkinPlugin(context.Context, LocalSkinPluginUninstallRequest, func(int64, int64)) (LocalSkinPluginUninstallResult, error)
+	MigrateLegacyLocalSkins(context.Context, LocalSkinLegacyMigrationRequest, func(int64, int64)) (LocalSkinLegacyMigrationResult, error)
 }
 
 type UpstreamPatchInstallRequest struct {
@@ -107,4 +108,8 @@ func (s componentLifecycleService) ReadLocalSkinsStore(stateDir string) (SkinRec
 
 func (s componentLifecycleService) SaveLocalSkinsStore(stateDir string, store SkinRecordStore) (SkinRecordStore, error) {
 	return SaveSkinStore(stateDir, store)
+}
+
+func (s componentLifecycleService) MigrateLegacyLocalSkins(ctx context.Context, request LocalSkinLegacyMigrationRequest, progress func(int64, int64)) (LocalSkinLegacyMigrationResult, error) {
+	return MigrateLegacyLocalSkinsContext(ctx, request, progress)
 }

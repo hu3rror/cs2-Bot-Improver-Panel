@@ -18,6 +18,7 @@ type LocalSkinPluginStatus struct {
 
 type LocalSkinsInspection struct {
 	Plugin        LocalSkinPluginStatus        `json:"plugin"`
+	Legacy        LocalSkinLegacyInspection    `json:"legacy"`
 	Payload       LocalSkinPluginPayloadStatus `json:"payload"`
 	Compatibility LocalSkinCompatibilityStatus `json:"compatibility"`
 	SteamIDs      SteamIDDetection             `json:"steam_ids"`
@@ -52,5 +53,6 @@ func InspectLocalSkins(csgo, stateDir string) LocalSkinsInspection {
 		SteamIDs:      DetectLocalSteamAccounts(csgo),
 		CS2Running:    upstreamCS2Running(),
 		StorePath:     SkinStorePath(stateDir),
+		Legacy:        inspectLegacyLocalSkinInventories(csgo),
 	}
 }

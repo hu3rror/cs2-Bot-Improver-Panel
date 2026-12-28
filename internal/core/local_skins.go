@@ -176,6 +176,49 @@ func SaveSkinStore(stateDir string, store SkinRecordStore) (SkinRecordStore, err
 	return store, nil
 }
 
+func mergeSkinRecordImport(store SkinRecordStore, data []byte) (SkinRecordStore, []string, error) {
+	var raw map[string]json.RawMessage
+	if err := json.Unmarshal(data, &raw); err != nil {
+		return store, nil, fmt.Errorf("%w: %w", ErrLegacyLocalSkinParse, err)
+	}
+	if raw == nil {
+		return store, nil, fmt.Errorf("%w: expected JSON object", ErrLegacyLocalSkinParse)
+	}
+	store = NormalizeSkinStore(store)
+	if store.SchemaVersion == 0 {
+		store.SchemaVersion = SkinStoreVersion
+	}
+	if store.Records == nil {
+		store.Records = map[string]SkinInventory{}
+	}
+	keys := make([]string, 0, len(raw))
+	for key := range raw {
+		keys = append(keys, key)
+	}
+	sort.Strings(keys)
+	imported := make([]string, 0, len(keys))
+	for _, key := range keys {
+		id, err := ValidateSteamID64(key)
+		if err != nil {
+			return store, nil, fmt.Errorf("%w: SteamID64 %q: %w", ErrLegacyLocalSkinInvalid, key, err)
+		}
+		if strings.TrimSpace(string(raw[key])) == "null" {
+			continue
+		}
+		var inventory SkinInventory
+		if err := json.Unmarshal(raw[key], &inventory); err != nil {
+			return store, nil, fmt.Errorf("%w: SteamID64 %s: %w", ErrLegacyLocalSkinInvalid, id, err)
+		}
+		inventory = NormalizeSkinInventory(inventory)
+		if err := ValidateSkinInventory(inventory); err != nil {
+			return store, nil, fmt.Errorf("%w: SteamID64 %s: %w", ErrLegacyLocalSkinInvalid, id, err)
+		}
+		store.Records[id] = inventory
+		imported = append(imported, id)
+	}
+	return store, imported, nil
+}
+
 func SaveSkinRecord(stateDir, steamID string, inventory SkinInventory) (SkinRecordStore, error) {
 	steamID, err := ValidateSteamID64(steamID)
 	if err != nil {

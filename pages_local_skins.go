@@ -618,6 +618,24 @@ func (a *App) localSkinsPage() {
 		a.localSkinsPluginCard()
 		a.localSkinsAccountCard()
 		a.localSkinsEquipmentCard()
+		a.localSkinsLegacyCard()
+	})
+}
+
+func (a *App) localSkinsLegacyCard() {
+	ui.Show(func() bool { return a.localSkins.Get().Legacy.Detected }, func() {
+		ui.Column().Style(cardStyle()).Children(func() {
+			ui.Text(a.T("skins.legacyTitle")).Style(headingStyle())
+			ui.Dynamic(func() {
+				a.localSkinsLegacySummary(a.localSkins.Get().Legacy)
+			})
+			ui.Row().Style(s.Align(s.Center)).Children(func() {
+				ui.Box().Style(s.Grow(1))
+				ui.PrimaryButton(a.T("skins.legacyAction")).Disabled(func() bool {
+					return a.localSkinsMigrating.Get() || a.localSkinsInstalling.Get() || a.localSkinsUninstalling.Get()
+				}).OnClick(func() { a.openLocalSkinsLegacyMigration() })
+			})
+		})
 	})
 }
 
