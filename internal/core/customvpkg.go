@@ -36,6 +36,13 @@ type CustomSliders struct {
 }
 
 func DefaultCustomSliders() CustomSliders {
+	return CustomSliders{Timing: 10, Motion: 40, Precision: 55}
+}
+
+func customRangeDefaultSliders(rangeName string) CustomSliders {
+	if rangeName == CustomRangeLowMedium {
+		return DefaultCustomSliders()
+	}
 	return CustomSliders{Timing: 75, Motion: 0, Precision: 25}
 }
 
@@ -51,7 +58,7 @@ func DefaultCustomRecipe() CustomRecipe {
 		Range:         CustomRangeLowMedium,
 		Ranges: map[string]CustomSliders{
 			CustomRangeLowMedium:  DefaultCustomSliders(),
-			CustomRangeMediumHigh: DefaultCustomSliders(),
+			CustomRangeMediumHigh: customRangeDefaultSliders(CustomRangeMediumHigh),
 		},
 	}
 }
@@ -90,7 +97,7 @@ func CustomRecipeFromJSON(data []byte) (CustomRecipe, error) {
 		return CustomRecipe{}, errors.New("custom difficulty recipe invalid: legacy fields and ranges are mutually exclusive")
 	}
 	for _, name := range customRanges {
-		sliders := DefaultCustomSliders()
+		sliders := customRangeDefaultSliders(name)
 		if r, ok := raw.Ranges[name]; ok {
 			if r.Timing != nil {
 				sliders.Timing = *r.Timing
@@ -119,21 +126,18 @@ func CustomRecipeFromJSON(data []byte) (CustomRecipe, error) {
 		if name != CustomRangeLowMedium && name != CustomRangeMediumHigh {
 			return CustomRecipe{}, fmt.Errorf("custom difficulty recipe invalid: unknown range %q", name)
 		}
+		defaults := customRangeDefaultSliders(name)
+		s := recipe.Ranges[name]
 		if r.Timing == nil {
-			s := recipe.Ranges[name]
-			s.Timing = DefaultCustomSliders().Timing
-			recipe.Ranges[name] = s
+			s.Timing = defaults.Timing
 		}
 		if r.Motion == nil {
-			s := recipe.Ranges[name]
-			s.Motion = DefaultCustomSliders().Motion
-			recipe.Ranges[name] = s
+			s.Motion = defaults.Motion
 		}
 		if r.Precision == nil {
-			s := recipe.Ranges[name]
-			s.Precision = DefaultCustomSliders().Precision
-			recipe.Ranges[name] = s
+			s.Precision = defaults.Precision
 		}
+		recipe.Ranges[name] = s
 	}
 	if err := recipe.Validate(); err != nil {
 		return CustomRecipe{}, err

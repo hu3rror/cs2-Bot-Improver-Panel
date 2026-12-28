@@ -120,14 +120,14 @@ func TestCustomDifficultyPreviewExplicitApplyAndPersistence(t *testing.T) {
 	if !tt.HasText(a.Tf("custom.scale", map[string]string{"lower": a.T("diff.low"), "upper": a.T("diff.medium")})) {
 		t.Fatalf("low-medium scale hint missing: %v", tt.Texts())
 	}
-	if got := customSliderValue(t, tt, a.T("custom.timing")); got != 75 {
-		t.Fatalf("default timing = %v, want 75", got)
+	if got := customSliderValue(t, tt, a.T("custom.timing")); got != 10 {
+		t.Fatalf("default timing = %v, want 10", got)
 	}
-	if got := customSliderValue(t, tt, a.T("custom.motion")); got != 0 {
-		t.Fatalf("default motion = %v, want 0", got)
+	if got := customSliderValue(t, tt, a.T("custom.motion")); got != 40 {
+		t.Fatalf("default motion = %v, want 40", got)
 	}
-	if got := customSliderValue(t, tt, a.T("custom.precision")); got != 25 {
-		t.Fatalf("default precision = %v, want 25", got)
+	if got := customSliderValue(t, tt, a.T("custom.precision")); got != 55 {
+		t.Fatalf("default precision = %v, want 55", got)
 	}
 	active, _ := os.ReadFile(filepath.Join(csgo, "overrides", "botprofile.vpk"))
 	if string(active) != string(baselineMedium) {
@@ -330,14 +330,14 @@ func TestCustomDifficultyResetCurrentRangeOnly(t *testing.T) {
 		t.Fatalf("Reset: %v", err)
 	}
 	tt.Frame()
-	if got := customSliderValue(t, tt, a.T("custom.timing")); got != 75 {
-		t.Fatalf("reset timing = %v, want 75", got)
+	if got := customSliderValue(t, tt, a.T("custom.timing")); got != 10 {
+		t.Fatalf("reset timing = %v, want 10", got)
 	}
-	if got := customSliderValue(t, tt, a.T("custom.motion")); got != 0 {
-		t.Fatalf("reset motion = %v, want 0", got)
+	if got := customSliderValue(t, tt, a.T("custom.motion")); got != 40 {
+		t.Fatalf("reset motion = %v, want 40", got)
 	}
-	if got := customSliderValue(t, tt, a.T("custom.precision")); got != 25 {
-		t.Fatalf("reset precision = %v, want 25", got)
+	if got := customSliderValue(t, tt, a.T("custom.precision")); got != 55 {
+		t.Fatalf("reset precision = %v, want 55", got)
 	}
 	if err := tt.Click(a.T("custom.rangeMediumHigh")); err != nil {
 		t.Fatal(err)
@@ -418,7 +418,7 @@ func TestCustomDifficultyDirtyGuardKeepEditingAndDiscard(t *testing.T) {
 		t.Fatal(err)
 	}
 	tt.Frame()
-	if got := customSliderValue(t, tt, a.T("custom.timing")); got != 75 {
+	if got := customSliderValue(t, tt, a.T("custom.timing")); got != 10 {
 		t.Fatalf("discard did not reset unsaved editor value: %v", got)
 	}
 
@@ -444,7 +444,7 @@ func TestCustomDifficultyDirtyGuardKeepEditingAndDiscard(t *testing.T) {
 		t.Fatal(err)
 	}
 	tt.Frame()
-	if got := customSliderValue(t, tt, a.T("custom.motion")); got != 0 {
+	if got := customSliderValue(t, tt, a.T("custom.motion")); got != 40 {
 		t.Fatalf("discard after apply did not restore applied value: %v", got)
 	}
 	saved, err := core.LoadConfig(cfgPath)

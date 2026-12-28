@@ -169,7 +169,14 @@ func TestCustomRecipeJSONMigrationAndValidation(t *testing.T) {
 	if got := recipe.Ranges[CustomRangeLowMedium]; got != (CustomSliders{Timing: 25, Motion: 50, Precision: 75}) {
 		t.Fatalf("legacy migration lost values: %+v", got)
 	}
-	if got := recipe.Ranges[CustomRangeMediumHigh]; got != DefaultCustomSliders() {
+	if got := recipe.Ranges[CustomRangeMediumHigh]; got != (CustomSliders{Timing: 75, Motion: 0, Precision: 25}) {
+		t.Fatalf("unexpected medium_high defaults: %+v", got)
+	}
+	defaults := DefaultCustomRecipe()
+	if got := defaults.Ranges[CustomRangeLowMedium]; got != (CustomSliders{Timing: 10, Motion: 40, Precision: 55}) {
+		t.Fatalf("unexpected low_medium defaults: %+v", got)
+	}
+	if got := defaults.Ranges[CustomRangeMediumHigh]; got != (CustomSliders{Timing: 75, Motion: 0, Precision: 25}) {
 		t.Fatalf("unexpected medium_high defaults: %+v", got)
 	}
 	invalid := []string{

@@ -111,7 +111,7 @@ func (a *App) customRangeChanged() {
 }
 
 func (a *App) resetCustomEditor() {
-	a.customEditor.Ranges[a.customEditor.Range] = core.DefaultCustomSliders()
+	a.customEditor.Ranges[a.customEditor.Range] = core.DefaultCustomRecipe().Ranges[a.customEditor.Range]
 	a.loadCustomSignals()
 }
 
