@@ -22,6 +22,20 @@ func (a *App) transitionMode(from, to, csgo string, switchMode func()) (core.Loc
 	return result, nil
 }
 
+func (a *App) applyPendingModeTransition(csgo string) {
+	target := a.pendingModeTarget
+	if !a.pendingMode.Peek() || target == "" || csgo == "" || core.CS2Running() {
+		return
+	}
+	a.resetPendingMode()
+	from := a.currentMode()
+	if target == from {
+		a.saveConfig()
+		return
+	}
+	a.runModeTransition(from, target, csgo)
+}
+
 func (a *App) uninstallLocalSkinForOnlineMode(csgo string) (core.LocalSkinPluginUninstallResult, error) {
 	svc := a.components
 	if svc == nil {

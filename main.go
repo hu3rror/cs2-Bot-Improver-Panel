@@ -141,6 +141,7 @@ type App struct {
 
 	pendingMode, pendingDiff, pendingAim, pendingNades, pendingItems *ui.Signal[bool]
 	pendingRules, pendingKnives                                      *ui.Signal[bool]
+	pendingModeTarget                                                string
 	pendingBot                                                       map[string]*ui.Signal[bool]
 	capturing                                                        *ui.Signal[bool]
 	errOpen                                                          *ui.Signal[bool]
@@ -325,18 +326,19 @@ func newApp(cfgPath string, cfg core.Config) *App {
 		c4Text:       ui.NewSignal(strconv.Itoa(cfg.Rules.C4Timer)),
 		molotovText:  ui.NewSignal(strconv.FormatFloat(cfg.Rules.MolotovMultiplier, 'f', -1, 64)),
 
-		pendingMode:   ui.NewSignal(cfg.Pending.Mode),
-		pendingDiff:   ui.NewSignal(cfg.Pending.Difficulty),
-		pendingAim:    ui.NewSignal(cfg.Pending.Aim),
-		pendingNades:  ui.NewSignal(cfg.Pending.Nades),
-		pendingItems:  ui.NewSignal(cfg.Pending.Items),
-		pendingRules:  ui.NewSignal(cfg.Pending.Rules),
-		pendingKnives: ui.NewSignal(cfg.Pending.Knives),
-		pendingBot:    map[string]*ui.Signal[bool]{},
-		capturing:     ui.NewSignal(false),
-		errOpen:       ui.NewSignal(false),
-		errValue:      ui.NewSignal(appError{}),
-		missingOpen:   ui.NewSignal(false),
+		pendingMode:       ui.NewSignal(cfg.Pending.Mode),
+		pendingModeTarget: cfg.Pending.ModeTarget,
+		pendingDiff:       ui.NewSignal(cfg.Pending.Difficulty),
+		pendingAim:        ui.NewSignal(cfg.Pending.Aim),
+		pendingNades:      ui.NewSignal(cfg.Pending.Nades),
+		pendingItems:      ui.NewSignal(cfg.Pending.Items),
+		pendingRules:      ui.NewSignal(cfg.Pending.Rules),
+		pendingKnives:     ui.NewSignal(cfg.Pending.Knives),
+		pendingBot:        map[string]*ui.Signal[bool]{},
+		capturing:         ui.NewSignal(false),
+		errOpen:           ui.NewSignal(false),
+		errValue:          ui.NewSignal(appError{}),
+		missingOpen:       ui.NewSignal(false),
 	}
 	for _, key := range core.BotItemKeys {
 		a.pendingBot[key] = ui.NewSignal(cfg.Pending.BotItems[key])
@@ -372,6 +374,7 @@ func (a *App) refresh(full bool) {
 				_, _ = core.CleanupBackups(csgo)
 			}
 		}
+		a.applyPendingModeTransition(csgo)
 		if csgo != "" {
 			_, _ = a.syncLaunchOptions(csgo)
 		}
@@ -385,6 +388,7 @@ func (a *App) refresh(full bool) {
 		if !hadSelection && d.Valid {
 			csgo = a.adoptDetectedDirectory(d)
 		}
+		a.applyPendingModeTransition(csgo)
 		a.reapplyLaunchOptions(csgo)
 	}
 	a.refreshUpstreamStatus(csgo, full)
@@ -430,7 +434,9 @@ func (a *App) refresh(full bool) {
 	a.refreshLocalSkins(full)
 
 	modeSel := mode.Current
-	if modeSel != "online" && modeSel != "bots" {
+	if a.pendingMode.Peek() && (a.pendingModeTarget == "online" || a.pendingModeTarget == "bots") {
+		modeSel = a.pendingModeTarget
+	} else if modeSel != "online" && modeSel != "bots" {
 		modeSel = a.cfg.Mode
 	}
 	diffSel := noDifficultySelection
@@ -490,6 +496,21 @@ func (a *App) setRuleSignals(rules core.RulesState) {
 	a.ruleBhop.Set(rules.Bhop)
 }
 
+func (a *App) currentMode() string {
+	mode := a.mode.Peek().Current
+	if mode == "" {
+		mode = a.cfg.Mode
+	}
+	return mode
+}
+
+func (a *App) resetPendingMode() bool {
+	changed := a.pendingMode.Peek() || a.pendingModeTarget != ""
+	a.pendingMode.Set(false)
+	a.pendingModeTarget = ""
+	return changed
+}
+
 func (a *App) clearPending(mode core.ModeInfo, diff core.DifficultyInfo, presets core.PresetsState, items core.BotItemsState, rules core.RulesState, knives core.DropKnivesState) bool {
 	changed := false
 	clear := func(sig *ui.Signal[bool], running bool) {
@@ -498,7 +519,9 @@ func (a *App) clearPending(mode core.ModeInfo, diff core.DifficultyInfo, presets
 			changed = true
 		}
 	}
-	clear(a.pendingMode, mode.CS2Running)
+	if !mode.CS2Running && a.resetPendingMode() {
+		changed = true
+	}
 	clear(a.pendingDiff, diff.CS2Running)
 	clear(a.pendingAim, presets.CS2Running)
 	clear(a.pendingNades, presets.CS2Running)
@@ -548,8 +571,11 @@ func (a *App) saveConfig() {
 		cfg.DropKnifeSubclasses = core.StringList(append([]string{}, knives.Selected...))
 		cfg.DropKnivesEnabled = knives.Enabled
 	}
+	if !a.pendingMode.Peek() {
+		a.resetPendingMode()
+	}
 	pending := core.PendingState{
-		Mode: a.pendingMode.Peek(), Difficulty: a.pendingDiff.Peek(),
+		Mode: a.pendingMode.Peek(), ModeTarget: a.pendingModeTarget, Difficulty: a.pendingDiff.Peek(),
 		Aim: a.pendingAim.Peek(), Nades: a.pendingNades.Peek(),
 		Items: a.pendingItems.Peek(), Rules: a.pendingRules.Peek(),
 		Knives: a.pendingKnives.Peek(),
@@ -792,12 +818,29 @@ func (a *App) applyMode(i int) {
 		return
 	}
 	mode := []string{"online", "bots"}[i]
-	from := a.mode.Peek().Current
-	if from == "" {
-		from = a.cfg.Mode
+	from := a.currentMode()
+	if core.CS2Running() {
+		if mode == from {
+			if a.resetPendingMode() {
+				a.modeIdx.Set(i)
+				a.saveConfig()
+			}
+			return
+		}
+		a.pendingMode.Set(true)
+		a.pendingModeTarget = mode
+		a.modeIdx.Set(i)
+		a.saveConfig()
+		return
 	}
-	result, err := a.transitionMode(from, mode, csgo, func() {
-		a.applyModeSwitch(csgo, i, mode)
+	a.resetPendingMode()
+	a.runModeTransition(from, mode, csgo)
+}
+
+func (a *App) runModeTransition(from, to, csgo string) {
+	i := indexOf([]string{"online", "bots"}, to)
+	result, err := a.transitionMode(from, to, csgo, func() {
+		a.applyModeSwitch(csgo, i, to)
 	})
 	if err != nil {
 		log.Printf("mode transition: %v", err)
@@ -813,6 +856,7 @@ func (a *App) applyMode(i int) {
 		}
 		a.modeIdx.Set(indexOf([]string{"online", "bots"}, modeSel))
 		a.refreshLocalSkins(false)
+		a.saveConfig()
 	}
 }
 
@@ -1160,6 +1204,7 @@ func (a *App) refreshPreInstallFileBackups() {
 
 func (a *App) poll() {
 	if a.win != nil && (!a.win.IsVisible() || a.win.IsMinimized()) {
+		a.applyPendingModeTransition(a.csgoPath())
 		a.reapplyLaunchOptions(a.csgoPath())
 		return
 	}

@@ -71,6 +71,7 @@ func (s *StringList) UnmarshalJSON(b []byte) error {
 
 type PendingState struct {
 	Mode       bool            `json:"mode"`
+	ModeTarget string          `json:"mode_target,omitempty"`
 	Difficulty bool            `json:"difficulty"`
 	Aim        bool            `json:"aim"`
 	Nades      bool            `json:"nades"`
@@ -215,6 +216,12 @@ func LoadConfig(path string) (Config, error) {
 		cfg.SetMode("bots")
 	}
 	cfg.Insecure = cfg.DesiredInsecure()
+	if cfg.Pending.ModeTarget != "online" && cfg.Pending.ModeTarget != "bots" {
+		cfg.Pending.ModeTarget = ""
+	}
+	if !cfg.Pending.Mode {
+		cfg.Pending.ModeTarget = ""
+	}
 	if cfg.Aim != "head" && cfg.Aim != "mixed" && cfg.Aim != "body" {
 		cfg.Aim = "mixed"
 	}

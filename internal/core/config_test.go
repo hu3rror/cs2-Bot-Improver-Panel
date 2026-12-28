@@ -117,6 +117,34 @@ func TestLoadConfigDerivesInsecureFromMode(t *testing.T) {
 	}
 }
 
+func TestLoadConfigSanitizesPendingModeTarget(t *testing.T) {
+	cases := []struct {
+		name       string
+		raw        string
+		wantMode   bool
+		wantTarget string
+	}{
+		{"valid target kept", `{"pending":{"mode":true,"mode_target":"online"}}`, true, "online"},
+		{"invalid target cleared", `{"pending":{"mode":true,"mode_target":"surf"}}`, true, ""},
+		{"target without pending mode cleared", `{"pending":{"mode":false,"mode_target":"online"}}`, false, ""},
+	}
+	for _, tc := range cases {
+		t.Run(tc.name, func(t *testing.T) {
+			path := filepath.Join(t.TempDir(), "config.json")
+			if err := os.WriteFile(path, []byte(tc.raw), 0o644); err != nil {
+				t.Fatal(err)
+			}
+			cfg, err := LoadConfig(path)
+			if err != nil {
+				t.Fatal(err)
+			}
+			if cfg.Pending.Mode != tc.wantMode || cfg.Pending.ModeTarget != tc.wantTarget {
+				t.Fatalf("pending mode = %v target = %q, want %v/%q", cfg.Pending.Mode, cfg.Pending.ModeTarget, tc.wantMode, tc.wantTarget)
+			}
+		})
+	}
+}
+
 func TestSaveConfigDerivesInsecureFromMode(t *testing.T) {
 	cases := []struct {
 		name     string
