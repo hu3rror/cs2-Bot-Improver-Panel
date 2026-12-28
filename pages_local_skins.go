@@ -1,7 +1,11 @@
 package main
 
 import (
+	"encoding/json"
+	"errors"
+	"fmt"
 	"math"
+	"sort"
 	"strconv"
 	"strings"
 
@@ -67,21 +71,216 @@ func (a *App) localSkinsTeamKey() string {
 	return strconv.Itoa(a.localSkinsTeam.Peek() + 2)
 }
 
-func (a *App) loadLocalSkinsKnifeForm() {
-	store := a.localSkinsStore.Peek()
-	selection := a.localSkinsSelection.Peek()
-	var item core.SkinInventoryItem
-	if selection.Selected != "" {
-		if inventory, ok := store.Records[selection.Selected]; ok {
-			item = inventory.Knives[a.localSkinsTeamKey()]
-		}
+func localSkinsSlotIDs() []string {
+	ids := make([]string, 0, len(core.SupportedSkinSlots))
+	for _, slot := range core.SupportedSkinSlots {
+		ids = append(ids, slot.ID)
 	}
+	return ids
+}
+
+func localSkinsPresetIDs(slot string) []string {
+	ids := []string{"custom"}
+	for _, preset := range core.SkinPresetsForSlot(slot) {
+		ids = append(ids, preset.ID)
+	}
+	return ids
+}
+
+func (a *App) localSkinsSlotDef() core.SkinSlotDef {
+	slot, ok := core.SkinSlotByID(a.localSkinsSlot.Peek())
+	if !ok {
+		slot, _ = core.SkinSlotByID(core.SkinSlotKnives)
+	}
+	return slot
+}
+
+func (a *App) localSkinsFieldSignal(field string) *ui.Signal[string] {
+	switch field {
+	case "def":
+		return a.localSkinsDef
+	case "paint":
+		return a.localSkinsPaint
+	case "wear":
+		return a.localSkinsWear
+	case "seed":
+		return a.localSkinsSeed
+	case "nametag":
+		return a.localSkinsNametag
+	case "stattrak":
+		return a.localSkinsStatTrak
+	case "style":
+		return a.localSkinsStyle
+	case "tint":
+		return a.localSkinsTint
+	case "charges":
+		return a.localSkinsCharges
+	case "musicId":
+		return a.localSkinsMusicID
+	case "petId":
+		return a.localSkinsPetID
+	case "uid":
+		return a.localSkinsUID
+	case "upgradeLevel":
+		return a.localSkinsUpgradeLevel
+	case "souvenir":
+		return a.localSkinsSouvenir
+	case "hash":
+		return a.localSkinsHash
+	case "stickers":
+		return a.localSkinsStickers
+	case "keychains":
+		return a.localSkinsKeychains
+	}
+	return nil
+}
+
+func (a *App) localSkinsFieldLabel(field string) string {
+	switch field {
+	case "stattrak":
+		return a.T("skins.stattrak")
+	case "musicId":
+		return a.T("skins.musicId")
+	case "petId":
+		return a.T("skins.petId")
+	case "upgradeLevel":
+		return a.T("skins.upgradeLevel")
+	}
+	return a.T("skins." + field)
+}
+
+func (a *App) setLocalSkinsItemForm(item core.SkinInventoryItem) error {
 	a.localSkinsDef.Set(intFieldString(item.Def))
 	a.localSkinsPaint.Set(intFieldString(item.Paint))
 	a.localSkinsWear.Set(floatFieldString(item.Wear))
 	a.localSkinsSeed.Set(intFieldString(item.Seed))
 	a.localSkinsNametag.Set(item.Nametag)
 	a.localSkinsStatTrak.Set(intFieldString(item.StatTrak))
+	a.localSkinsStyle.Set(intFieldString(item.Style))
+	a.localSkinsTint.Set(intFieldString(item.Tint))
+	a.localSkinsCharges.Set(intFieldString(item.Charges))
+	a.localSkinsMusicID.Set(intFieldString(item.MusicID))
+	a.localSkinsPetID.Set(intFieldString(item.PetID))
+	a.localSkinsUID.Set(intFieldString(item.UID))
+	a.localSkinsUpgradeLevel.Set(intFieldString(item.UpgradeLevel))
+	if item.Souvenir != nil {
+		a.localSkinsSouvenir.Set(strconv.FormatBool(*item.Souvenir))
+	} else {
+		a.localSkinsSouvenir.Set("")
+	}
+	a.localSkinsHash.Set(item.Hash)
+	if len(item.Stickers) > 0 {
+		data, err := json.Marshal(item.Stickers)
+		if err != nil {
+			return fmt.Errorf("encode stickers: %w", err)
+		}
+		a.localSkinsStickers.Set(string(data))
+	} else {
+		a.localSkinsStickers.Set("")
+	}
+	if len(item.Keychains) > 0 {
+		data, err := json.Marshal(item.Keychains)
+		if err != nil {
+			return fmt.Errorf("encode keychains: %w", err)
+		}
+		a.localSkinsKeychains.Set(string(data))
+	} else {
+		a.localSkinsKeychains.Set("")
+	}
+	return nil
+}
+
+func (a *App) loadLocalSkinsSlotForm() {
+	store := a.localSkinsStore.Peek()
+	selection := a.localSkinsSelection.Peek()
+	slot := a.localSkinsSlotDef()
+	key := ""
+	switch slot.Kind {
+	case core.SkinSlotKindTeam:
+		key = a.localSkinsTeamKey()
+	case core.SkinSlotKindWeapon:
+		key = strings.TrimSpace(a.localSkinsKey.Peek())
+		if selection.Selected != "" {
+			inventory := core.NormalizeSkinInventory(store.Records[selection.Selected])
+			if key == "" {
+				keys := make([]string, 0)
+				switch slot.ID {
+				case core.SkinSlotCTWeapons:
+					for k := range inventory.CTWeapons {
+						keys = append(keys, k)
+					}
+				case core.SkinSlotTWeapons:
+					for k := range inventory.TWeapons {
+						keys = append(keys, k)
+					}
+				}
+				sort.Strings(keys)
+				if len(keys) > 0 {
+					key = keys[0]
+					a.localSkinsKey.Set(key)
+				}
+			}
+		}
+	case core.SkinSlotKindLoadout:
+		key = strings.TrimSpace(a.localSkinsKey.Peek())
+	}
+	var item core.SkinInventoryItem
+	if selection.Selected != "" {
+		if inventory, ok := store.Records[selection.Selected]; ok {
+			item, _ = core.GetSkinSlotItem(inventory, slot.ID, key)
+		}
+	}
+	if err := a.setLocalSkinsItemForm(item); err != nil {
+		a.localSkinsError.Set(a.T("skins.invalidRecord"))
+	}
+}
+
+func (a *App) loadLocalSkinsPresetForm() {
+	id := a.localSkinsPreset.Peek()
+	if id == "custom" || id == "" {
+		return
+	}
+	preset, ok := core.SkinPresetByID(id)
+	if !ok {
+		return
+	}
+	if preset.Slot != a.localSkinsSlot.Peek() {
+		a.localSkinsSlot.Set(preset.Slot)
+	}
+	if preset.Team != "" {
+		if v, err := strconv.Atoi(preset.Team); err == nil && v >= 2 && v <= 3 {
+			a.localSkinsTeam.Set(v - 2)
+		}
+	}
+	if preset.Key != "" {
+		a.localSkinsKey.Set(preset.Key)
+	}
+	if err := a.setLocalSkinsItemForm(preset.Item); err != nil {
+		a.localSkinsError.Set(a.T("skins.invalidRecord"))
+		return
+	}
+	a.localSkinsError.Set("")
+	a.localSkinsSaved.Set(false)
+	a.localSkinsRestart.Set(false)
+}
+
+func (a *App) onLocalSkinsSlotChange() {
+	slot := a.localSkinsSlotDef()
+	a.localSkinsPreset.Set("custom")
+	if slot.Kind != core.SkinSlotKindWeapon && slot.Kind != core.SkinSlotKindLoadout {
+		a.localSkinsKey.Set("")
+	}
+	a.loadLocalSkinsSlotForm()
+	a.localSkinsError.Set("")
+	a.localSkinsSaved.Set(false)
+	a.localSkinsRestart.Set(false)
+}
+
+func (a *App) onLocalSkinsTeamChange() {
+	a.loadLocalSkinsSlotForm()
+	a.localSkinsError.Set("")
+	a.localSkinsSaved.Set(false)
+	a.localSkinsRestart.Set(false)
 }
 
 func (a *App) refreshLocalSkins(syncForm bool) {
@@ -101,7 +300,7 @@ func (a *App) refreshLocalSkins(syncForm bool) {
 	a.localSkinsSelection.Set(selection)
 	if syncForm {
 		a.localSkinsManual.Set(store.ManualSteamID)
-		a.loadLocalSkinsKnifeForm()
+		a.loadLocalSkinsSlotForm()
 	}
 }
 
@@ -118,7 +317,7 @@ func (a *App) selectLocalSkinsAccount(id string) {
 	a.localSkinsError.Set("")
 	a.localSkinsSaved.Set(false)
 	a.localSkinsRestart.Set(false)
-	a.loadLocalSkinsKnifeForm()
+	a.loadLocalSkinsSlotForm()
 }
 
 func (a *App) useLocalSkinsManualSteamID() {
@@ -141,53 +340,196 @@ func (a *App) useLocalSkinsManualSteamID() {
 	a.localSkinsError.Set("")
 	a.localSkinsSaved.Set(false)
 	a.localSkinsRestart.Set(false)
-	a.loadLocalSkinsKnifeForm()
+	a.loadLocalSkinsSlotForm()
 }
 
-func (a *App) saveLocalSkinsKnife() {
+func (a *App) localSkinsRecordError(err error) string {
+	var fieldErr *core.SkinFieldError
+	if errors.As(err, &fieldErr) {
+		switch fieldErr.Field {
+		case "def":
+			return a.T("skins.errorDef")
+		case "paint":
+			return a.T("skins.errorPaint")
+		case "wear":
+			return a.T("skins.errorWear")
+		case "seed":
+			return a.T("skins.errorSeed")
+		case "stattrak":
+			return a.T("skins.errorStatTrak")
+		case "nametag":
+			return a.T("skins.errorNametag")
+		case "style":
+			return a.T("skins.errorStyle")
+		case "tint":
+			return a.T("skins.errorTint")
+		case "charges":
+			return a.T("skins.errorCharges")
+		case "musicId":
+			return a.T("skins.errorMusicID")
+		case "petId":
+			return a.T("skins.errorPetID")
+		case "uid":
+			return a.T("skins.errorUID")
+		case "upgradeLevel":
+			return a.T("skins.errorUpgradeLevel")
+		case "sticker", "stickers":
+			return a.T("skins.errorStickers")
+		case "keychain", "keychains":
+			return a.T("skins.errorKeychains")
+		}
+	}
+	return a.T("skins.invalidRecord")
+}
+
+func (a *App) localSkinsItemFromForm() (core.SkinInventoryItem, string) {
+	def, ok := parseOptionalInt(a.localSkinsDef.Peek())
+	if !ok || def == nil {
+		return core.SkinInventoryItem{}, a.T("skins.errorDef")
+	}
+	paint, ok := parseOptionalInt(a.localSkinsPaint.Peek())
+	if !ok {
+		return core.SkinInventoryItem{}, a.T("skins.errorPaint")
+	}
+	wear, ok := parseOptionalFloat(a.localSkinsWear.Peek())
+	if !ok {
+		return core.SkinInventoryItem{}, a.T("skins.errorWear")
+	}
+	seed, ok := parseOptionalInt(a.localSkinsSeed.Peek())
+	if !ok {
+		return core.SkinInventoryItem{}, a.T("skins.errorSeed")
+	}
+	statTrak, ok := parseOptionalInt(a.localSkinsStatTrak.Peek())
+	if !ok {
+		return core.SkinInventoryItem{}, a.T("skins.errorStatTrak")
+	}
+	style, ok := parseOptionalInt(a.localSkinsStyle.Peek())
+	if !ok {
+		return core.SkinInventoryItem{}, a.T("skins.errorStyle")
+	}
+	tint, ok := parseOptionalInt(a.localSkinsTint.Peek())
+	if !ok {
+		return core.SkinInventoryItem{}, a.T("skins.errorTint")
+	}
+	charges, ok := parseOptionalInt(a.localSkinsCharges.Peek())
+	if !ok {
+		return core.SkinInventoryItem{}, a.T("skins.errorCharges")
+	}
+	musicID, ok := parseOptionalInt(a.localSkinsMusicID.Peek())
+	if !ok {
+		return core.SkinInventoryItem{}, a.T("skins.errorMusicID")
+	}
+	petID, ok := parseOptionalInt(a.localSkinsPetID.Peek())
+	if !ok {
+		return core.SkinInventoryItem{}, a.T("skins.errorPetID")
+	}
+	uid, ok := parseOptionalInt(a.localSkinsUID.Peek())
+	if !ok {
+		return core.SkinInventoryItem{}, a.T("skins.errorUID")
+	}
+	upgradeLevel, ok := parseOptionalInt(a.localSkinsUpgradeLevel.Peek())
+	if !ok {
+		return core.SkinInventoryItem{}, a.T("skins.errorUpgradeLevel")
+	}
+	var souvenir *bool
+	if raw := strings.TrimSpace(a.localSkinsSouvenir.Peek()); raw != "" {
+		value, err := strconv.ParseBool(raw)
+		if err != nil {
+			return core.SkinInventoryItem{}, a.T("skins.errorSouvenir")
+		}
+		souvenir = &value
+	}
+	var stickers []core.SkinStickerItem
+	if raw := strings.TrimSpace(a.localSkinsStickers.Peek()); raw != "" {
+		if err := json.Unmarshal([]byte(raw), &stickers); err != nil {
+			return core.SkinInventoryItem{}, a.T("skins.errorStickers")
+		}
+	}
+	var keychains []core.SkinKeychainItem
+	if raw := strings.TrimSpace(a.localSkinsKeychains.Peek()); raw != "" {
+		if err := json.Unmarshal([]byte(raw), &keychains); err != nil {
+			return core.SkinInventoryItem{}, a.T("skins.errorKeychains")
+		}
+	}
+	return core.SkinInventoryItem{
+		Def:          def,
+		Paint:        paint,
+		Wear:         wear,
+		Seed:         seed,
+		Nametag:      a.localSkinsNametag.Peek(),
+		StatTrak:     statTrak,
+		Style:        style,
+		Tint:         tint,
+		Charges:      charges,
+		MusicID:      musicID,
+		PetID:        petID,
+		UID:          uid,
+		UpgradeLevel: upgradeLevel,
+		Souvenir:     souvenir,
+		Hash:         a.localSkinsHash.Peek(),
+		Stickers:     stickers,
+		Keychains:    keychains,
+	}, ""
+}
+
+func (a *App) saveLocalSkinsEquipment() {
 	selection := a.localSkinsSelection.Peek()
 	if selection.Selected == "" {
 		a.localSkinsError.Set(a.T("skins.needAccount"))
 		return
 	}
-	def, ok := parseOptionalInt(a.localSkinsDef.Peek())
-	if !ok || def == nil || *def < 1 || *def > 65535 {
-		a.localSkinsError.Set(a.T("skins.errorDef"))
-		return
-	}
-	paint, ok := parseOptionalInt(a.localSkinsPaint.Peek())
-	if !ok || (paint != nil && (*paint < 0 || *paint > 1000000)) {
-		a.localSkinsError.Set(a.T("skins.errorPaint"))
-		return
-	}
-	wear, ok := parseOptionalFloat(a.localSkinsWear.Peek())
-	if !ok || (wear != nil && (*wear < 0 || *wear > 1)) {
-		a.localSkinsError.Set(a.T("skins.errorWear"))
-		return
-	}
-	seed, ok := parseOptionalInt(a.localSkinsSeed.Peek())
-	if !ok || (seed != nil && (*seed < 0 || *seed > 1000)) {
-		a.localSkinsError.Set(a.T("skins.errorSeed"))
-		return
-	}
-	statTrak, ok := parseOptionalInt(a.localSkinsStatTrak.Peek())
-	if !ok || (statTrak != nil && (*statTrak < -1 || *statTrak > math.MaxInt32)) {
-		a.localSkinsError.Set(a.T("skins.errorStatTrak"))
-		return
-	}
-	item := core.SkinInventoryItem{
-		Def:      def,
-		Paint:    paint,
-		Wear:     wear,
-		Seed:     seed,
-		Nametag:  a.localSkinsNametag.Peek(),
-		StatTrak: statTrak,
-	}
+	slot := a.localSkinsSlotDef()
 	store := a.localSkinsStore.Peek()
 	inventory := core.NormalizeSkinInventory(store.Records[selection.Selected])
-	inventory.Knives[a.localSkinsTeamKey()] = item
+	key := ""
+	switch slot.Kind {
+	case core.SkinSlotKindTeam:
+		key = a.localSkinsTeamKey()
+	case core.SkinSlotKindWeapon:
+		key = strings.TrimSpace(a.localSkinsKey.Peek())
+		if key == "" {
+			key = strings.TrimSpace(a.localSkinsDef.Peek())
+		}
+		value, ok := parseOptionalInt(key)
+		if !ok || value == nil || *value < 1 || *value > 65535 {
+			a.localSkinsError.Set(a.T("skins.errorKey"))
+			return
+		}
+	case core.SkinSlotKindLoadout:
+		key = strings.TrimSpace(a.localSkinsKey.Peek())
+		value, ok := parseOptionalInt(key)
+		if !ok || value == nil || *value < 0 || *value > 255 {
+			a.localSkinsError.Set(a.T("skins.errorKey"))
+			return
+		}
+	}
+	if slot.ID == core.SkinSlotLoadout {
+		def, ok := parseOptionalInt(a.localSkinsDef.Peek())
+		if !ok || def == nil || *def < 1 || *def > 65535 {
+			a.localSkinsError.Set(a.T("skins.errorDef"))
+			return
+		}
+		if err := core.SetSkinLoadoutDef(&inventory, a.localSkinsTeamKey(), key, *def); err != nil {
+			a.localSkinsError.Set(a.localSkinsRecordError(err))
+			return
+		}
+	} else {
+		item, message := a.localSkinsItemFromForm()
+		if message != "" {
+			a.localSkinsError.Set(message)
+			return
+		}
+		if err := core.ValidateSkinItem(slot.ID, item); err != nil {
+			a.localSkinsError.Set(a.localSkinsRecordError(err))
+			return
+		}
+		if err := core.SetSkinSlotItem(&inventory, slot.ID, key, item); err != nil {
+			a.localSkinsError.Set(a.localSkinsRecordError(err))
+			return
+		}
+	}
 	if err := core.ValidateSkinInventory(inventory); err != nil {
-		a.localSkinsError.Set(a.T("skins.invalidRecord"))
+		a.localSkinsError.Set(a.localSkinsRecordError(err))
 		return
 	}
 	store.Records[selection.Selected] = inventory
@@ -205,19 +547,12 @@ func (a *App) saveLocalSkinsKnife() {
 }
 
 func (a *App) localSkinsFieldValue(label string) *ui.Signal[string] {
-	switch label {
-	case a.T("skins.def"):
-		return a.localSkinsDef
-	case a.T("skins.paint"):
-		return a.localSkinsPaint
-	case a.T("skins.wear"):
-		return a.localSkinsWear
-	case a.T("skins.seed"):
-		return a.localSkinsSeed
-	case a.T("skins.nametag"):
-		return a.localSkinsNametag
-	case a.T("skins.stattrak"):
-		return a.localSkinsStatTrak
+	for _, slot := range core.SupportedSkinSlots {
+		for _, field := range slot.Fields {
+			if a.localSkinsFieldLabel(field) == label {
+				return a.localSkinsFieldSignal(field)
+			}
+		}
 	}
 	return nil
 }
@@ -226,7 +561,7 @@ func (a *App) localSkinsPage() {
 	ui.Column().Style(sectionStyle()).Children(func() {
 		a.localSkinsPluginCard()
 		a.localSkinsAccountCard()
-		a.localSkinsKnifeCard()
+		a.localSkinsEquipmentCard()
 	})
 }
 
@@ -297,27 +632,60 @@ func (a *App) localSkinsAccountCard() {
 	})
 }
 
-func (a *App) localSkinsKnifeCard() {
+func (a *App) localSkinsEquipmentCard() {
 	ui.Column().Style(cardStyle()).Children(func() {
-		ui.Text(a.T("skins.knife")).Style(headingStyle())
-		ui.Segmented(a.localSkinsTeam, a.T("skins.ct"), a.T("skins.t")).Label(a.T("skins.knife")).Style(s.Width(160)).OnChange(func() {
-			a.loadLocalSkinsKnifeForm()
-			a.localSkinsError.Set("")
-			a.localSkinsSaved.Set(false)
-			a.localSkinsRestart.Set(false)
-		})
+		ui.Text(a.T("skins.equipment")).Style(headingStyle())
 		ui.Row().Style(s.Gap(currentTheme().Space(2.5)), s.Wrap(true), s.Align(s.Center)).Children(func() {
-			ui.TextInput(a.localSkinsDef).InputMethod(false).Label(a.T("skins.def")).Style(s.Width(120))
-			ui.TextInput(a.localSkinsPaint).InputMethod(false).Label(a.T("skins.paint")).Style(s.Width(120))
-			ui.TextInput(a.localSkinsWear).Label(a.T("skins.wear")).Style(s.Width(120))
-			ui.TextInput(a.localSkinsSeed).InputMethod(false).Label(a.T("skins.seed")).Style(s.Width(120))
-			ui.TextInput(a.localSkinsStatTrak).InputMethod(false).Label(a.T("skins.stattrak")).Style(s.Width(120))
-			ui.TextInput(a.localSkinsNametag).Label(a.T("skins.nametag")).Style(s.Width(220))
+			ui.SelectNamed(a.localSkinsSlot, localSkinsSlotIDs(), func(id string) string {
+				return a.T("skins.slot." + id)
+			}).Label(a.T("skins.slot")).Style(s.Width(220)).OnChange(func() {
+				a.onLocalSkinsSlotChange()
+			})
+			ui.SelectNamed(a.localSkinsPreset, func() []string {
+				return localSkinsPresetIDs(a.localSkinsSlot.Get())
+			}, func(id string) string {
+				if id == "custom" {
+					return a.T("skins.presetCustom")
+				}
+				if preset, ok := core.SkinPresetByID(id); ok {
+					return a.T("skins.preset." + preset.ID)
+				}
+				return id
+			}).Label(a.T("skins.preset")).Style(s.Width(260)).OnChange(func() {
+				a.loadLocalSkinsPresetForm()
+			})
+			ui.Segmented(a.localSkinsTeam, a.T("skins.ct"), a.T("skins.t")).Label(a.T("skins.team")).Style(s.Width(160)).OnChange(func() {
+				a.onLocalSkinsTeamChange()
+			})
+		})
+		ui.Dynamic(func() {
+			_ = a.localSkinsSlot.Get()
+			slot := a.localSkinsSlotDef()
+			ui.Dynamic(func() {
+				_ = a.localSkinsSlot.Get()
+				if slot.Kind == core.SkinSlotKindWeapon || slot.Kind == core.SkinSlotKindLoadout {
+					ui.TextInput(a.localSkinsKey).InputMethod(false).Label(a.T("skins.key")).Style(s.Width(160))
+				}
+			})
+			ui.Row().Style(s.Gap(currentTheme().Space(2.5)), s.Wrap(true), s.Align(s.Center)).Children(func() {
+				for _, field := range slot.Fields {
+					field := field
+					signal := a.localSkinsFieldSignal(field)
+					if signal == nil {
+						continue
+					}
+					if field != "nametag" && field != "hash" && field != "stickers" && field != "keychains" {
+						ui.TextInput(signal).InputMethod(false).Label(a.localSkinsFieldLabel(field)).Style(s.Width(localSkinsFieldWidth(field)))
+					} else {
+						ui.TextInput(signal).Label(a.localSkinsFieldLabel(field)).Style(s.Width(localSkinsFieldWidth(field)))
+					}
+				}
+			})
 		})
 		ui.Row().Style(s.Gap(currentTheme().Space(2)), s.Align(s.Center)).Children(func() {
 			ui.PrimaryButton(a.T("skins.save")).Disabled(func() bool {
 				return a.localSkinsSelection.Get().Selected == ""
-			}).OnClick(func() { a.saveLocalSkinsKnife() })
+			}).OnClick(func() { a.saveLocalSkinsEquipment() })
 		})
 		ui.Show(func() bool { return a.localSkinsSaved.Get() }, func() {
 			ui.Text(a.T("skins.saved")).Style(s.Of(smallStyle(), s.TextColor(s.Palette.Success)))
@@ -326,4 +694,17 @@ func (a *App) localSkinsKnifeCard() {
 			ui.Text(a.T("skins.restartRequired")).Style(s.Of(smallStyle(), s.TextColor(s.Palette.Warning)))
 		})
 	})
+}
+
+func localSkinsFieldWidth(field string) int {
+	switch field {
+	case "nametag":
+		return 220
+	case "hash":
+		return 220
+	case "stickers", "keychains":
+		return 300
+	default:
+		return 120
+	}
 }

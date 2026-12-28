@@ -54,6 +54,20 @@ type App struct {
 	localSkinsNametag         *ui.Signal[string]
 	localSkinsStatTrak        *ui.Signal[string]
 	localSkinsTeam            *ui.Signal[int]
+	localSkinsSlot            *ui.Signal[string]
+	localSkinsPreset          *ui.Signal[string]
+	localSkinsKey             *ui.Signal[string]
+	localSkinsStyle           *ui.Signal[string]
+	localSkinsTint            *ui.Signal[string]
+	localSkinsCharges         *ui.Signal[string]
+	localSkinsMusicID         *ui.Signal[string]
+	localSkinsPetID           *ui.Signal[string]
+	localSkinsUID             *ui.Signal[string]
+	localSkinsUpgradeLevel    *ui.Signal[string]
+	localSkinsSouvenir        *ui.Signal[string]
+	localSkinsHash            *ui.Signal[string]
+	localSkinsStickers        *ui.Signal[string]
+	localSkinsKeychains       *ui.Signal[string]
 	localSkinsError           *ui.Signal[string]
 	localSkinsSaved           *ui.Signal[bool]
 	localSkinsRestart         *ui.Signal[bool]
@@ -198,6 +212,20 @@ func newApp(cfgPath string, cfg core.Config) *App {
 		localSkinsNametag:         ui.NewSignal(""),
 		localSkinsStatTrak:        ui.NewSignal(""),
 		localSkinsTeam:            ui.NewSignal(0),
+		localSkinsSlot:            ui.NewSignal(core.SkinSlotKnives),
+		localSkinsPreset:          ui.NewSignal("custom"),
+		localSkinsKey:             ui.NewSignal(""),
+		localSkinsStyle:           ui.NewSignal(""),
+		localSkinsTint:            ui.NewSignal(""),
+		localSkinsCharges:         ui.NewSignal(""),
+		localSkinsMusicID:         ui.NewSignal(""),
+		localSkinsPetID:           ui.NewSignal(""),
+		localSkinsUID:             ui.NewSignal(""),
+		localSkinsUpgradeLevel:    ui.NewSignal(""),
+		localSkinsSouvenir:        ui.NewSignal(""),
+		localSkinsHash:            ui.NewSignal(""),
+		localSkinsStickers:        ui.NewSignal(""),
+		localSkinsKeychains:       ui.NewSignal(""),
 		localSkinsError:           ui.NewSignal(""),
 		localSkinsSaved:           ui.NewSignal(false),
 		localSkinsRestart:         ui.NewSignal(false),

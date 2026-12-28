@@ -91,6 +91,8 @@ var errorRules = []errorRule{
 	{"skin record store parse: ", "E1063", "parse"},
 	{"skin record store write: ", "E1064", "io"},
 	{"skin record store encode: ", "E1065", "io"},
+	{"no active skin record", "E1066", "config"},
+	{"skin inventory projection encode: ", "E1067", "io"},
 }
 
 func classifyError(err error) appError {

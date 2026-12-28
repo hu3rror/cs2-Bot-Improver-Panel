@@ -292,11 +292,16 @@ func ValidateSkinInventory(inventory SkinInventory) error {
 }
 
 func validateTeamItems(name string, items map[string]SkinInventoryItem) error {
-	for team, item := range items {
+	keys := make([]string, 0, len(items))
+	for team := range items {
+		keys = append(keys, team)
+	}
+	sort.Strings(keys)
+	for _, team := range keys {
 		if team != "2" && team != "3" {
 			return fmt.Errorf("%w: %s team %q", ErrInvalidSkinRecord, name, team)
 		}
-		if err := validateInventoryItem(name+"."+team, item); err != nil {
+		if err := validateInventoryItem(name+"."+team, items[team]); err != nil {
 			return err
 		}
 	}
@@ -304,11 +309,16 @@ func validateTeamItems(name string, items map[string]SkinInventoryItem) error {
 }
 
 func validateWeaponItems(name string, items map[string]SkinInventoryItem) error {
-	for key, item := range items {
+	keys := make([]string, 0, len(items))
+	for key := range items {
+		keys = append(keys, key)
+	}
+	sort.Strings(keys)
+	for _, key := range keys {
 		if _, err := parsePositiveUintRange(key, 16); err != nil {
 			return fmt.Errorf("%w: %s item %q", ErrInvalidSkinRecord, name, key)
 		}
-		if err := validateInventoryItem(name+"."+key, item); err != nil {
+		if err := validateInventoryItem(name+"."+key, items[key]); err != nil {
 			return err
 		}
 	}
@@ -331,27 +341,68 @@ func parseUintRange(raw string, bits int, positive bool) (uint64, error) {
 	return v, nil
 }
 
+func ValidateSkinItem(slot string, item SkinInventoryItem) error {
+	def, ok := SkinSlotByID(slot)
+	if !ok {
+		return &SkinFieldError{Path: slot, Field: "slot", Reason: "unsupported skin slot"}
+	}
+	if err := validateInventoryItem(slot, item); err != nil {
+		return err
+	}
+	present := []struct {
+		name    string
+		present bool
+	}{
+		{"def", item.Def != nil},
+		{"paint", item.Paint != nil},
+		{"wear", item.Wear != nil},
+		{"seed", item.Seed != nil},
+		{"stattrak", item.StatTrak != nil},
+		{"nametag", item.Nametag != ""},
+		{"souvenir", item.Souvenir != nil},
+		{"hash", item.Hash != ""},
+		{"style", item.Style != nil},
+		{"tint", item.Tint != nil},
+		{"charges", item.Charges != nil},
+		{"musicId", item.MusicID != nil},
+		{"petId", item.PetID != nil},
+		{"uid", item.UID != nil},
+		{"upgradeLevel", item.UpgradeLevel != nil},
+		{"stickers", len(item.Stickers) > 0},
+		{"keychains", len(item.Keychains) > 0},
+	}
+	for _, field := range present {
+		if field.present && !def.allowsField(field.name) {
+			return &SkinFieldError{Path: slot, Field: field.name, Reason: "not supported for slot"}
+		}
+	}
+	return nil
+}
+
 func validateInventoryItem(path string, item SkinInventoryItem) error {
+	fail := func(field, reason string) error {
+		return &SkinFieldError{Path: path, Field: field, Reason: reason}
+	}
 	if item.Def == nil {
-		return fmt.Errorf("%w: %s def is required", ErrInvalidSkinRecord, path)
+		return fail("def", "def is required")
 	}
 	if *item.Def <= 0 || *item.Def > 65535 {
-		return fmt.Errorf("%w: %s def %d", ErrInvalidSkinRecord, path, *item.Def)
+		return fail("def", fmt.Sprintf("def %d", *item.Def))
 	}
 	if item.Paint != nil && (*item.Paint < 0 || *item.Paint > 1000000) {
-		return fmt.Errorf("%w: %s paint %d", ErrInvalidSkinRecord, path, *item.Paint)
+		return fail("paint", fmt.Sprintf("paint %d", *item.Paint))
 	}
 	if item.Wear != nil && (math.IsNaN(*item.Wear) || math.IsInf(*item.Wear, 0) || *item.Wear < 0 || *item.Wear > 1) {
-		return fmt.Errorf("%w: %s wear %v", ErrInvalidSkinRecord, path, *item.Wear)
+		return fail("wear", fmt.Sprintf("wear %v", *item.Wear))
 	}
 	if item.Seed != nil && (*item.Seed < 0 || *item.Seed > 1000) {
-		return fmt.Errorf("%w: %s seed %d", ErrInvalidSkinRecord, path, *item.Seed)
+		return fail("seed", fmt.Sprintf("seed %d", *item.Seed))
 	}
 	if item.StatTrak != nil && (*item.StatTrak < -1 || *item.StatTrak > math.MaxInt32) {
-		return fmt.Errorf("%w: %s stattrak %d", ErrInvalidSkinRecord, path, *item.StatTrak)
+		return fail("stattrak", fmt.Sprintf("stattrak %d", *item.StatTrak))
 	}
 	if item.Charges != nil && *item.Charges < 0 {
-		return fmt.Errorf("%w: %s charges %d", ErrInvalidSkinRecord, path, *item.Charges)
+		return fail("charges", fmt.Sprintf("charges %d", *item.Charges))
 	}
 	for _, value := range []struct {
 		name  string
@@ -366,31 +417,31 @@ func validateInventoryItem(path string, item SkinInventoryItem) error {
 		{"upgradeLevel", item.UpgradeLevel, 0},
 	} {
 		if value.value != nil && *value.value < value.min {
-			return fmt.Errorf("%w: %s %s %d", ErrInvalidSkinRecord, path, value.name, *value.value)
+			return fail(value.name, fmt.Sprintf("%s %d", value.name, *value.value))
 		}
 	}
 	if !utf8.ValidString(item.Nametag) || utf8.RuneCountInString(item.Nametag) > 64 {
-		return fmt.Errorf("%w: %s nametag", ErrInvalidSkinRecord, path)
+		return fail("nametag", "nametag")
 	}
 	if len(item.Stickers) > 5 {
-		return fmt.Errorf("%w: %s stickers", ErrInvalidSkinRecord, path)
+		return fail("stickers", "stickers")
 	}
 	for _, sticker := range item.Stickers {
 		if sticker.Def <= 0 || sticker.Slot < 0 || sticker.Slot > 4 || !validOptionalRange(sticker.Wear, 0, 1) ||
 			!validFinite(sticker.Rotation) || !validFinite(sticker.X) || !validFinite(sticker.Y) ||
 			(sticker.Schema != nil && *sticker.Schema <= 0) {
-			return fmt.Errorf("%w: %s sticker", ErrInvalidSkinRecord, path)
+			return fail("sticker", "sticker")
 		}
 	}
 	if len(item.Keychains) > 1 {
-		return fmt.Errorf("%w: %s keychains", ErrInvalidSkinRecord, path)
+		return fail("keychains", "keychains")
 	}
 	for _, keychain := range item.Keychains {
 		if keychain.Def <= 0 || keychain.Slot < 0 || keychain.Slot > 4 || keychain.Seed < 0 || keychain.Seed > 1000 ||
 			!validFinite(keychain.X) || !validFinite(keychain.Y) || !validFinite(keychain.Z) ||
 			(keychain.Highlight != nil && *keychain.Highlight < 0) ||
 			(keychain.Sticker != nil && *keychain.Sticker <= 0) {
-			return fmt.Errorf("%w: %s keychain", ErrInvalidSkinRecord, path)
+			return fail("keychain", "keychain")
 		}
 	}
 	return nil
