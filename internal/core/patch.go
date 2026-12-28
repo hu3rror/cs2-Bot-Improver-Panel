@@ -668,6 +668,17 @@ func preflightInstall(csgo string, entry CatalogEntry) error {
 	if !IsCSGO(csgo) {
 		return errors.New("CS2 directory not found")
 	}
+	entryPlatform, err := NormalizePlatform(entry.Platform)
+	if err != nil {
+		return err
+	}
+	cs2Platform := DetectCS2Platform(csgo)
+	if entryPlatform != cs2Platform {
+		return fmt.Errorf("%w: patch platform %s does not match CS2 platform %s", ErrPatchNotCompatible, entryPlatform, cs2Platform)
+	}
+	if err := validatePatchTargets(entry); err != nil {
+		return err
+	}
 	cache := newInspectionFileCache()
 	defer cache.close()
 	info, err := inspectCS2Info(cache, csgo)
@@ -697,6 +708,32 @@ func installPatchArchiveCore(csgo string, entry CatalogEntry, installedEntry *Ca
 	if err := verifyArchiveFile(archivePath, entry.Asset); err != nil {
 		return result, err
 	}
+	relList := patchTargets(entry)
+	if err := validatePatchTargets(entry); err != nil {
+		return result, err
+	}
+	var lock *componentLock
+	var prior ComponentManifest
+	var hasPrior bool
+	if stateDir != "" {
+		var err error
+		lock, err = acquireComponentLock(stateDir)
+		if err != nil {
+			return result, err
+		}
+		defer func() {
+			if err := lock.release(); err != nil {
+				log.Printf("release component lock: %v", err)
+			}
+		}()
+		if err := CheckComponentTargetOwnership(stateDir, UpstreamPatchComponentID, relList); err != nil {
+			return result, err
+		}
+		prior, hasPrior, err = LoadComponentManifest(stateDir, UpstreamPatchComponentID)
+		if err != nil {
+			return result, err
+		}
+	}
 	stage, err := os.MkdirTemp("", "cs2-bot-improver-stage-*")
 	if err != nil {
 		return result, err
@@ -719,18 +756,6 @@ func installPatchArchiveCore(csgo string, entry CatalogEntry, installedEntry *Ca
 	if upstreamCS2Running() {
 		return result, ErrCS2Running
 	}
-	paths := map[string]bool{}
-	for _, f := range entry.Files {
-		paths[f.Path] = true
-	}
-	for _, rel := range patchSettingPaths {
-		paths[rel] = true
-	}
-	var relList []string
-	for rel := range paths {
-		relList = append(relList, rel)
-	}
-	sort.Strings(relList)
 	for _, rel := range relList {
 		if err := checkInstallTarget(csgo, rel); err != nil {
 			return result, err
@@ -740,22 +765,35 @@ func installPatchArchiveCore(csgo string, entry CatalogEntry, installedEntry *Ca
 	if err != nil {
 		return PatchInstallResult{}, err
 	}
-	snap, err := newInstallSnapshot(csgo, relList)
+	plannedDirs, err := plannedInstallDirs(csgo, relList)
 	if err != nil {
 		return result, err
 	}
 	createdDirs := map[string]bool{}
+	for dir := range plannedDirs {
+		createdDirs[dir] = true
+	}
+	var tx *componentTransaction
+	var snap *installSnapshot
+	if stateDir != "" {
+		tx, err = beginComponentTransaction(stateDir, UpstreamPatchComponentID, csgo, relList, prior, hasPrior)
+		if err != nil {
+			return result, err
+		}
+		snap = tx.snap
+	} else {
+		snap, err = newInstallSnapshot(csgo, relList)
+		if err != nil {
+			return result, err
+		}
+	}
 	rollback := func(cause error) error {
+		if tx != nil {
+			return tx.rollback(cause, createdDirs)
+		}
 		rollbackErr := snap.restore()
-		dirs := make([]string, 0, len(createdDirs))
-		for dir := range createdDirs {
-			dirs = append(dirs, dir)
-		}
-		sort.Slice(dirs, func(i, j int) bool { return len(dirs[i]) > len(dirs[j]) })
-		for _, dir := range dirs {
-			_ = os.Remove(dir)
-		}
-		return errors.Join(cause, rollbackErr)
+		dirErr := removeTrackedDirs(createdDirs)
+		return errors.Join(cause, rollbackErr, dirErr)
 	}
 	if upstreamCS2Running() {
 		return result, rollback(ErrCS2Running)
@@ -773,13 +811,28 @@ func installPatchArchiveCore(csgo string, entry CatalogEntry, installedEntry *Ca
 			progress(done)
 		}
 	}
+	for _, f := range entry.Files {
+		target := filepath.Join(csgo, filepath.FromSlash(f.Path))
+		size, sum, err := fileChecksum(target)
+		if err != nil {
+			return result, rollback(fmt.Errorf("installed file verification failed for %s: %v", f.Path, err))
+		}
+		if size != f.Size || sum != f.SHA256 {
+			return result, rollback(fmt.Errorf("installed file verification failed for %s", f.Path))
+		}
+	}
 	if upstreamCS2Running() {
 		return result, rollback(ErrCS2Running)
 	}
 	if err := applyPatchSettings(csgo, settings, &result); err != nil {
 		return result, rollback(err)
 	}
-	if err := os.RemoveAll(snap.dir); err != nil {
+	if err := commitManagedInstall(stateDir, csgo, entry, tx, createdDirs); err != nil {
+		return result, rollback(err)
+	}
+	if tx != nil {
+		tx.finish()
+	} else if err := os.RemoveAll(snap.dir); err != nil {
 		log.Printf("remove install snapshot: %v", err)
 	}
 	return result, nil
@@ -957,6 +1010,15 @@ func newInstallSnapshot(csgo string, rels []string) (*installSnapshot, error) {
 	if err != nil {
 		return nil, err
 	}
+	snap, err := snapshotInto(csgo, rels, dir)
+	if err != nil {
+		os.RemoveAll(dir)
+		return nil, err
+	}
+	return snap, nil
+}
+
+func snapshotInto(csgo string, rels []string, dir string) (*installSnapshot, error) {
 	snap := &installSnapshot{dir: dir}
 	for i, rel := range rels {
 		target := filepath.Join(csgo, filepath.FromSlash(rel))
@@ -967,16 +1029,13 @@ func newInstallSnapshot(csgo string, rels []string) (*installSnapshot, error) {
 			continue
 		}
 		if err != nil {
-			os.RemoveAll(dir)
 			return nil, err
 		}
 		if !info.Mode().IsRegular() {
-			os.RemoveAll(dir)
 			return nil, fmt.Errorf("install target is not a regular file: %s", target)
 		}
 		dst := filepath.Join(dir, fmt.Sprintf("%06d", i))
 		if err := CopyFileAtomic(target, dst); err != nil {
-			os.RemoveAll(dir)
 			return nil, err
 		}
 		entry.existed = true
