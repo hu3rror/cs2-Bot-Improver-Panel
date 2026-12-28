@@ -1,5 +1,8 @@
-## Unreleased
+## 0.8.0
 
+- Add a Custom difficulty recipe with Timing, Motion, and Precision sliders for both difficulty ranges.
+- Set Low–Medium custom defaults to Timing 10, Motion 40, and Precision 55.
+- Cache available custom difficulty ranges and refresh custom apply state and parameter help.
 - Update the mygo framework to v1.0.0-beta.17 with per-platform file associations, tray automation controls, Linux GL fallback, macOS notarization and updater fixes, shorter Windows automation socket paths, and typed input, split, and drag-axis API changes.
 - Omit duplicate accessible descriptions when a tooltip repeats an element name.
 
