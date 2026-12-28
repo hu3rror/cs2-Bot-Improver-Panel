@@ -1,0 +1,39 @@
+package main
+
+import (
+	"context"
+
+	"github.com/hu3rror/cs2-Bot-Improver-Panel/internal/core"
+)
+
+func (a *App) transitionMode(from, to, csgo string, switchMode func()) (core.LocalSkinPluginUninstallResult, error) {
+	if to != "online" || from == "online" {
+		switchMode()
+		return core.LocalSkinPluginUninstallResult{}, nil
+	}
+	result, err := a.uninstallLocalSkinForOnlineMode(csgo)
+	if result.Incomplete && err == nil {
+		err = core.ErrLocalSkinUninstallIncomplete
+	}
+	if err != nil {
+		return result, err
+	}
+	switchMode()
+	return result, nil
+}
+
+func (a *App) uninstallLocalSkinForOnlineMode(csgo string) (core.LocalSkinPluginUninstallResult, error) {
+	svc := a.components
+	if svc == nil {
+		svc = core.NewComponentLifecycleService()
+	}
+	stateDir := a.stateDir()
+	inspection := svc.InspectLocalSkins(csgo, stateDir)
+	if !inspection.Plugin.Installed {
+		return core.LocalSkinPluginUninstallResult{}, nil
+	}
+	return svc.UninstallLocalSkinPlugin(context.Background(), core.LocalSkinPluginUninstallRequest{
+		CSGO:     csgo,
+		StateDir: stateDir,
+	}, nil)
+}

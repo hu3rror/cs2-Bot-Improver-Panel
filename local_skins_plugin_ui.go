@@ -127,6 +127,13 @@ func (a *App) localSkinsUninstallErrorText(err error) string {
 	}
 }
 
+func (a *App) localSkinsUninstallIncompleteText(result core.LocalSkinPluginUninstallResult, err error) (string, bool) {
+	if result.Incomplete || errors.Is(err, core.ErrLocalSkinUninstallIncomplete) {
+		return a.Tf("skins.uninstallIncomplete", map[string]string{"paths": strings.Join(result.Residuals, ", ")}), true
+	}
+	return "", false
+}
+
 func (a *App) uninstallLocalSkinPlugin() {
 	if a.localSkinsUninstalling.Get() {
 		return
@@ -154,10 +161,10 @@ func (a *App) uninstallLocalSkinPlugin() {
 			a.localSkinsUninstallProgress.Set(-1)
 			if err != nil {
 				log.Printf("local skin plugin uninstall: %v", err)
-				if result.Incomplete || errors.Is(err, core.ErrLocalSkinUninstallIncomplete) {
+				if text, incomplete := a.localSkinsUninstallIncompleteText(result, err); incomplete {
 					res := result
 					a.localSkinsUninstallResult.Set(&res)
-					a.notice.Set(a.Tf("skins.uninstallIncomplete", map[string]string{"paths": strings.Join(result.Residuals, ", ")}))
+					a.notice.Set(text)
 				} else {
 					a.localSkinsUninstallError.Set(a.localSkinsUninstallErrorText(err))
 					a.notice.Set(a.T("skins.uninstallFailed"))

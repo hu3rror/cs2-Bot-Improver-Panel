@@ -792,6 +792,31 @@ func (a *App) applyMode(i int) {
 		return
 	}
 	mode := []string{"online", "bots"}[i]
+	from := a.mode.Peek().Current
+	if from == "" {
+		from = a.cfg.Mode
+	}
+	result, err := a.transitionMode(from, mode, csgo, func() {
+		a.applyModeSwitch(csgo, i, mode)
+	})
+	if err != nil {
+		log.Printf("mode transition: %v", err)
+		if text, incomplete := a.localSkinsUninstallIncompleteText(result, err); incomplete {
+			a.notice.Set(text)
+		} else {
+			a.notice.Set(a.localSkinsUninstallErrorText(err))
+		}
+		a.fail(err)
+		modeSel := a.mode.Peek().Current
+		if modeSel != "online" && modeSel != "bots" {
+			modeSel = a.cfg.Mode
+		}
+		a.modeIdx.Set(indexOf([]string{"online", "bots"}, modeSel))
+		a.refreshLocalSkins(false)
+	}
+}
+
+func (a *App) applyModeSwitch(csgo string, i int, mode string) {
 	if err := core.SetMode(csgo, mode); err != nil {
 		a.fail(err)
 		a.refresh(false)
