@@ -17,10 +17,11 @@ type LocalSkinPluginStatus struct {
 }
 
 type LocalSkinsInspection struct {
-	Plugin     LocalSkinPluginStatus `json:"plugin"`
-	SteamIDs   SteamIDDetection      `json:"steam_ids"`
-	CS2Running bool                  `json:"cs2_running"`
-	StorePath  string                `json:"store_path,omitempty"`
+	Plugin     LocalSkinPluginStatus        `json:"plugin"`
+	Payload    LocalSkinPluginPayloadStatus `json:"payload"`
+	SteamIDs   SteamIDDetection             `json:"steam_ids"`
+	CS2Running bool                         `json:"cs2_running"`
+	StorePath  string                       `json:"store_path,omitempty"`
 }
 
 func InspectLocalSkins(csgo, stateDir string) LocalSkinsInspection {
@@ -45,6 +46,7 @@ func InspectLocalSkins(csgo, stateDir string) LocalSkinsInspection {
 	}
 	return LocalSkinsInspection{
 		Plugin:     status,
+		Payload:    BundledLocalSkinPluginPayload(),
 		SteamIDs:   DetectLocalSteamAccounts(csgo),
 		CS2Running: upstreamCS2Running(),
 		StorePath:  SkinStorePath(stateDir),

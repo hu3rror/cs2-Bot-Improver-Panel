@@ -353,3 +353,34 @@ func TestInspectArchiveAcceptsCleanDirectoryEntries(t *testing.T) {
 		t.Fatalf("files = %d, want %d", len(inspection.Files), len(payload))
 	}
 }
+
+func TestArchiveExtractsPluginGamedataUnderSharedDirectory(t *testing.T) {
+	payload := testUpstreamPayload()
+	payload["addons/counterstrikesharp/plugins/Test.dll"] = []byte("plugin")
+	payload["addons/counterstrikesharp/gamedata/inventory-simulator.json"] = []byte(`{
+		"PluginFunc": {
+			"library": "server",
+			"windows": "AA BB CC DD",
+			"linux": "11 22 33 44"
+		}
+	}`)
+	archivePath := writeTestZip(t, entriesForPayload("", payload))
+	for _, platform := range []string{PlatformWindows, PlatformLinux} {
+		inspection, err := InspectArchiveForPlatform(archivePath, platform)
+		if err != nil {
+			t.Fatalf("%s: InspectArchiveForPlatform: %v", platform, err)
+		}
+		foundPlugin := false
+		for _, p := range inspection.Probes {
+			if strings.Contains(p.Name, "counterstrikesharp/gamedata/gamedata.json") {
+				t.Fatalf("%s: global gamedata probe extracted: %+v", platform, p)
+			}
+			if p.Name == "addons/counterstrikesharp/gamedata/inventory-simulator.json:PluginFunc."+platform {
+				foundPlugin = true
+			}
+		}
+		if !foundPlugin {
+			t.Fatalf("%s: plugin gamedata probe missing: %+v", platform, inspection.Probes)
+		}
+	}
+}

@@ -262,6 +262,7 @@ func TestLocalSkinsPluginStatusComesFromService(t *testing.T) {
 	a := newApp(cfgPath, cfg)
 	svc := &fakeUpstreamService{}
 	called := false
+	checksum := core.LocalSkinPluginChecksumVerified
 	svc.inspectLocalSkinsFn = func(gotCSGO, gotState string) core.LocalSkinsInspection {
 		called = true
 		if gotCSGO != csgo || gotState != filepath.Dir(cfgPath) {
@@ -273,6 +274,10 @@ func TestLocalSkinsPluginStatusComesFromService(t *testing.T) {
 				State:           core.LocalSkinPluginStateDisabled,
 				Installed:       true,
 				DefaultDisabled: true,
+			},
+			Payload: core.LocalSkinPluginPayloadStatus{
+				Version:        core.LocalSkinPluginVersion,
+				ChecksumStatus: checksum,
 			},
 			SteamIDs: core.SteamIDDetection{Accounts: []core.SteamAccount{{SteamID64: "76561198000000001", MostRecent: true}}},
 		}
@@ -287,5 +292,22 @@ func TestLocalSkinsPluginStatusComesFromService(t *testing.T) {
 	}
 	if !tt.HasText(a.T("skins.statusDisabled")) || !tt.HasText(a.T("skins.defaultDisabled")) {
 		t.Fatalf("service plugin status not shown: %v", tt.Texts())
+	}
+	if !tt.HasText(core.LocalSkinPluginVersion) || !tt.HasText(a.T("skins.checksumVerified")) {
+		t.Fatalf("payload version or checksum status not shown: %v", tt.Texts())
+	}
+	for _, tc := range []struct {
+		status string
+		key    string
+	}{
+		{core.LocalSkinPluginChecksumMismatch, "skins.checksumMismatch"},
+		{"", "st.unverified"},
+	} {
+		checksum = tc.status
+		a.refresh(true)
+		tt.Frame()
+		if !tt.HasText(a.T(tc.key)) {
+			t.Fatalf("checksum status %q not shown: %v", tc.status, tt.Texts())
+		}
 	}
 }

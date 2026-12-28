@@ -29,6 +29,17 @@ func (a *App) localSkinsPluginStatusText() string {
 	}
 }
 
+func (a *App) localSkinsPayloadChecksumText() string {
+	switch a.localSkins.Get().Payload.ChecksumStatus {
+	case core.LocalSkinPluginChecksumVerified:
+		return a.T("skins.checksumVerified")
+	case core.LocalSkinPluginChecksumMismatch:
+		return a.T("skins.checksumMismatch")
+	default:
+		return a.T("st.unverified")
+	}
+}
+
 func intFieldString(v *int) string {
 	if v == nil {
 		return ""
@@ -571,6 +582,16 @@ func (a *App) localSkinsPluginCard() {
 		ui.Row().Style(s.Gap(currentTheme().Space(2)), s.Align(s.Center)).Children(func() {
 			ui.Text(a.T("skins.status")).Style(s.Of(smallStyle(), s.TextColor(s.Palette.TextMuted)))
 			ui.Text(a.localSkinsPluginStatusText())
+		})
+		ui.Show(func() bool { return a.localSkins.Get().Payload.Version != "" }, func() {
+			ui.Row().Style(s.Gap(currentTheme().Space(2)), s.Align(s.Center)).Children(func() {
+				ui.Text(a.T("skins.payloadVersion")).Style(s.Of(smallStyle(), s.TextColor(s.Palette.TextMuted)))
+				ui.Text(func() string { return a.localSkins.Get().Payload.Version })
+			})
+			ui.Row().Style(s.Gap(currentTheme().Space(2)), s.Align(s.Center)).Children(func() {
+				ui.Text(a.T("skins.checksumStatus")).Style(s.Of(smallStyle(), s.TextColor(s.Palette.TextMuted)))
+				ui.Text(a.localSkinsPayloadChecksumText())
+			})
 		})
 		ui.Show(func() bool { return a.localSkins.Get().Plugin.DefaultDisabled }, func() {
 			ui.Text(a.T("skins.defaultDisabled")).Style(s.Of(smallStyle(), s.TextColor(s.Palette.TextMuted)))

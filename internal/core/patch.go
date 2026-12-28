@@ -304,11 +304,10 @@ func isGamedataFile(rel string) bool {
 	if !strings.HasSuffix(lower, ".json") {
 		return false
 	}
-	if strings.HasPrefix(lower, "addons/counterstrikesharp/gamedata/") {
+	if lower == "addons/counterstrikesharp/gamedata/gamedata.json" {
 		return false
 	}
-	base := path.Base(lower)
-	return base == "gamedata.json" || strings.Contains(lower, "/gamedata/")
+	return strings.Contains(lower, "/gamedata/")
 }
 
 func collectProbes(rel string, value any, keyPath []string, library string, out *[]Probe) error {

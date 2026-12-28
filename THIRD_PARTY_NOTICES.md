@@ -28,3 +28,42 @@ The images were verified against the official Steam CDN base weapon image URLs. 
 | `523.png` | weapon_knife_widowmaker | https://media.steampowered.com/apps/730/icons/econ/weapons/base_weapons/weapon_knife_widowmaker.a0842ad04cda9292483b8896d1dcdaffac9c2e5e.png |
 | `525.png` | weapon_knife_skeleton | https://media.steampowered.com/apps/730/icons/econ/weapons/base_weapons/weapon_knife_skeleton.1fc401a844008bcaa89f8381cbe7b550a051609d.png |
 | `526.png` | weapon_knife_kukri | https://community.akamai.steamstatic.com/economy/image/i0CoZ81Ui0m-9KwlBY1L_18myuGuq1wfhWSaZgMttyVfPaERSR0Wqmu7LAocGJKz2lu_XuWbwcuyMESA4Fdl-4nnpU7iQA3-kKnr8ytd6s2lfa9_Kb6VXmPGwuogsbNvSyi3zR4jsTnQztyqdS6QP1IoXpoiEeAC5Be5l9CxKaq8sIvgdE5J |
+
+## Inventory Simulator (Local skin plugin)
+
+The Panel bundles the unmodified Inventory Simulator v3.8.4 release archive from https://github.com/ianlucas/cs2-css-inventory-simulator/releases/download/v3.8.4/InventorySimulator-v3.8.4.zip.
+
+- Version: 3.8.4
+- Evaluated source commit: 22d6c4272e13f6ea5e64e492b5ffe37f64089b0e
+- Archive: `InventorySimulator-v3.8.4.zip` (84979 bytes)
+- SHA-256: `3529cf1d032d710e051a5cd21afbaed436d3eb6aee47dd1d0dbaa5dca30c10ca`
+
+The upstream license is bundled at `internal/core/local_skin_plugin/License.txt` and redistributed with the payload.
+
+Inventory Simulator is licensed under the MIT License:
+
+```text
+MIT License
+
+Copyright (c) 2024 - present Ian Lucas
+
+Permission is hereby granted, free of charge, to any person obtaining a copy
+of this software and associated documentation files (the "Software"), to deal
+in the Software without restriction, including without limitation the rights
+to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+copies of the Software, and to permit persons to whom the Software is
+furnished to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in all
+copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+SOFTWARE.
+```
+
+Valve icons and game data are not covered by the Inventory Simulator MIT License. All rights to Valve Corporation content remain with Valve Corporation.
