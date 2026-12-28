@@ -41,6 +41,9 @@ patch；尚未在游戏内验证的新上游版本不会自动开放安装。Lin
   的 `-insecure` 启动项；如果 Steam 正在运行，会重新应用启动项；也可以直接启动 CS2。
 - **Bot 难度**：通过复制对应的 `botprofile.vpk` 覆盖文件，在 Low、Medium、High
   之间切换当前机器人配置。
+- **Custom 难度**：使用 Timing、Motion、Precision 滑块在 Low–Medium 或 Medium–High
+  之间生成自定义 `botprofile.vpk`。Low–Medium 默认值为 Timing 10、Motion 40、Precision 55。
+  需要所选区间两端的基准覆盖文件；应用后重启 CS2 生效。
 - **预设**：设置机器人瞄准风格和投掷物行为，并写入三份机器人配置文件。
 - **Drop Knives**：带预览图选择 Knife subclass，捕获 Bind key，并写入掉落刀具命令和
   启用开关。
@@ -70,7 +73,7 @@ Linux 软件包和原生 Linux 支持目前为 Beta，尚未在真实 Linux 环�
 2. 确认探测到的 `game/csgo` 目录；如果没有找到或有多个安装，需要手动选择。
 3. 在 Settings 中查看已安装的 Upstream patch 状态和当前 CS2 build 的已验证条目。关闭
    CS2 后使用安装或更新按钮并确认目标 tag。
-4. 在 Overview 页面切换模式、选择难度、调整瞄准和投掷物预设，并启动 CS2。
+4. 在 Overview 页面切换模式、选择 Low、Medium、High 或 Custom 难度、调整瞄准和投掷物预设，并启动 CS2。
 5. 使用 Drop Knives、Bot loadout 和 Rules 编辑机器人配置，使用 Console commands 复制控制台命令。
 6. 对提示需要重启的修改，重启 CS2 后生效。
 
