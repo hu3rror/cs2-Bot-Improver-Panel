@@ -21,6 +21,7 @@ type ComponentLifecycleService interface {
 	ReadLocalSkinsStore(string) (SkinRecordStore, error)
 	SaveLocalSkinsStore(string, SkinRecordStore) (SkinRecordStore, error)
 	EnableLocalSkinPlugin(context.Context, LocalSkinPluginEnableRequest, func(int64, int64)) (LocalSkinPluginInstallResult, error)
+	UninstallLocalSkinPlugin(context.Context, LocalSkinPluginUninstallRequest, func(int64, int64)) (LocalSkinPluginUninstallResult, error)
 }
 
 type UpstreamPatchInstallRequest struct {

@@ -368,5 +368,18 @@
   "skins.errorChecksum": "內建本機面板外掛載荷校驗碼無效。",
   "skins.errorBlocked": "未滿足本機面板外掛的要求。請檢查 Upstream 補丁、CounterStrikeSharp 執行環境、CS2 建置與外掛探測。",
   "skins.errorLocked": "另一個元件操作正在執行。請等待其完成。",
-  "skins.errorInstallFailed": "無法安裝本機面板外掛。"
+  "skins.errorInstallFailed": "無法安裝本機面板外掛。",
+  "skins.uninstall": "卸載",
+  "skins.uninstallTitle": "卸載本機面板外掛",
+  "skins.uninstallConfirm": "要卸載本機面板外掛嗎？",
+  "skins.uninstallRequirement": "繼續前請關閉 CS2。僅移除外掛自有檔案、專用設定、產生的執行階段清單與空的已建立目錄。皮膚記錄、Upstream 補丁、共享執行階段與未歸屬檔案會保留。",
+  "skins.uninstallAction": "卸載外掛",
+  "skins.uninstallRetry": "重試卸載",
+  "skins.uninstallProgress": "正在卸載本機面板外掛...",
+  "skins.uninstallCs2Running": "卸載本機面板外掛前請關閉 Counter-Strike 2。",
+  "skins.uninstallSuccess": "本機面板外掛已卸載。",
+  "skins.uninstallIncomplete": "卸載未完成。請先移除這些殘留檔案再重試：{paths}",
+  "skins.uninstallFailed": "無法卸載本機面板外掛。",
+  "skins.uninstalledNotice": "本機面板外掛已卸載。",
+  "upstream.updateBlockedLocalSkin": "更新 Upstream 補丁前請先移除本機面板外掛。"
 }

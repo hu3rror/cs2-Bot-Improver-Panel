@@ -630,6 +630,12 @@ func (a *App) localSkinsPluginCard() {
 			ui.Box().Style(s.Grow(1))
 			ui.Checkbox(a.localSkinsEnable, "").Label(a.T("skins.enable")).Disabled(func() bool { return a.localSkinsInstalling.Get() }).OnChange(func() { a.localSkinsEnableChanged() })
 		})
+		ui.Show(func() bool { return a.localSkins.Get().Plugin.Installed }, func() {
+			ui.Row().Style(s.Align(s.Center)).Children(func() {
+				ui.Box().Style(s.Grow(1))
+				ui.Button(a.T("skins.uninstall")).Disabled(func() bool { return a.localSkinsInstalling.Get() || a.localSkinsUninstalling.Get() }).OnClick(func() { a.openLocalSkinsUninstall() })
+			})
+		})
 
 		ui.Dynamic(func() {
 			compatibility := a.localSkins.Get().Compatibility

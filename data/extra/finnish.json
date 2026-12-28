@@ -368,5 +368,18 @@
   "skins.errorChecksum": "The bundled local skin plugin payload checksum is invalid.",
   "skins.errorBlocked": "Local skin plugin requirements are not met. Check the Upstream patch, CounterStrikeSharp runtime, CS2 build, and plugin probes.",
   "skins.errorLocked": "Another component operation is already running. Wait for it to finish.",
-  "skins.errorInstallFailed": "Could not install the local skin plugin."
+  "skins.errorInstallFailed": "Could not install the local skin plugin.",
+  "skins.uninstall": "Uninstall",
+  "skins.uninstallTitle": "Uninstall local skin plugin",
+  "skins.uninstallConfirm": "Uninstall the local skin plugin?",
+  "skins.uninstallRequirement": "Close CS2 before continuing. Only plugin-owned files, the dedicated config, generated runtime inventory, and empty created directories are removed. Skin records, the Upstream patch, shared runtime, and unowned files are preserved.",
+  "skins.uninstallAction": "Uninstall plugin",
+  "skins.uninstallRetry": "Retry uninstall",
+  "skins.uninstallProgress": "Uninstalling local skin plugin...",
+  "skins.uninstallCs2Running": "Close Counter-Strike 2 before uninstalling the local skin plugin.",
+  "skins.uninstallSuccess": "Local skin plugin uninstalled.",
+  "skins.uninstallIncomplete": "Uninstall incomplete. Remove these residual files before retrying: {paths}",
+  "skins.uninstallFailed": "Could not uninstall the local skin plugin.",
+  "skins.uninstalledNotice": "Local skin plugin uninstalled.",
+  "upstream.updateBlockedLocalSkin": "Remove the Local skin plugin before updating the Upstream patch."
 }

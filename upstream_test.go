@@ -20,42 +20,43 @@ import (
 )
 
 type fakeUpstreamService struct {
-	catalog                 core.Catalog
-	catalogErr              error
-	fetchFn                 func(context.Context) (core.Catalog, error)
-	latestTag               string
-	latestErr               error
-	latestFn                func(context.Context) (string, error)
-	installFn               func(context.Context, core.UpstreamPatchInstallRequest, func(int64, int64)) (core.PatchInstallResult, error)
-	inspectFn               func(string, core.Catalog) core.UpstreamPatchInspection
-	backupsFn               func() (core.PreInstallFileBackupListing, error)
-	inspectUninstallFn      func(string, string) core.UpstreamPatchUninstallInspection
-	uninstallFn             func(context.Context, core.UpstreamPatchUninstallRequest, func(int64, int64)) (core.UpstreamPatchUninstallResult, error)
-	inspectAdoptionFn       func(string, string, core.Catalog) core.LegacyAdoptionInspection
-	adoptFn                 func(context.Context, core.LegacyUpstreamPatchAdoptionRequest, func(int64, int64)) (core.LegacyUpstreamPatchAdoptionResult, error)
-	enableLocalSkinPluginFn func(context.Context, core.LocalSkinPluginEnableRequest, func(int64, int64)) (core.LocalSkinPluginInstallResult, error)
-	inspectLocalSkinsFn     func(string, string) core.LocalSkinsInspection
-	readLocalSkinsFn        func(string) (core.SkinRecordStore, error)
-	saveLocalSkinsFn        func(string, core.SkinRecordStore) (core.SkinRecordStore, error)
-	catalogCalls            atomic.Int32
-	latestCalls             atomic.Int32
-	installCalls            atomic.Int32
-	inspectCalls            atomic.Int32
-	backupCalls             atomic.Int32
-	inspectUninstallCalls   atomic.Int32
-	uninstallCalls          atomic.Int32
-	inspectAdoptionCalls    atomic.Int32
-	adoptCalls              atomic.Int32
-	installRequest          core.UpstreamPatchInstallRequest
-	uninstallRequest        core.UpstreamPatchUninstallRequest
-	adoptionRequest         core.LegacyUpstreamPatchAdoptionRequest
-	inspectCSGO             string
-	inspectCatalog          core.Catalog
-	inspectUninstallCSGO    string
-	inspectUninstallDir     string
-	inspectAdoptionCSGO     string
-	inspectAdoptionDir      string
-	inspectAdoptionCat      core.Catalog
+	catalog                    core.Catalog
+	catalogErr                 error
+	fetchFn                    func(context.Context) (core.Catalog, error)
+	latestTag                  string
+	latestErr                  error
+	latestFn                   func(context.Context) (string, error)
+	installFn                  func(context.Context, core.UpstreamPatchInstallRequest, func(int64, int64)) (core.PatchInstallResult, error)
+	inspectFn                  func(string, core.Catalog) core.UpstreamPatchInspection
+	backupsFn                  func() (core.PreInstallFileBackupListing, error)
+	inspectUninstallFn         func(string, string) core.UpstreamPatchUninstallInspection
+	uninstallFn                func(context.Context, core.UpstreamPatchUninstallRequest, func(int64, int64)) (core.UpstreamPatchUninstallResult, error)
+	inspectAdoptionFn          func(string, string, core.Catalog) core.LegacyAdoptionInspection
+	adoptFn                    func(context.Context, core.LegacyUpstreamPatchAdoptionRequest, func(int64, int64)) (core.LegacyUpstreamPatchAdoptionResult, error)
+	enableLocalSkinPluginFn    func(context.Context, core.LocalSkinPluginEnableRequest, func(int64, int64)) (core.LocalSkinPluginInstallResult, error)
+	uninstallLocalSkinPluginFn func(context.Context, core.LocalSkinPluginUninstallRequest, func(int64, int64)) (core.LocalSkinPluginUninstallResult, error)
+	inspectLocalSkinsFn        func(string, string) core.LocalSkinsInspection
+	readLocalSkinsFn           func(string) (core.SkinRecordStore, error)
+	saveLocalSkinsFn           func(string, core.SkinRecordStore) (core.SkinRecordStore, error)
+	catalogCalls               atomic.Int32
+	latestCalls                atomic.Int32
+	installCalls               atomic.Int32
+	inspectCalls               atomic.Int32
+	backupCalls                atomic.Int32
+	inspectUninstallCalls      atomic.Int32
+	uninstallCalls             atomic.Int32
+	inspectAdoptionCalls       atomic.Int32
+	adoptCalls                 atomic.Int32
+	installRequest             core.UpstreamPatchInstallRequest
+	uninstallRequest           core.UpstreamPatchUninstallRequest
+	adoptionRequest            core.LegacyUpstreamPatchAdoptionRequest
+	inspectCSGO                string
+	inspectCatalog             core.Catalog
+	inspectUninstallCSGO       string
+	inspectUninstallDir        string
+	inspectAdoptionCSGO        string
+	inspectAdoptionDir         string
+	inspectAdoptionCat         core.Catalog
 }
 
 func (f *fakeUpstreamService) SeedCatalog() core.Catalog {
@@ -185,6 +186,13 @@ func (f *fakeUpstreamService) EnableLocalSkinPlugin(ctx context.Context, request
 		return f.enableLocalSkinPluginFn(ctx, request, progress)
 	}
 	return core.EnableLocalSkinPlugin(ctx, request, progress)
+}
+
+func (f *fakeUpstreamService) UninstallLocalSkinPlugin(ctx context.Context, request core.LocalSkinPluginUninstallRequest, progress func(int64, int64)) (core.LocalSkinPluginUninstallResult, error) {
+	if f.uninstallLocalSkinPluginFn != nil {
+		return f.uninstallLocalSkinPluginFn(ctx, request, progress)
+	}
+	return core.UninstallLocalSkinPlugin(ctx, request, progress)
 }
 
 func upstreamTestPE64(t *testing.T, code []byte) []byte {
@@ -679,6 +687,48 @@ func TestUpstreamPatchInstallFailureShowsLocalizedNoticeWithoutDetail(t *testing
 	}
 	if tt.HasText("secret /internal/path") {
 		t.Fatalf("raw error leaked to UI: %v", tt.Texts())
+	}
+	if tt.HasText(a.T("upstream.confirmRequirement")) {
+		t.Fatalf("confirmation dialog stayed open after failure: %v", tt.Texts())
+	}
+	if _, ok := tt.AccessByRole(ui.RoleButton, updateLabel); !ok {
+		t.Fatalf("update action missing after failure: %v", tt.AccessAll())
+	}
+}
+
+func TestUpstreamPatchUpdateBlockedByLocalSkinShowsLocalizedNotice(t *testing.T) {
+	csgo := writeUpstreamTestCS2Tree(t, "27459479")
+	entry := upstreamTestEntry(t, "v1.4.11", "27459479", "marker-v2")
+	writeMarker(t, csgo, "marker-v1")
+	oldEntry := upstreamTestEntry(t, "v1.4.10", "27459479", "marker-v1")
+	updates := &fakeUpdateService{}
+	svc := &fakeUpstreamService{
+		catalog:   upstreamTestCatalog(t, entry, oldEntry),
+		latestTag: "v1.4.11",
+		installFn: func(context.Context, core.UpstreamPatchInstallRequest, func(int64, int64)) (core.PatchInstallResult, error) {
+			return core.PatchInstallResult{}, core.ErrLocalSkinPluginBlocksUpstream
+		},
+	}
+	a, tt := upstreamTestApp(t, updates, svc, csgo)
+	q := queueUpdates(a)
+	loadUpstreamCatalog(t, a, q, svc)
+	showSettingsPage(t, a, tt)
+	updateLabel := a.Tf("upstream.update", map[string]string{"tag": "v1.4.11"})
+	if err := tt.Click(updateLabel); err != nil {
+		t.Fatalf("click update: %v", err)
+	}
+	tt.Frame()
+	if err := tt.Click(a.T("upstream.confirmButton")); err != nil {
+		t.Fatalf("click confirm: %v", err)
+	}
+	waitFor(t, "upstream dependency gate UI", func() bool { return q.pending() > 0 })
+	q.drain()
+	tt.Frame()
+	if !tt.HasText(a.T("upstream.updateBlockedLocalSkin")) {
+		t.Fatalf("localized dependency notice missing: %v", tt.Texts())
+	}
+	if tt.HasText(core.ErrLocalSkinPluginBlocksUpstream.Error()) {
+		t.Fatalf("raw dependency error leaked to UI: %v", tt.Texts())
 	}
 	if tt.HasText(a.T("upstream.confirmRequirement")) {
 		t.Fatalf("confirmation dialog stayed open after failure: %v", tt.Texts())

@@ -3,6 +3,7 @@ package main
 import (
 	"context"
 	"errors"
+	"fmt"
 	"path/filepath"
 	"testing"
 
@@ -172,5 +173,253 @@ func TestLocalSkinsEnableBotErrorsAreLocalizedAndCheckboxOff(t *testing.T) {
 				t.Fatal("installing flag stuck")
 			}
 		})
+	}
+}
+
+func setLocalSkinsInspectionState(svc *fakeUpstreamService, installed *bool, cs2Running bool) {
+	orig := svc.inspectLocalSkinsFn
+	svc.inspectLocalSkinsFn = func(csgo, stateDir string) core.LocalSkinsInspection {
+		inspection := orig(csgo, stateDir)
+		inspection.Plugin.Installed = *installed
+		inspection.Plugin.Enabled = *installed
+		if *installed {
+			inspection.Plugin.State = core.LocalSkinPluginStateEnabled
+		}
+		inspection.CS2Running = cs2Running
+		return inspection
+	}
+}
+
+func TestLocalSkinsUninstallButtonVisibleOnlyWhenInstalled(t *testing.T) {
+	a, tt, svc, _, _ := localSkinsPluginTestFixture(t, "bots")
+	installed := false
+	setLocalSkinsInspectionState(svc, &installed, false)
+	a.refreshLocalSkins(false)
+	tt.Frame()
+	if tt.HasText(a.T("skins.uninstall")) {
+		t.Fatalf("uninstall button shown before install: %v", tt.Texts())
+	}
+	installed = true
+	a.refreshLocalSkins(false)
+	tt.Frame()
+	if !tt.HasText(a.T("skins.uninstall")) {
+		t.Fatalf("uninstall button missing for installed plugin: %v", tt.Texts())
+	}
+}
+
+func TestLocalSkinsUninstallBlockedWhileCS2Running(t *testing.T) {
+	a, tt, svc, _, _ := localSkinsPluginTestFixture(t, "bots")
+	installed := true
+	setLocalSkinsInspectionState(svc, &installed, true)
+	a.refreshLocalSkins(false)
+	tt.Frame()
+	uninstallCalls := 0
+	svc.uninstallLocalSkinPluginFn = func(context.Context, core.LocalSkinPluginUninstallRequest, func(int64, int64)) (core.LocalSkinPluginUninstallResult, error) {
+		uninstallCalls++
+		return core.LocalSkinPluginUninstallResult{}, nil
+	}
+	if err := tt.Click(a.T("skins.uninstall")); err != nil {
+		t.Fatalf("click uninstall: %v", err)
+	}
+	tt.Frame()
+	if !a.localSkinsUninstallOpen.Peek() {
+		t.Fatal("uninstall dialog did not open")
+	}
+	if !tt.HasText(a.T("skins.uninstallTitle")) || !tt.HasText(a.T("skins.uninstallCs2Running")) {
+		t.Fatalf("CS2 running gate text missing: %v", tt.Texts())
+	}
+	if tt.HasText(a.T("skins.uninstallAction")) {
+		t.Fatalf("uninstall action shown while CS2 is running: %v", tt.Texts())
+	}
+	if uninstallCalls != 0 {
+		t.Fatalf("service called %d times while CS2 running", uninstallCalls)
+	}
+	if err := tt.Click(a.T("common.dismiss")); err != nil {
+		t.Fatalf("dismiss: %v", err)
+	}
+	tt.Frame()
+	if a.localSkinsUninstallOpen.Peek() {
+		t.Fatal("uninstall dialog did not close")
+	}
+}
+
+func TestLocalSkinsUninstallConfirmsReportsAndRefreshes(t *testing.T) {
+	a, tt, svc, _, _ := localSkinsPluginTestFixture(t, "bots")
+	installed := true
+	setLocalSkinsInspectionState(svc, &installed, false)
+	a.refreshLocalSkins(false)
+	tt.Frame()
+	q := queueUpdates(a)
+	uninstallCalls := 0
+	progressCalls := 0
+	var request core.LocalSkinPluginUninstallRequest
+	svc.uninstallLocalSkinPluginFn = func(ctx context.Context, got core.LocalSkinPluginUninstallRequest, progress func(int64, int64)) (core.LocalSkinPluginUninstallResult, error) {
+		uninstallCalls++
+		request = got
+		if progress != nil {
+			progressCalls++
+			progress(50, 100)
+		}
+		installed = false
+		return core.LocalSkinPluginUninstallResult{
+			Tag:     core.LocalSkinPluginVersion,
+			Removed: []string{"addons/counterstrikesharp/plugins/InventorySimulator/InventorySimulator.dll"},
+		}, nil
+	}
+	if err := tt.Click(a.T("skins.uninstall")); err != nil {
+		t.Fatalf("click uninstall: %v", err)
+	}
+	tt.Frame()
+	if !tt.HasText(a.T("skins.uninstallConfirm")) || !tt.HasText(a.T("skins.uninstallRequirement")) {
+		t.Fatalf("confirmation missing: %v", tt.Texts())
+	}
+	if err := tt.Click(a.T("skins.uninstallAction")); err != nil {
+		t.Fatalf("click confirm uninstall: %v", err)
+	}
+	waitFor(t, "local skin uninstall UI", func() bool { return q.pending() >= 2 })
+	q.drain()
+	tt.Frame()
+	if uninstallCalls != 1 || progressCalls != 1 {
+		t.Fatalf("calls=%d progress=%d", uninstallCalls, progressCalls)
+	}
+	if request.CSGO != a.csgoPath() || request.StateDir != a.stateDir() {
+		t.Fatalf("request = %+v", request)
+	}
+	if a.localSkinsUninstalling.Peek() || a.localSkinsUninstallOpen.Peek() != true {
+		t.Fatalf("uninstalling=%v open=%v", a.localSkinsUninstalling.Peek(), a.localSkinsUninstallOpen.Peek())
+	}
+	if result := a.localSkinsUninstallResult.Peek(); result == nil || result.Incomplete {
+		t.Fatalf("result = %+v", result)
+	}
+	if a.localSkins.Peek().Plugin.Installed {
+		t.Fatal("plugin still installed after refresh")
+	}
+	if !tt.HasText(a.T("skins.uninstallSuccess")) || !tt.HasText(a.T("skins.uninstalledNotice")) {
+		t.Fatalf("success result or notice missing: %v", tt.Texts())
+	}
+	if !tt.HasText("addons/counterstrikesharp/plugins/InventorySimulator/InventorySimulator.dll") {
+		t.Fatalf("removed file missing from result: %v", tt.Texts())
+	}
+	if tt.HasText(a.T("skins.uninstallAction")) || tt.HasText(a.T("skins.uninstallRetry")) {
+		t.Fatalf("action stayed after complete uninstall: %v", tt.Texts())
+	}
+	if err := tt.Click(a.T("common.ok")); err != nil {
+		t.Fatalf("click ok: %v", err)
+	}
+	tt.Frame()
+	if a.localSkinsUninstallOpen.Peek() || tt.HasText(a.T("skins.uninstall")) {
+		t.Fatalf("dialog/button stayed after uninstall: open=%v texts=%v", a.localSkinsUninstallOpen.Peek(), tt.Texts())
+	}
+}
+
+func TestLocalSkinsUninstallResidualFailureRetriesToConvergence(t *testing.T) {
+	a, tt, svc, _, _ := localSkinsPluginTestFixture(t, "bots")
+	installed := true
+	setLocalSkinsInspectionState(svc, &installed, false)
+	a.refreshLocalSkins(false)
+	tt.Frame()
+	q := queueUpdates(a)
+	uninstallCalls := 0
+	residual := "addons/counterstrikesharp/plugins/InventorySimulator/leftover.txt"
+	svc.uninstallLocalSkinPluginFn = func(context.Context, core.LocalSkinPluginUninstallRequest, func(int64, int64)) (core.LocalSkinPluginUninstallResult, error) {
+		uninstallCalls++
+		if uninstallCalls == 1 {
+			return core.LocalSkinPluginUninstallResult{
+				Incomplete: true,
+				Residuals:  []string{residual},
+			}, fmt.Errorf("%w: %s", core.ErrLocalSkinUninstallIncomplete, residual)
+		}
+		installed = false
+		return core.LocalSkinPluginUninstallResult{Removed: []string{residual}}, nil
+	}
+	if err := tt.Click(a.T("skins.uninstall")); err != nil {
+		t.Fatalf("click uninstall: %v", err)
+	}
+	tt.Frame()
+	if err := tt.Click(a.T("skins.uninstallAction")); err != nil {
+		t.Fatalf("click confirm uninstall: %v", err)
+	}
+	waitFor(t, "local skin uninstall residual UI", func() bool { return q.pending() > 0 })
+	q.drain()
+	tt.Frame()
+	if uninstallCalls != 1 {
+		t.Fatalf("calls = %d", uninstallCalls)
+	}
+	wantIncomplete := a.Tf("skins.uninstallIncomplete", map[string]string{"paths": residual})
+	if !tt.HasText(wantIncomplete) || !tt.HasText(residual) {
+		t.Fatalf("residual failure missing: %v", tt.Texts())
+	}
+	if !a.localSkinsUninstallResult.Peek().Incomplete {
+		t.Fatal("result not marked incomplete")
+	}
+	if !tt.HasText(a.T("skins.uninstallRetry")) || !tt.HasText(a.T("common.dismiss")) {
+		t.Fatalf("retry controls missing: %v", tt.Texts())
+	}
+	if err := tt.Click(a.T("skins.uninstallRetry")); err != nil {
+		t.Fatalf("click retry: %v", err)
+	}
+	waitFor(t, "local skin uninstall retry UI", func() bool { return q.pending() > 0 })
+	q.drain()
+	tt.Frame()
+	if uninstallCalls != 2 {
+		t.Fatalf("retry calls = %d", uninstallCalls)
+	}
+	if a.localSkinsUninstallResult.Peek().Incomplete {
+		t.Fatalf("result stayed incomplete: %+v", a.localSkinsUninstallResult.Peek())
+	}
+	if !tt.HasText(a.T("skins.uninstallSuccess")) || !tt.HasText(a.T("skins.uninstalledNotice")) {
+		t.Fatalf("retry did not report success: %v", tt.Texts())
+	}
+	if !tt.HasText(a.T("common.ok")) || tt.HasText(a.T("skins.uninstallRetry")) {
+		t.Fatalf("retry controls stayed after success: %v", tt.Texts())
+	}
+}
+
+func TestLocalSkinsUninstallFailureIsLocalizedAndRetryable(t *testing.T) {
+	a, tt, svc, _, _ := localSkinsPluginTestFixture(t, "bots")
+	installed := true
+	setLocalSkinsInspectionState(svc, &installed, false)
+	a.refreshLocalSkins(false)
+	tt.Frame()
+	q := queueUpdates(a)
+	uninstallCalls := 0
+	svc.uninstallLocalSkinPluginFn = func(context.Context, core.LocalSkinPluginUninstallRequest, func(int64, int64)) (core.LocalSkinPluginUninstallResult, error) {
+		uninstallCalls++
+		if uninstallCalls == 1 {
+			return core.LocalSkinPluginUninstallResult{}, errors.New("secret /internal/path")
+		}
+		installed = false
+		return core.LocalSkinPluginUninstallResult{Removed: []string{"addons/plugin.dll"}}, nil
+	}
+	if err := tt.Click(a.T("skins.uninstall")); err != nil {
+		t.Fatalf("click uninstall: %v", err)
+	}
+	tt.Frame()
+	if err := tt.Click(a.T("skins.uninstallAction")); err != nil {
+		t.Fatalf("click confirm uninstall: %v", err)
+	}
+	waitFor(t, "local skin uninstall failure UI", func() bool { return q.pending() > 0 })
+	q.drain()
+	tt.Frame()
+	if a.localSkinsUninstallError.Peek() != a.T("skins.uninstallFailed") {
+		t.Fatalf("error = %q", a.localSkinsUninstallError.Peek())
+	}
+	if !tt.HasText(a.T("skins.uninstallFailed")) || !tt.HasText(a.T("skins.uninstallRetry")) {
+		t.Fatalf("localized failure or retry missing: %v", tt.Texts())
+	}
+	if tt.HasText("secret /internal/path") {
+		t.Fatalf("raw error leaked to UI: %v", tt.Texts())
+	}
+	if err := tt.Click(a.T("skins.uninstallRetry")); err != nil {
+		t.Fatalf("click retry: %v", err)
+	}
+	waitFor(t, "local skin uninstall failure retry UI", func() bool { return q.pending() > 0 })
+	q.drain()
+	tt.Frame()
+	if uninstallCalls != 2 || a.localSkinsUninstallResult.Peek() == nil {
+		t.Fatalf("calls=%d result=%+v", uninstallCalls, a.localSkinsUninstallResult.Peek())
+	}
+	if !tt.HasText(a.T("skins.uninstallSuccess")) {
+		t.Fatalf("success missing after retry: %v", tt.Texts())
 	}
 }

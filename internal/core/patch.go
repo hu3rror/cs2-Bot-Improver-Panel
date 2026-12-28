@@ -600,6 +600,9 @@ func InstallUpstreamPatch(ctx context.Context, csgo string, entry CatalogEntry, 
 
 func InstallUpstreamPatchWithCustom(ctx context.Context, csgo string, entry CatalogEntry, installedEntry *CatalogEntry, progress func(int64, int64), stateDir, recorded string) (PatchInstallResult, error) {
 	var result PatchInstallResult
+	if err := gateUpstreamPatchUpdate(stateDir); err != nil {
+		return result, err
+	}
 	if err := validateCatalogEntry(entry); err != nil {
 		return result, err
 	}
@@ -643,6 +646,9 @@ func InstallPatchArchive(csgo string, entry CatalogEntry, installedEntry *Catalo
 
 func InstallPatchArchiveWithCustom(csgo string, entry CatalogEntry, installedEntry *CatalogEntry, archivePath string, progress func(int64, int64), stateDir, recorded string) (PatchInstallResult, error) {
 	var result PatchInstallResult
+	if err := gateUpstreamPatchUpdate(stateDir); err != nil {
+		return result, err
+	}
 	if err := validateCatalogEntry(entry); err != nil {
 		return result, err
 	}

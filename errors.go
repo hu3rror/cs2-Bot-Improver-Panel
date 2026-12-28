@@ -99,6 +99,9 @@ var errorRules = []errorRule{
 	{"unsafe local skin plugin path", "E1071", "path"},
 	{"local skin plugin archive", "E1072", "parse"},
 	{"local skin runtime inventory write: ", "E1073", "io"},
+	{"close Counter-Strike 2 before uninstalling the local skin plugin", "E1074", "io"},
+	{"local skin plugin uninstall incomplete", "E1075", "io"},
+	{"remove the local skin plugin before updating the upstream patch", "E1076", "config"},
 }
 
 func classifyError(err error) appError {

@@ -422,7 +422,11 @@ func (a *App) installUpstreamPatch() {
 				a.upstreamOpen.Set(false)
 				a.patchOpen.Set(false)
 				a.upstreamProgress.Set(-1)
-				a.notice.Set(a.T("upstream.failed"))
+				noticeKey := "upstream.failed"
+				if errors.Is(err, core.ErrLocalSkinPluginBlocksUpstream) {
+					noticeKey = "upstream.updateBlockedLocalSkin"
+				}
+				a.notice.Set(a.T(noticeKey))
 				a.refresh(false)
 			})
 			return

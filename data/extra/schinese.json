@@ -368,5 +368,18 @@
   "skins.errorChecksum": "内置本地皮肤插件载荷校验和无效。",
   "skins.errorBlocked": "未满足本地皮肤插件的要求。请检查 Upstream 补丁、CounterStrikeSharp 运行时、CS2 构建和插件探测。",
   "skins.errorLocked": "另一个组件操作正在运行。请等待其完成。",
-  "skins.errorInstallFailed": "无法安装本地皮肤插件。"
+  "skins.errorInstallFailed": "无法安装本地皮肤插件。",
+  "skins.uninstall": "卸载",
+  "skins.uninstallTitle": "卸载本地皮肤插件",
+  "skins.uninstallConfirm": "确定卸载本地皮肤插件？",
+  "skins.uninstallRequirement": "继续前请关闭 CS2。仅删除插件自有文件、专用配置、生成的运行时清单和空的已创建目录。皮肤记录、Upstream 补丁、共享运行时和未归属文件将被保留。",
+  "skins.uninstallAction": "卸载插件",
+  "skins.uninstallRetry": "重试卸载",
+  "skins.uninstallProgress": "正在卸载本地皮肤插件...",
+  "skins.uninstallCs2Running": "卸载本地皮肤插件前请关闭 Counter-Strike 2。",
+  "skins.uninstallSuccess": "本地皮肤插件已卸载。",
+  "skins.uninstallIncomplete": "卸载未完成。请先移除这些残留文件再重试：{paths}",
+  "skins.uninstallFailed": "无法卸载本地皮肤插件。",
+  "skins.uninstalledNotice": "本地皮肤插件已卸载。",
+  "upstream.updateBlockedLocalSkin": "更新 Upstream 补丁前请先移除本地皮肤插件。"
 }

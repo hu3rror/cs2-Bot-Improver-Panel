@@ -4,6 +4,7 @@ import (
 	"context"
 	"errors"
 	"log"
+	"strings"
 
 	s "github.com/egoist/mygo/style"
 	"github.com/egoist/mygo/ui"
@@ -99,6 +100,154 @@ func (a *App) localSkinsPlanADialog() {
 			ui.Row().Style(s.Align(s.Center)).Children(func() {
 				ui.Box().Style(s.Grow(1))
 				ui.Button(a.T("common.dismiss")).OnClick(func() { a.localSkinsPlanAOpen.Set(false) })
+			})
+		})
+	})
+}
+
+func (a *App) openLocalSkinsUninstall() {
+	if a.localSkinsUninstalling.Get() {
+		return
+	}
+	a.refreshLocalSkins(false)
+	a.localSkinsUninstallResult.Set(nil)
+	a.localSkinsUninstallError.Set("")
+	a.localSkinsUninstallProgress.Set(-1)
+	a.localSkinsUninstallOpen.Set(true)
+}
+
+func (a *App) localSkinsUninstallErrorText(err error) string {
+	switch {
+	case errors.Is(err, core.ErrLocalSkinUninstallCS2Running):
+		return a.T("skins.uninstallCs2Running")
+	case errors.Is(err, core.ErrComponentLocked):
+		return a.T("skins.errorLocked")
+	default:
+		return a.T("skins.uninstallFailed")
+	}
+}
+
+func (a *App) uninstallLocalSkinPlugin() {
+	if a.localSkinsUninstalling.Get() {
+		return
+	}
+	svc := a.components
+	if svc == nil {
+		a.localSkinsUninstallError.Set(a.T("skins.uninstallFailed"))
+		return
+	}
+	request := core.LocalSkinPluginUninstallRequest{CSGO: a.csgoPath(), StateDir: a.stateDir()}
+	a.localSkinsUninstalling.Set(true)
+	a.localSkinsUninstallProgress.Set(-1)
+	a.localSkinsUninstallError.Set("")
+	a.localSkinsUninstallResult.Set(nil)
+	go func() {
+		result, err := svc.UninstallLocalSkinPlugin(context.Background(), request, func(done, total int64) {
+			fraction := -1.0
+			if total > 0 {
+				fraction = float64(done) / float64(total)
+			}
+			a.runOnUI(func() { a.localSkinsUninstallProgress.Set(fraction) })
+		})
+		a.runOnUI(func() {
+			a.localSkinsUninstalling.Set(false)
+			a.localSkinsUninstallProgress.Set(-1)
+			if err != nil {
+				log.Printf("local skin plugin uninstall: %v", err)
+				if result.Incomplete || errors.Is(err, core.ErrLocalSkinUninstallIncomplete) {
+					res := result
+					a.localSkinsUninstallResult.Set(&res)
+					a.notice.Set(a.Tf("skins.uninstallIncomplete", map[string]string{"paths": strings.Join(result.Residuals, ", ")}))
+				} else {
+					a.localSkinsUninstallError.Set(a.localSkinsUninstallErrorText(err))
+					a.notice.Set(a.T("skins.uninstallFailed"))
+				}
+				a.refreshLocalSkins(false)
+				return
+			}
+			res := result
+			a.localSkinsUninstallResult.Set(&res)
+			a.notice.Set(a.T("skins.uninstalledNotice"))
+			a.refreshLocalSkins(false)
+		})
+	}()
+}
+
+func (a *App) localSkinsUninstallResultView() {
+	result := a.localSkinsUninstallResult.Peek()
+	if result == nil {
+		return
+	}
+	muted := s.Of(smallStyle(), s.TextColor(s.Palette.TextMuted))
+	danger := s.Of(smallStyle(), s.TextColor(s.Palette.Danger))
+	if result.Incomplete {
+		ui.Text(a.Tf("skins.uninstallIncomplete", map[string]string{"paths": strings.Join(result.Residuals, ", ")})).Style(danger)
+	} else {
+		ui.Text(a.T("skins.uninstallSuccess"))
+	}
+	a.upstreamResultList("upstream.uninstallResultResiduals", result.Residuals)
+	a.upstreamResultList("upstream.uninstallResultRemoved", result.Removed)
+	a.upstreamResultList("upstream.uninstallResultRestored", result.Restored)
+	a.upstreamResultList("upstream.uninstallResultBackedUp", result.BackedUp)
+	a.upstreamResultList("upstream.uninstallResultSkipped", result.SkippedUnowned)
+	if result.BackupArchive != "" {
+		ui.Text(a.Tf("upstream.uninstallBackupArchive", map[string]string{"path": result.BackupArchive})).Style(muted)
+	}
+}
+
+func (a *App) localSkinsUninstallDialog() {
+	ui.Dialog(a.localSkinsUninstallOpen, func(panel ui.Element) {
+		danger := s.Of(smallStyle(), s.TextColor(s.Palette.Danger))
+		ui.Column().Style(s.Gap(currentTheme().Space(3)), s.Width(520)).Children(func() {
+			ui.Text(a.T("skins.uninstallTitle")).Style(titleStyle())
+			ui.Show(a.localSkinsUninstalling, func() {
+				ui.Text(a.T("skins.uninstallProgress"))
+				ui.ProgressBar(func() float64 { return a.localSkinsUninstallProgress.Get() }).Label(a.T("skins.uninstallProgress"))
+			})
+			ui.Show(func() bool { return a.localSkinsUninstallResult.Get() == nil && !a.localSkinsUninstalling.Get() }, func() {
+				ui.Dynamic(func() {
+					inspection := a.localSkins.Get()
+					eligible := inspection.Plugin.Installed && !inspection.CS2Running
+					if inspection.CS2Running {
+						ui.Text(a.T("skins.uninstallCs2Running")).Style(danger)
+					} else if inspection.Plugin.Installed {
+						ui.Text(a.T("skins.uninstallConfirm"))
+						ui.Text(a.T("skins.uninstallRequirement"))
+					}
+					if errText := a.localSkinsUninstallError.Get(); errText != "" {
+						ui.Text(errText).Style(danger)
+					}
+					ui.Row().Style(s.Align(s.Center)).Children(func() {
+						ui.Box().Style(s.Grow(1))
+						ui.Button(func() string {
+							if eligible {
+								return a.T("updates.cancel")
+							}
+							return a.T("common.dismiss")
+						}).OnClick(func() { a.localSkinsUninstallOpen.Set(false) })
+						ui.Show(func() bool { return eligible }, func() {
+							label := a.T("skins.uninstallAction")
+							if a.localSkinsUninstallError.Get() != "" {
+								label = a.T("skins.uninstallRetry")
+							}
+							ui.PrimaryButton(label).OnClick(func() { a.uninstallLocalSkinPlugin() })
+						})
+					})
+				})
+			})
+			ui.Show(func() bool { return a.localSkinsUninstallResult.Get() != nil }, func() {
+				ui.Column().Style(s.Gap(currentTheme().Space(2))).Children(func() {
+					ui.Dynamic(func() { a.localSkinsUninstallResultView() })
+					ui.Row().Style(s.Align(s.Center)).Children(func() {
+						ui.Box().Style(s.Grow(1))
+						if result := a.localSkinsUninstallResult.Peek(); result != nil && result.Incomplete {
+							ui.Button(a.T("common.dismiss")).OnClick(func() { a.localSkinsUninstallOpen.Set(false) })
+							ui.PrimaryButton(a.T("skins.uninstallRetry")).OnClick(func() { a.uninstallLocalSkinPlugin() })
+						} else {
+							ui.Button(a.T("common.ok")).OnClick(func() { a.localSkinsUninstallOpen.Set(false) })
+						}
+					})
+				})
 			})
 		})
 	})

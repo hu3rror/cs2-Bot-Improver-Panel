@@ -37,7 +37,7 @@ type UpstreamPatchUninstallRequest struct {
 	StateDir string
 }
 
-type UpstreamPatchUninstallResult struct {
+type ComponentUninstallResult struct {
 	Tag            string   `json:"tag,omitempty"`
 	Removed        []string `json:"removed"`
 	Restored       []string `json:"restored"`
@@ -49,11 +49,38 @@ type UpstreamPatchUninstallResult struct {
 	Incomplete     bool     `json:"incomplete"`
 }
 
+type UpstreamPatchUninstallResult = ComponentUninstallResult
+type LocalSkinPluginUninstallResult = ComponentUninstallResult
+
 func callUninstallHook(stage, rel string) error {
 	if componentUninstallStepHook == nil {
 		return nil
 	}
 	return componentUninstallStepHook(stage, rel)
+}
+
+type componentUninstallOptions struct {
+	componentID   string
+	gate          func(string, string) error
+	incompleteErr error
+	extraRemoved  func(string) []string
+}
+
+func gateUpstreamUninstall(csgo, stateDir string) error {
+	if upstreamCS2Running() {
+		return ErrUninstallCS2Running
+	}
+	if readMode(csgo, "", false).Current != "online" {
+		return ErrUninstallRequiresOnline
+	}
+	dependents, err := upstreamDependents(stateDir)
+	if err != nil {
+		return err
+	}
+	if len(dependents) > 0 {
+		return fmt.Errorf("%w: %s", ErrComponentHasDependents, strings.Join(dependents, ", "))
+	}
+	return nil
 }
 
 func upstreamDependents(stateDir string) ([]string, error) {
@@ -319,6 +346,14 @@ func collectSkippedUnowned(csgo string, rels []string, createdDirs []string, tar
 }
 
 func UninstallUpstreamPatchWithProgress(ctx context.Context, csgo, stateDir string, progress func(int64, int64)) (result UpstreamPatchUninstallResult, err error) {
+	return uninstallComponentWithProgress(ctx, csgo, stateDir, componentUninstallOptions{
+		componentID:   UpstreamPatchComponentID,
+		gate:          gateUpstreamUninstall,
+		incompleteErr: ErrUninstallIncomplete,
+	}, progress)
+}
+
+func uninstallComponentWithProgress(ctx context.Context, csgo, stateDir string, opts componentUninstallOptions, progress func(int64, int64)) (result ComponentUninstallResult, err error) {
 	if err := ctx.Err(); err != nil {
 		return result, err
 	}
@@ -328,7 +363,7 @@ func UninstallUpstreamPatchWithProgress(ctx context.Context, csgo, stateDir stri
 	if strings.TrimSpace(stateDir) == "" {
 		return result, errors.New("state directory not set")
 	}
-	if _, ok, err := LoadComponentManifest(stateDir, UpstreamPatchComponentID); err != nil {
+	if _, ok, err := LoadComponentManifest(stateDir, opts.componentID); err != nil {
 		return result, err
 	} else if !ok {
 		return result, nil
@@ -342,7 +377,7 @@ func UninstallUpstreamPatchWithProgress(ctx context.Context, csgo, stateDir stri
 			err = errors.Join(err, releaseErr)
 		}
 	}()
-	m, ok, err := LoadComponentManifest(stateDir, UpstreamPatchComponentID)
+	m, ok, err := LoadComponentManifest(stateDir, opts.componentID)
 	if err != nil {
 		return result, err
 	}
@@ -353,18 +388,8 @@ func UninstallUpstreamPatchWithProgress(ctx context.Context, csgo, stateDir stri
 	if result.Tag == "" {
 		result.Tag = m.Version
 	}
-	if upstreamCS2Running() {
-		return result, ErrUninstallCS2Running
-	}
-	if readMode(csgo, "", false).Current != "online" {
-		return result, ErrUninstallRequiresOnline
-	}
-	dependents, err := upstreamDependents(stateDir)
-	if err != nil {
+	if err := opts.gate(csgo, stateDir); err != nil {
 		return result, err
-	}
-	if len(dependents) > 0 {
-		return result, fmt.Errorf("%w: %s", ErrComponentHasDependents, strings.Join(dependents, ", "))
 	}
 	rels, err := uninstallTargetPaths(m)
 	if err != nil {
@@ -402,7 +427,7 @@ func UninstallUpstreamPatchWithProgress(ctx context.Context, csgo, stateDir stri
 		sort.Strings(residualTargets)
 		result.Incomplete = true
 		result.Residuals = residualTargets
-		return result, fmt.Errorf("%w: %s", ErrUninstallIncomplete, strings.Join(residualTargets, ", "))
+		return result, fmt.Errorf("%w: %s", opts.incompleteErr, strings.Join(residualTargets, ", "))
 	}
 	backupByRel := map[string]ManifestBackup{}
 	for _, b := range m.Backups {
@@ -415,7 +440,7 @@ func UninstallUpstreamPatchWithProgress(ctx context.Context, csgo, stateDir stri
 	for _, f := range m.GeneratedFiles {
 		expectedHash[strings.ToLower(f.Path)] = f
 	}
-	compDir := ComponentDir(stateDir, UpstreamPatchComponentID)
+	compDir := ComponentDir(stateDir, opts.componentID)
 	snapDir, err := os.MkdirTemp(compDir, ".uninstall-*")
 	if err != nil {
 		return result, err
@@ -491,7 +516,7 @@ func UninstallUpstreamPatchWithProgress(ctx context.Context, csgo, stateDir stri
 			}
 			size, sum := fileContentSum(data)
 			if action.hasBackup {
-				backupData, backupErr := readVerifiedBackup(stateDir, UpstreamPatchComponentID, action.backup)
+				backupData, backupErr := readVerifiedBackup(stateDir, opts.componentID, action.backup)
 				if backupErr != nil {
 					return result, rollback(backupErr)
 				}
@@ -516,7 +541,7 @@ func UninstallUpstreamPatchWithProgress(ctx context.Context, csgo, stateDir stri
 		data, readErr := os.ReadFile(target)
 		if readErr == nil {
 			size, sum := fileContentSum(data)
-			backupData, backupErr := readVerifiedBackup(stateDir, UpstreamPatchComponentID, gameInfoBackup)
+			backupData, backupErr := readVerifiedBackup(stateDir, opts.componentID, gameInfoBackup)
 			if backupErr != nil {
 				return result, rollback(backupErr)
 			}
@@ -563,7 +588,7 @@ func UninstallUpstreamPatchWithProgress(ctx context.Context, csgo, stateDir stri
 		key := strings.ToLower(action.rel)
 		if key == "gameinfo.gi" {
 			if action.hasBackup {
-				backupData, backupErr := readVerifiedBackup(stateDir, UpstreamPatchComponentID, action.backup)
+				backupData, backupErr := readVerifiedBackup(stateDir, opts.componentID, action.backup)
 				if backupErr != nil {
 					return result, rollback(backupErr)
 				}
@@ -594,7 +619,7 @@ func UninstallUpstreamPatchWithProgress(ctx context.Context, csgo, stateDir stri
 			continue
 		}
 		if action.hasBackup {
-			backupData, backupErr := readVerifiedBackup(stateDir, UpstreamPatchComponentID, action.backup)
+			backupData, backupErr := readVerifiedBackup(stateDir, opts.componentID, action.backup)
 			if backupErr != nil {
 				return result, rollback(backupErr)
 			}
@@ -663,15 +688,23 @@ func UninstallUpstreamPatchWithProgress(ctx context.Context, csgo, stateDir stri
 	sort.Strings(result.BackedUp)
 	if len(residuals) > 0 {
 		result.Incomplete = true
-		incomplete := fmt.Errorf("%w: %s", ErrUninstallIncomplete, strings.Join(residuals, ", "))
+		incomplete := fmt.Errorf("%w: %s", opts.incompleteErr, strings.Join(residuals, ", "))
 		return result, errors.Join(incomplete, os.RemoveAll(snapDir))
 	}
 	if hookErr := callUninstallHook("removed", uninstallManifestHookRel); hookErr != nil {
 		return result, rollback(hookErr)
 	}
+	var extraRemoved []string
+	if opts.extraRemoved != nil {
+		extraRemoved = opts.extraRemoved(stateDir)
+	}
 	if err := os.RemoveAll(compDir); err != nil {
 		return result, rollback(err)
 	}
+	for _, rel := range extraRemoved {
+		result.Removed = append(result.Removed, rel)
+	}
+	sort.Strings(result.Removed)
 	if err := os.RemoveAll(snapDir); err != nil && !errors.Is(err, os.ErrNotExist) {
 		return result, err
 	}

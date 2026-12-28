@@ -107,6 +107,7 @@ func (a *App) view() {
 		a.upstreamUninstallDialog()
 		a.upstreamAdoptionDialog()
 		a.localSkinsPlanADialog()
+		a.localSkinsUninstallDialog()
 		a.customGuardDialog()
 	})
 }
