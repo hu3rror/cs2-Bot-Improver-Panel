@@ -70,6 +70,16 @@ var errorRules = []errorRule{
 	{"custom difficulty generation", "E1042", "custom_generation"},
 	{"custom difficulty validation", "E1043", "custom_validation"},
 	{"custom difficulty verification", "E1044", "custom_verification"},
+	{"close Counter-Strike 2 before uninstalling the upstream patch", "E1045", "io"},
+	{"switch to Online mode before uninstalling the upstream patch", "E1046", "config"},
+	{"component is required by another installed component", "E1047", "config"},
+	{"upstream patch uninstall incomplete", "E1048", "io"},
+	{"uninstall target is not a regular file: ", "E1049", "path"},
+	{"unsafe uninstall target ", "E1050", "path"},
+	{"component backup ", "E1051", "io"},
+	{"gameinfo.gi backup is not valid Online mode", "E1052", "path"},
+	{"gameinfo.gi is not valid Online mode", "E1053", "path"},
+	{"state directory not set", "E1054", "path"},
 }
 
 func classifyError(err error) appError {

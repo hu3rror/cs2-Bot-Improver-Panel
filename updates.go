@@ -6,6 +6,7 @@ import (
 	"log"
 	"runtime"
 	"strconv"
+	"strings"
 
 	"github.com/egoist/mygo"
 	s "github.com/egoist/mygo/style"
@@ -276,6 +277,7 @@ func (a *App) refreshUpstreamStatus(csgo string, force bool) {
 		a.upstreamInstalled.Set(core.InstalledPatch{State: core.InstalledStateNotInstalled})
 		a.upstreamVerified.Set(nil)
 		a.upstreamPatchCheck.Set(notInstalledPatchInspection())
+		a.upstreamUninstallCheck.Set(core.UpstreamPatchUninstallInspection{})
 		a.upstreamStatusCSGO = ""
 		a.upstreamStatusRev = a.upstreamCatalogRev
 		return
@@ -287,8 +289,10 @@ func (a *App) refreshUpstreamStatus(csgo string, force bool) {
 	var inspection core.UpstreamPatchInspection
 	if a.components != nil {
 		inspection = a.components.InspectUpstreamPatch(csgo, catalog)
+		a.upstreamUninstallCheck.Set(a.components.InspectUpstreamUninstall(csgo, a.stateDir()))
 	} else {
 		inspection = notInstalledPatchInspection()
+		a.upstreamUninstallCheck.Set(core.UpstreamPatchUninstallInspection{})
 	}
 	a.upstreamPatchCheck.Set(inspection)
 	a.upstreamInstalled.Set(inspection.Installed)
@@ -477,6 +481,185 @@ func (a *App) upstreamDialog() {
 			ui.Show(a.installingUpstream, func() {
 				ui.Text(a.T("upstream.progress"))
 				ui.ProgressBar(func() float64 { return a.upstreamProgress.Get() }).Label(a.T("upstream.progress"))
+			})
+		})
+	})
+}
+
+func (a *App) openUpstreamUninstall() {
+	if a.uninstallingUpstream.Get() {
+		return
+	}
+	inspection := a.upstreamUninstallCheck.Get()
+	if a.components != nil {
+		inspection = a.components.InspectUpstreamUninstall(a.csgoPath(), a.stateDir())
+		a.upstreamUninstallCheck.Set(inspection)
+	}
+	a.upstreamUninstallResult.Set(nil)
+	a.upstreamUninstallError.Set("")
+	a.upstreamUninstallProgress.Set(-1)
+	a.upstreamUninstallOpen.Set(true)
+}
+
+func (a *App) uninstallErrorText(err error) string {
+	if err == nil {
+		return ""
+	}
+	switch classifyError(err).Code {
+	case "E1045":
+		return a.T("upstream.uninstallCs2Running")
+	case "E1046":
+		return a.T("upstream.uninstallRequiresOnline") + " " + a.T("upstream.uninstallManualSwitch")
+	case "E1047", "E1048":
+		return a.errTextMsg(err.Error())
+	}
+	return a.T("upstream.uninstallFailed")
+}
+
+func (a *App) uninstallUpstreamPatch() {
+	if a.uninstallingUpstream.Get() {
+		return
+	}
+	svc := a.components
+	if svc == nil {
+		log.Printf("upstream patch uninstall: service unavailable")
+		a.upstreamUninstallError.Set(a.T("upstream.uninstallFailed"))
+		return
+	}
+	csgo := a.csgoPath()
+	request := core.UpstreamPatchUninstallRequest{CSGO: csgo, StateDir: a.stateDir()}
+	a.uninstallingUpstream.Set(true)
+	a.upstreamUninstallProgress.Set(-1)
+	a.upstreamUninstallError.Set("")
+	a.upstreamUninstallResult.Set(nil)
+	go func() {
+		result, err := svc.UninstallUpstreamPatch(context.Background(), request, func(done, total int64) {
+			fraction := -1.0
+			if total > 0 {
+				fraction = float64(done) / float64(total)
+			}
+			a.runOnUI(func() { a.upstreamUninstallProgress.Set(fraction) })
+		})
+		a.runOnUI(func() {
+			a.uninstallingUpstream.Set(false)
+			a.upstreamUninstallProgress.Set(-1)
+			if err != nil {
+				log.Printf("upstream patch uninstall: %v", err)
+				if result.Incomplete || errors.Is(err, core.ErrUninstallIncomplete) {
+					res := result
+					a.upstreamUninstallResult.Set(&res)
+					a.notice.Set(a.uninstallErrorText(err))
+				} else {
+					a.upstreamUninstallError.Set(a.uninstallErrorText(err))
+					a.notice.Set(a.T("upstream.uninstallFailed"))
+				}
+				a.refreshPreInstallFileBackups()
+				a.refreshUpstreamStatus(csgo, true)
+				a.refresh(false)
+				return
+			}
+			res := result
+			if res.Tag == "" {
+				res.Tag = a.upstreamUninstallCheck.Peek().Tag
+			}
+			a.upstreamUninstallResult.Set(&res)
+			a.notice.Set(a.Tf("upstream.uninstallSuccess", map[string]string{"tag": res.Tag}))
+			a.refreshPreInstallFileBackups()
+			a.refreshUpstreamStatus(csgo, true)
+			a.refresh(false)
+		})
+	}()
+}
+
+func (a *App) upstreamUninstallResultView() {
+	result := a.upstreamUninstallResult.Peek()
+	if result == nil {
+		return
+	}
+	muted := s.Of(smallStyle(), s.TextColor(s.Palette.TextMuted))
+	danger := s.Of(smallStyle(), s.TextColor(s.Palette.Danger))
+	if result.Incomplete {
+		ui.Text(a.Tf("upstream.uninstallIncomplete", map[string]string{"paths": strings.Join(result.Residuals, ", ")})).Style(danger)
+	} else {
+		ui.Text(a.Tf("upstream.uninstallSuccess", map[string]string{"tag": result.Tag}))
+	}
+	list := func(titleKey string, paths []string) {
+		if len(paths) == 0 {
+			return
+		}
+		ui.Text(a.T(titleKey)).Style(s.Of(smallStyle(), s.FontWeight(s.Semibold)))
+		ui.ScrollView().Style(s.Height(72)).Children(func() {
+			ui.Column().Style(s.Gap(currentTheme().Space(0.5))).Children(func() {
+				for _, p := range paths {
+					ui.Text(p).Style(muted)
+				}
+			})
+		})
+	}
+	list("upstream.uninstallResultResiduals", result.Residuals)
+	list("upstream.uninstallResultRemoved", result.Removed)
+	list("upstream.uninstallResultRestored", result.Restored)
+	list("upstream.uninstallResultBackedUp", result.BackedUp)
+	list("upstream.uninstallResultSkipped", result.SkippedUnowned)
+	if result.BackupArchive != "" {
+		ui.Text(a.Tf("upstream.uninstallBackupArchive", map[string]string{"path": result.BackupArchive})).Style(muted)
+	}
+}
+
+func (a *App) upstreamUninstallDialog() {
+	ui.Dialog(a.upstreamUninstallOpen, func(panel ui.Element) {
+		muted := s.Of(smallStyle(), s.TextColor(s.Palette.TextMuted))
+		danger := s.Of(smallStyle(), s.TextColor(s.Palette.Danger))
+		ui.Column().Style(s.Gap(currentTheme().Space(3)), s.Width(520)).Children(func() {
+			ui.Text(a.T("upstream.uninstallTitle")).Style(titleStyle())
+			ui.Show(a.uninstallingUpstream, func() {
+				ui.Text(a.T("upstream.uninstallProgress"))
+				ui.ProgressBar(func() float64 { return a.upstreamUninstallProgress.Get() }).Label(a.T("upstream.uninstallProgress"))
+			})
+			ui.Show(func() bool { return a.upstreamUninstallResult.Get() != nil }, func() {
+				ui.Dynamic(func() { a.upstreamUninstallResultView() })
+			})
+			ui.Show(func() bool { return a.upstreamUninstallResult.Get() == nil && !a.uninstallingUpstream.Get() }, func() {
+				ui.Dynamic(func() {
+					inspection := a.upstreamUninstallCheck.Get()
+					eligible := inspection.Eligible
+					if inspection.CS2Running {
+						ui.Text(a.T("upstream.uninstallCs2Running")).Style(danger)
+					} else if !inspection.Online {
+						ui.Text(a.T("upstream.uninstallRequiresOnline")).Style(danger)
+						ui.Text(a.T("upstream.uninstallManualSwitch")).Style(muted)
+					} else if len(inspection.Dependents) > 0 {
+						ui.Text(a.Tf("upstream.uninstallBlockedDependents", map[string]string{"components": strings.Join(inspection.Dependents, ", ")})).Style(danger)
+					} else if eligible {
+						ui.Text(a.Tf("upstream.uninstallConfirm", map[string]string{"tag": inspection.Tag}))
+						ui.Text(a.T("upstream.uninstallRequirement"))
+					}
+					if errText := a.upstreamUninstallError.Get(); errText != "" {
+						ui.Text(errText).Style(danger)
+					}
+					ui.Row().Style(s.Align(s.Center)).Children(func() {
+						ui.Box().Style(s.Grow(1))
+						ui.Button(func() string {
+							if eligible {
+								return a.T("updates.cancel")
+							}
+							return a.T("common.dismiss")
+						}).OnClick(func() { a.upstreamUninstallOpen.Set(false) })
+						ui.Show(func() bool { return eligible }, func() {
+							label := a.T("upstream.uninstallAction")
+							if a.upstreamUninstallError.Get() != "" {
+								label = a.T("upstream.uninstallRetry")
+							}
+							ui.PrimaryButton(label).OnClick(func() { a.uninstallUpstreamPatch() })
+						})
+					})
+				})
+			})
+			ui.Show(func() bool { return a.upstreamUninstallResult.Get() != nil }, func() {
+				ui.Row().Style(s.Align(s.Center)).Children(func() {
+					ui.Box().Style(s.Grow(1))
+					ui.Button(a.T("common.ok")).OnClick(func() { a.upstreamUninstallOpen.Set(false) })
+				})
 			})
 		})
 	})

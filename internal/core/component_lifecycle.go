@@ -11,6 +11,8 @@ type ComponentLifecycleService interface {
 	LoadCatalog(context.Context) (Catalog, CatalogLoadResult)
 	InspectUpstreamPatch(string, Catalog) UpstreamPatchInspection
 	InstallUpstreamPatch(context.Context, UpstreamPatchInstallRequest, func(int64, int64)) (PatchInstallResult, error)
+	InspectUpstreamUninstall(string, string) UpstreamPatchUninstallInspection
+	UninstallUpstreamPatch(context.Context, UpstreamPatchUninstallRequest, func(int64, int64)) (UpstreamPatchUninstallResult, error)
 	LatestUpstreamTag(context.Context) (string, error)
 	PreInstallFileBackups() (PreInstallFileBackupListing, error)
 }
@@ -62,6 +64,14 @@ func (s componentLifecycleService) InspectUpstreamPatch(csgo string, catalog Cat
 
 func (s componentLifecycleService) InstallUpstreamPatch(ctx context.Context, request UpstreamPatchInstallRequest, progress func(int64, int64)) (PatchInstallResult, error) {
 	return InstallUpstreamPatchWithCustom(ctx, request.CSGO, request.Entry, request.InstalledEntry, progress, request.StateDir, request.Difficulty)
+}
+
+func (s componentLifecycleService) InspectUpstreamUninstall(csgo, stateDir string) UpstreamPatchUninstallInspection {
+	return InspectUpstreamUninstall(csgo, stateDir)
+}
+
+func (s componentLifecycleService) UninstallUpstreamPatch(ctx context.Context, request UpstreamPatchUninstallRequest, progress func(int64, int64)) (UpstreamPatchUninstallResult, error) {
+	return UninstallUpstreamPatchWithProgress(ctx, request.CSGO, request.StateDir, progress)
 }
 
 func (s componentLifecycleService) LatestUpstreamTag(ctx context.Context) (string, error) {

@@ -102,6 +102,7 @@ func (a *App) view() {
 		a.updateDialog()
 		a.patchDetailsDialog()
 		a.upstreamDialog()
+		a.upstreamUninstallDialog()
 		a.customGuardDialog()
 	})
 }

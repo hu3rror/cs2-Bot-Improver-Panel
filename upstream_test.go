@@ -20,23 +20,30 @@ import (
 )
 
 type fakeUpstreamService struct {
-	catalog        core.Catalog
-	catalogErr     error
-	fetchFn        func(context.Context) (core.Catalog, error)
-	latestTag      string
-	latestErr      error
-	latestFn       func(context.Context) (string, error)
-	installFn      func(context.Context, core.UpstreamPatchInstallRequest, func(int64, int64)) (core.PatchInstallResult, error)
-	inspectFn      func(string, core.Catalog) core.UpstreamPatchInspection
-	backupsFn      func() (core.PreInstallFileBackupListing, error)
-	catalogCalls   atomic.Int32
-	latestCalls    atomic.Int32
-	installCalls   atomic.Int32
-	inspectCalls   atomic.Int32
-	backupCalls    atomic.Int32
-	installRequest core.UpstreamPatchInstallRequest
-	inspectCSGO    string
-	inspectCatalog core.Catalog
+	catalog               core.Catalog
+	catalogErr            error
+	fetchFn               func(context.Context) (core.Catalog, error)
+	latestTag             string
+	latestErr             error
+	latestFn              func(context.Context) (string, error)
+	installFn             func(context.Context, core.UpstreamPatchInstallRequest, func(int64, int64)) (core.PatchInstallResult, error)
+	inspectFn             func(string, core.Catalog) core.UpstreamPatchInspection
+	backupsFn             func() (core.PreInstallFileBackupListing, error)
+	inspectUninstallFn    func(string, string) core.UpstreamPatchUninstallInspection
+	uninstallFn           func(context.Context, core.UpstreamPatchUninstallRequest, func(int64, int64)) (core.UpstreamPatchUninstallResult, error)
+	catalogCalls          atomic.Int32
+	latestCalls           atomic.Int32
+	installCalls          atomic.Int32
+	inspectCalls          atomic.Int32
+	backupCalls           atomic.Int32
+	inspectUninstallCalls atomic.Int32
+	uninstallCalls        atomic.Int32
+	installRequest        core.UpstreamPatchInstallRequest
+	uninstallRequest      core.UpstreamPatchUninstallRequest
+	inspectCSGO           string
+	inspectCatalog        core.Catalog
+	inspectUninstallCSGO  string
+	inspectUninstallDir   string
 }
 
 func (f *fakeUpstreamService) SeedCatalog() core.Catalog {
@@ -99,6 +106,25 @@ func (f *fakeUpstreamService) PreInstallFileBackups() (core.PreInstallFileBackup
 		return f.backupsFn()
 	}
 	return core.PreInstallFileBackupListing{}, nil
+}
+
+func (f *fakeUpstreamService) InspectUpstreamUninstall(csgo, stateDir string) core.UpstreamPatchUninstallInspection {
+	f.inspectUninstallCalls.Add(1)
+	f.inspectUninstallCSGO = csgo
+	f.inspectUninstallDir = stateDir
+	if f.inspectUninstallFn != nil {
+		return f.inspectUninstallFn(csgo, stateDir)
+	}
+	return core.InspectUpstreamUninstall(csgo, stateDir)
+}
+
+func (f *fakeUpstreamService) UninstallUpstreamPatch(ctx context.Context, request core.UpstreamPatchUninstallRequest, progress func(int64, int64)) (core.UpstreamPatchUninstallResult, error) {
+	f.uninstallCalls.Add(1)
+	f.uninstallRequest = request
+	if f.uninstallFn != nil {
+		return f.uninstallFn(ctx, request, progress)
+	}
+	return core.UpstreamPatchUninstallResult{}, nil
 }
 
 func upstreamTestPE64(t *testing.T, code []byte) []byte {

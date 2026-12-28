@@ -465,6 +465,9 @@ func (a *App) settingsPage() {
 					ui.Show(func() bool { return a.upstreamActionEntry() != nil }, func() {
 						ui.Button(func() string { return a.upstreamActionLabel() }).OnClick(func() { a.openUpstreamInstall(a.upstreamActionEntry()) })
 					})
+					ui.Show(func() bool { return a.upstreamUninstallCheck.Get().ManifestOwned }, func() {
+						ui.Button(a.T("upstream.uninstall")).Disabled(func() bool { return a.uninstallingUpstream.Get() }).OnClick(func() { a.openUpstreamUninstall() })
+					})
 					ui.Show(func() bool { return a.upstreamHasUpdate.Get() && a.upstreamTag.Get() != "" }, func() {
 						ui.Button(a.T("updates.open")).OnClick(func() { a.openUpstreamRelease() })
 					})
