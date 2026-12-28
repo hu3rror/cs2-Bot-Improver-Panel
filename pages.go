@@ -468,6 +468,11 @@ func (a *App) settingsPage() {
 					ui.Show(func() bool { return a.upstreamUninstallCheck.Get().ManifestOwned }, func() {
 						ui.Button(a.T("upstream.uninstall")).Disabled(func() bool { return a.uninstallingUpstream.Get() }).OnClick(func() { a.openUpstreamUninstall() })
 					})
+					ui.Show(func() bool {
+						return a.upstreamAdoptionCheck.Get().LegacyDetected && !a.upstreamAdoptionCheck.Get().ManifestOwned
+					}, func() {
+						ui.Button(a.T("upstream.adopt")).Disabled(func() bool { return a.adoptingUpstream.Get() || a.uninstallingUpstream.Get() }).OnClick(func() { a.openUpstreamAdoption() })
+					})
 					ui.Show(func() bool { return a.upstreamHasUpdate.Get() && a.upstreamTag.Get() != "" }, func() {
 						ui.Button(a.T("updates.open")).OnClick(func() { a.openUpstreamRelease() })
 					})

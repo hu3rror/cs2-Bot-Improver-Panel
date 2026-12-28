@@ -15,6 +15,8 @@ type ComponentLifecycleService interface {
 	UninstallUpstreamPatch(context.Context, UpstreamPatchUninstallRequest, func(int64, int64)) (UpstreamPatchUninstallResult, error)
 	LatestUpstreamTag(context.Context) (string, error)
 	PreInstallFileBackups() (PreInstallFileBackupListing, error)
+	InspectLegacyAdoption(string, string, Catalog) LegacyAdoptionInspection
+	AdoptLegacyUpstreamPatch(context.Context, LegacyUpstreamPatchAdoptionRequest, func(int64, int64)) (LegacyUpstreamPatchAdoptionResult, error)
 }
 
 type UpstreamPatchInstallRequest struct {
@@ -80,4 +82,12 @@ func (s componentLifecycleService) LatestUpstreamTag(ctx context.Context) (strin
 
 func (s componentLifecycleService) PreInstallFileBackups() (PreInstallFileBackupListing, error) {
 	return ListPreInstallFileBackups()
+}
+
+func (s componentLifecycleService) InspectLegacyAdoption(csgo, stateDir string, catalog Catalog) LegacyAdoptionInspection {
+	return InspectLegacyAdoption(csgo, stateDir, catalog)
+}
+
+func (s componentLifecycleService) AdoptLegacyUpstreamPatch(ctx context.Context, request LegacyUpstreamPatchAdoptionRequest, progress func(int64, int64)) (LegacyUpstreamPatchAdoptionResult, error) {
+	return AdoptLegacyUpstreamPatchWithProgress(ctx, request, progress)
 }

@@ -278,6 +278,7 @@ func (a *App) refreshUpstreamStatus(csgo string, force bool) {
 		a.upstreamVerified.Set(nil)
 		a.upstreamPatchCheck.Set(notInstalledPatchInspection())
 		a.upstreamUninstallCheck.Set(core.UpstreamPatchUninstallInspection{})
+		a.upstreamAdoptionCheck.Set(core.LegacyAdoptionInspection{})
 		a.upstreamStatusCSGO = ""
 		a.upstreamStatusRev = a.upstreamCatalogRev
 		return
@@ -290,9 +291,11 @@ func (a *App) refreshUpstreamStatus(csgo string, force bool) {
 	if a.components != nil {
 		inspection = a.components.InspectUpstreamPatch(csgo, catalog)
 		a.upstreamUninstallCheck.Set(a.components.InspectUpstreamUninstall(csgo, a.stateDir()))
+		a.upstreamAdoptionCheck.Set(a.components.InspectLegacyAdoption(csgo, a.stateDir(), catalog))
 	} else {
 		inspection = notInstalledPatchInspection()
 		a.upstreamUninstallCheck.Set(core.UpstreamPatchUninstallInspection{})
+		a.upstreamAdoptionCheck.Set(core.LegacyAdoptionInspection{})
 	}
 	a.upstreamPatchCheck.Set(inspection)
 	a.upstreamInstalled.Set(inspection.Installed)
@@ -501,7 +504,7 @@ func (a *App) openUpstreamUninstall() {
 	a.upstreamUninstallOpen.Set(true)
 }
 
-func (a *App) uninstallErrorText(err error) string {
+func (a *App) adoptionActionErrorText(err error, fallback string) string {
 	if err == nil {
 		return ""
 	}
@@ -513,7 +516,11 @@ func (a *App) uninstallErrorText(err error) string {
 	case "E1047", "E1048":
 		return a.errTextMsg(err.Error())
 	}
-	return a.T("upstream.uninstallFailed")
+	return fallback
+}
+
+func (a *App) uninstallErrorText(err error) string {
+	return a.adoptionActionErrorText(err, a.T("upstream.uninstallFailed"))
 }
 
 func (a *App) uninstallUpstreamPatch() {
@@ -571,6 +578,21 @@ func (a *App) uninstallUpstreamPatch() {
 	}()
 }
 
+func (a *App) upstreamResultList(titleKey string, paths []string) {
+	if len(paths) == 0 {
+		return
+	}
+	muted := s.Of(smallStyle(), s.TextColor(s.Palette.TextMuted))
+	ui.Text(a.T(titleKey)).Style(s.Of(smallStyle(), s.FontWeight(s.Semibold)))
+	ui.ScrollView().Style(s.Height(72)).Children(func() {
+		ui.Column().Style(s.Gap(currentTheme().Space(0.5))).Children(func() {
+			for _, p := range paths {
+				ui.Text(p).Style(muted)
+			}
+		})
+	})
+}
+
 func (a *App) upstreamUninstallResultView() {
 	result := a.upstreamUninstallResult.Peek()
 	if result == nil {
@@ -583,24 +605,11 @@ func (a *App) upstreamUninstallResultView() {
 	} else {
 		ui.Text(a.Tf("upstream.uninstallSuccess", map[string]string{"tag": result.Tag}))
 	}
-	list := func(titleKey string, paths []string) {
-		if len(paths) == 0 {
-			return
-		}
-		ui.Text(a.T(titleKey)).Style(s.Of(smallStyle(), s.FontWeight(s.Semibold)))
-		ui.ScrollView().Style(s.Height(72)).Children(func() {
-			ui.Column().Style(s.Gap(currentTheme().Space(0.5))).Children(func() {
-				for _, p := range paths {
-					ui.Text(p).Style(muted)
-				}
-			})
-		})
-	}
-	list("upstream.uninstallResultResiduals", result.Residuals)
-	list("upstream.uninstallResultRemoved", result.Removed)
-	list("upstream.uninstallResultRestored", result.Restored)
-	list("upstream.uninstallResultBackedUp", result.BackedUp)
-	list("upstream.uninstallResultSkipped", result.SkippedUnowned)
+	a.upstreamResultList("upstream.uninstallResultResiduals", result.Residuals)
+	a.upstreamResultList("upstream.uninstallResultRemoved", result.Removed)
+	a.upstreamResultList("upstream.uninstallResultRestored", result.Restored)
+	a.upstreamResultList("upstream.uninstallResultBackedUp", result.BackedUp)
+	a.upstreamResultList("upstream.uninstallResultSkipped", result.SkippedUnowned)
 	if result.BackupArchive != "" {
 		ui.Text(a.Tf("upstream.uninstallBackupArchive", map[string]string{"path": result.BackupArchive})).Style(muted)
 	}
@@ -659,6 +668,249 @@ func (a *App) upstreamUninstallDialog() {
 				ui.Row().Style(s.Align(s.Center)).Children(func() {
 					ui.Box().Style(s.Grow(1))
 					ui.Button(a.T("common.ok")).OnClick(func() { a.upstreamUninstallOpen.Set(false) })
+				})
+			})
+		})
+	})
+}
+
+func (a *App) openUpstreamAdoption() {
+	if a.adoptingUpstream.Get() {
+		return
+	}
+	inspection := a.upstreamAdoptionCheck.Get()
+	if a.components != nil {
+		inspection = a.components.InspectLegacyAdoption(a.csgoPath(), a.stateDir(), a.upstreamCatalog.Peek())
+		a.upstreamAdoptionCheck.Set(inspection)
+	}
+	a.upstreamAdoptionResult.Set(nil)
+	a.upstreamAdoptionError.Set("")
+	a.upstreamAdoptionProgress.Set(-1)
+	a.upstreamAdoptionSnapshot.Set("")
+	a.upstreamAdoptionBackup.Set(false)
+	a.upstreamAdoptionOpen.Set(true)
+}
+
+func (a *App) adoptionErrorText(err error) string {
+	return a.adoptionActionErrorText(err, a.T("upstream.adoptFailed"))
+}
+
+func (a *App) backupLegacyCurrentFiles() {
+	if a.adoptingUpstream.Get() {
+		return
+	}
+	svc := a.components
+	if svc == nil {
+		log.Printf("upstream patch adoption backup: service unavailable")
+		a.upstreamAdoptionError.Set(a.T("upstream.adoptFailed"))
+		return
+	}
+	request := core.LegacyUpstreamPatchAdoptionRequest{
+		CSGO:       a.csgoPath(),
+		StateDir:   a.stateDir(),
+		Catalog:    a.upstreamCatalog.Peek(),
+		BackupOnly: true,
+	}
+	a.adoptingUpstream.Set(true)
+	a.upstreamAdoptionBackup.Set(true)
+	a.upstreamAdoptionProgress.Set(-1)
+	a.upstreamAdoptionError.Set("")
+	go func() {
+		result, err := svc.AdoptLegacyUpstreamPatch(context.Background(), request, func(done, total int64) {
+			fraction := -1.0
+			if total > 0 {
+				fraction = float64(done) / float64(total)
+			}
+			a.runOnUI(func() { a.upstreamAdoptionProgress.Set(fraction) })
+		})
+		a.runOnUI(func() {
+			a.adoptingUpstream.Set(false)
+			a.upstreamAdoptionBackup.Set(false)
+			a.upstreamAdoptionProgress.Set(-1)
+			if err != nil {
+				log.Printf("upstream patch adoption backup: %v", err)
+				a.upstreamAdoptionError.Set(a.adoptionErrorText(err))
+				return
+			}
+			a.upstreamAdoptionSnapshot.Set(result.SnapshotArchive)
+		})
+	}()
+}
+
+func (a *App) adoptUpstreamPatch() {
+	if a.adoptingUpstream.Get() {
+		return
+	}
+	svc := a.components
+	if svc == nil {
+		log.Printf("upstream patch adoption: service unavailable")
+		a.upstreamAdoptionError.Set(a.T("upstream.adoptFailed"))
+		return
+	}
+	csgo := a.csgoPath()
+	request := core.LegacyUpstreamPatchAdoptionRequest{
+		CSGO:     csgo,
+		StateDir: a.stateDir(),
+		Catalog:  a.upstreamCatalog.Peek(),
+		Confirm:  true,
+	}
+	a.adoptingUpstream.Set(true)
+	a.upstreamAdoptionBackup.Set(false)
+	a.upstreamAdoptionProgress.Set(-1)
+	a.upstreamAdoptionError.Set("")
+	a.upstreamAdoptionResult.Set(nil)
+	go func() {
+		result, err := svc.AdoptLegacyUpstreamPatch(context.Background(), request, func(done, total int64) {
+			fraction := -1.0
+			if total > 0 {
+				fraction = float64(done) / float64(total)
+			}
+			a.runOnUI(func() { a.upstreamAdoptionProgress.Set(fraction) })
+		})
+		a.runOnUI(func() {
+			a.adoptingUpstream.Set(false)
+			a.upstreamAdoptionProgress.Set(-1)
+			if err != nil {
+				log.Printf("upstream patch adoption: %v", err)
+				if result.Uninstall.Incomplete || errors.Is(err, core.ErrUninstallIncomplete) {
+					res := result
+					a.upstreamAdoptionResult.Set(&res)
+					a.notice.Set(a.uninstallErrorText(err))
+				} else {
+					a.upstreamAdoptionError.Set(a.adoptionErrorText(err))
+					a.notice.Set(a.T("upstream.adoptFailed"))
+				}
+				a.refreshPreInstallFileBackups()
+				a.refreshUpstreamStatus(csgo, true)
+				a.refresh(false)
+				return
+			}
+			res := result
+			if res.Tag == "" {
+				res.Tag = a.upstreamAdoptionCheck.Peek().Tag
+			}
+			a.upstreamAdoptionResult.Set(&res)
+			a.notice.Set(a.Tf("upstream.adoptSuccess", map[string]string{"tag": res.Tag}))
+			a.refreshPreInstallFileBackups()
+			a.refreshUpstreamStatus(csgo, true)
+			a.refresh(false)
+		})
+	}()
+}
+
+func (a *App) upstreamAdoptionResultView() {
+	result := a.upstreamAdoptionResult.Peek()
+	if result == nil {
+		return
+	}
+	muted := s.Of(smallStyle(), s.TextColor(s.Palette.TextMuted))
+	danger := s.Of(smallStyle(), s.TextColor(s.Palette.Danger))
+	if result.Uninstall.Incomplete {
+		ui.Text(a.Tf("upstream.uninstallIncomplete", map[string]string{"paths": strings.Join(result.Uninstall.Residuals, ", ")})).Style(danger)
+	} else {
+		ui.Text(a.Tf("upstream.adoptSuccess", map[string]string{"tag": result.Tag}))
+	}
+	if result.SnapshotArchive != "" {
+		ui.Text(a.Tf("upstream.adoptSnapshotArchive", map[string]string{"path": result.SnapshotArchive})).Style(muted)
+	}
+	if result.ManifestPath != "" {
+		ui.Text(a.Tf("upstream.adoptManifestPath", map[string]string{"path": result.ManifestPath})).Style(muted)
+	}
+	a.upstreamResultList("upstream.uninstallResultResiduals", result.Uninstall.Residuals)
+	a.upstreamResultList("upstream.uninstallResultRemoved", result.Uninstall.Removed)
+	a.upstreamResultList("upstream.uninstallResultRestored", result.Uninstall.Restored)
+	a.upstreamResultList("upstream.uninstallResultBackedUp", result.Uninstall.BackedUp)
+	a.upstreamResultList("upstream.uninstallResultSkipped", result.Uninstall.SkippedUnowned)
+	if result.Uninstall.BackupArchive != "" {
+		ui.Text(a.Tf("upstream.uninstallBackupArchive", map[string]string{"path": result.Uninstall.BackupArchive})).Style(muted)
+	}
+}
+
+func (a *App) upstreamAdoptionDialog() {
+	ui.Dialog(a.upstreamAdoptionOpen, func(panel ui.Element) {
+		muted := s.Of(smallStyle(), s.TextColor(s.Palette.TextMuted))
+		danger := s.Of(smallStyle(), s.TextColor(s.Palette.Danger))
+		ui.Column().Style(s.Gap(currentTheme().Space(3)), s.Width(560)).Children(func() {
+			ui.Text(a.T("upstream.adoptTitle")).Style(titleStyle())
+			ui.Show(a.adoptingUpstream, func() {
+				ui.Text(func() string {
+					if a.upstreamAdoptionBackup.Get() {
+						return a.T("upstream.adoptBackupProgress")
+					}
+					return a.T("upstream.adoptProgress")
+				})
+				ui.ProgressBar(func() float64 { return a.upstreamAdoptionProgress.Get() }).Label(a.T("upstream.adoptProgress"))
+			})
+			ui.Show(func() bool { return a.upstreamAdoptionResult.Get() != nil }, func() {
+				ui.Dynamic(func() { a.upstreamAdoptionResultView() })
+			})
+			ui.Show(func() bool { return a.upstreamAdoptionResult.Get() == nil && !a.adoptingUpstream.Get() }, func() {
+				ui.Dynamic(func() {
+					inspection := a.upstreamAdoptionCheck.Get()
+					eligible := inspection.Eligible
+					if inspection.LegacyDetected {
+						ui.Text(a.Tf("upstream.adoptLegacyDetected", map[string]string{"tag": inspection.Tag}))
+						ui.Text(a.T("upstream.adoptFilesTitle")).Style(s.Of(smallStyle(), s.FontWeight(s.Semibold)))
+						for _, f := range inspection.Files {
+							stateKey := "upstream.adoptFileMatching"
+							switch f.State {
+							case core.LegacyAdoptionFileModified:
+								stateKey = "upstream.adoptFileModified"
+							case core.LegacyAdoptionFileMissing:
+								stateKey = "upstream.adoptFileMissing"
+							}
+							ui.Text(a.Tf("upstream.adoptFileLine", map[string]string{"state": a.T(stateKey), "path": f.Path})).Style(muted)
+						}
+						if len(inspection.MissingOriginalBackups) > 0 {
+							ui.Text(a.Tf("upstream.adoptMissingOriginals", map[string]string{"count": strconv.Itoa(len(inspection.MissingOriginalBackups))})).Style(danger)
+							for _, p := range inspection.MissingOriginalBackups {
+								ui.Text(p).Style(muted)
+							}
+						}
+						if snapshot := a.upstreamAdoptionSnapshot.Get(); snapshot != "" {
+							ui.Text(a.Tf("upstream.adoptSnapshotArchive", map[string]string{"path": snapshot})).Style(muted)
+						}
+					}
+					if inspection.CS2Running {
+						ui.Text(a.T("upstream.uninstallCs2Running")).Style(danger)
+					} else if !inspection.Online {
+						ui.Text(a.T("upstream.uninstallRequiresOnline")).Style(danger)
+						ui.Text(a.T("upstream.uninstallManualSwitch")).Style(muted)
+					} else if len(inspection.Dependents) > 0 {
+						ui.Text(a.Tf("upstream.uninstallBlockedDependents", map[string]string{"components": strings.Join(inspection.Dependents, ", ")})).Style(danger)
+					} else if eligible && inspection.LegacyDetected {
+						ui.Text(a.Tf("upstream.adoptConfirm", map[string]string{"tag": inspection.Tag}))
+						ui.Text(a.T("upstream.adoptRequirement"))
+						ui.Text(a.T("upstream.adoptCancelHint")).Style(muted)
+					}
+					if errText := a.upstreamAdoptionError.Get(); errText != "" {
+						ui.Text(errText).Style(danger)
+					}
+					ui.Row().Style(s.Align(s.Center)).Children(func() {
+						ui.Box().Style(s.Grow(1))
+						ui.Button(func() string {
+							if eligible && inspection.LegacyDetected {
+								return a.T("updates.cancel")
+							}
+							return a.T("common.dismiss")
+						}).OnClick(func() { a.upstreamAdoptionOpen.Set(false) })
+						ui.Show(func() bool { return inspection.LegacyDetected }, func() {
+							ui.Button(a.T("upstream.adoptBackup")).Disabled(func() bool { return a.adoptingUpstream.Get() }).OnClick(func() { a.backupLegacyCurrentFiles() })
+						})
+						ui.Show(func() bool { return eligible && inspection.LegacyDetected }, func() {
+							label := a.T("upstream.adoptAction")
+							if a.upstreamAdoptionError.Get() != "" {
+								label = a.T("upstream.adoptRetry")
+							}
+							ui.PrimaryButton(label).OnClick(func() { a.adoptUpstreamPatch() })
+						})
+					})
+				})
+			})
+			ui.Show(func() bool { return a.upstreamAdoptionResult.Get() != nil }, func() {
+				ui.Row().Style(s.Align(s.Center)).Children(func() {
+					ui.Box().Style(s.Grow(1))
+					ui.Button(a.T("common.ok")).OnClick(func() { a.upstreamAdoptionOpen.Set(false) })
 				})
 			})
 		})

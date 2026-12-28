@@ -31,6 +31,8 @@ type fakeUpstreamService struct {
 	backupsFn             func() (core.PreInstallFileBackupListing, error)
 	inspectUninstallFn    func(string, string) core.UpstreamPatchUninstallInspection
 	uninstallFn           func(context.Context, core.UpstreamPatchUninstallRequest, func(int64, int64)) (core.UpstreamPatchUninstallResult, error)
+	inspectAdoptionFn     func(string, string, core.Catalog) core.LegacyAdoptionInspection
+	adoptFn               func(context.Context, core.LegacyUpstreamPatchAdoptionRequest, func(int64, int64)) (core.LegacyUpstreamPatchAdoptionResult, error)
 	catalogCalls          atomic.Int32
 	latestCalls           atomic.Int32
 	installCalls          atomic.Int32
@@ -38,12 +40,18 @@ type fakeUpstreamService struct {
 	backupCalls           atomic.Int32
 	inspectUninstallCalls atomic.Int32
 	uninstallCalls        atomic.Int32
+	inspectAdoptionCalls  atomic.Int32
+	adoptCalls            atomic.Int32
 	installRequest        core.UpstreamPatchInstallRequest
 	uninstallRequest      core.UpstreamPatchUninstallRequest
+	adoptionRequest       core.LegacyUpstreamPatchAdoptionRequest
 	inspectCSGO           string
 	inspectCatalog        core.Catalog
 	inspectUninstallCSGO  string
 	inspectUninstallDir   string
+	inspectAdoptionCSGO   string
+	inspectAdoptionDir    string
+	inspectAdoptionCat    core.Catalog
 }
 
 func (f *fakeUpstreamService) SeedCatalog() core.Catalog {
@@ -125,6 +133,26 @@ func (f *fakeUpstreamService) UninstallUpstreamPatch(ctx context.Context, reques
 		return f.uninstallFn(ctx, request, progress)
 	}
 	return core.UpstreamPatchUninstallResult{}, nil
+}
+
+func (f *fakeUpstreamService) InspectLegacyAdoption(csgo, stateDir string, catalog core.Catalog) core.LegacyAdoptionInspection {
+	f.inspectAdoptionCalls.Add(1)
+	f.inspectAdoptionCSGO = csgo
+	f.inspectAdoptionDir = stateDir
+	f.inspectAdoptionCat = catalog
+	if f.inspectAdoptionFn != nil {
+		return f.inspectAdoptionFn(csgo, stateDir, catalog)
+	}
+	return core.InspectLegacyAdoption(csgo, stateDir, catalog)
+}
+
+func (f *fakeUpstreamService) AdoptLegacyUpstreamPatch(ctx context.Context, request core.LegacyUpstreamPatchAdoptionRequest, progress func(int64, int64)) (core.LegacyUpstreamPatchAdoptionResult, error) {
+	f.adoptCalls.Add(1)
+	f.adoptionRequest = request
+	if f.adoptFn != nil {
+		return f.adoptFn(ctx, request, progress)
+	}
+	return core.LegacyUpstreamPatchAdoptionResult{}, nil
 }
 
 func upstreamTestPE64(t *testing.T, code []byte) []byte {

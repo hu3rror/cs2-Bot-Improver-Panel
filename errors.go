@@ -80,6 +80,9 @@ var errorRules = []errorRule{
 	{"gameinfo.gi backup is not valid Online mode", "E1052", "path"},
 	{"gameinfo.gi is not valid Online mode", "E1053", "path"},
 	{"state directory not set", "E1054", "path"},
+	{"legacy upstream patch adoption requires explicit confirmation", "E1055", "config"},
+	{"legacy upstream patch installation not detected", "E1056", "path"},
+	{"upstream patch is already owned by a component manifest", "E1057", "config"},
 }
 
 func classifyError(err error) appError {

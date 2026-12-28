@@ -65,6 +65,14 @@ type App struct {
 	upstreamUninstallError    *ui.Signal[string]
 	uninstallingUpstream      *ui.Signal[bool]
 	upstreamUninstallProgress *ui.Signal[float64]
+	upstreamAdoptionCheck     *ui.Signal[core.LegacyAdoptionInspection]
+	upstreamAdoptionOpen      *ui.Signal[bool]
+	upstreamAdoptionResult    *ui.Signal[*core.LegacyUpstreamPatchAdoptionResult]
+	upstreamAdoptionError     *ui.Signal[string]
+	adoptingUpstream          *ui.Signal[bool]
+	upstreamAdoptionBackup    *ui.Signal[bool]
+	upstreamAdoptionSnapshot  *ui.Signal[string]
+	upstreamAdoptionProgress  *ui.Signal[float64]
 	upstreamCatalogRev        int
 	upstreamStatusRev         int
 	upstreamStatusCSGO        string
@@ -188,6 +196,14 @@ func newApp(cfgPath string, cfg core.Config) *App {
 		upstreamUninstallError:    ui.NewSignal(""),
 		uninstallingUpstream:      ui.NewSignal(false),
 		upstreamUninstallProgress: ui.NewSignal(-1.0),
+		upstreamAdoptionCheck:     ui.NewSignalFunc(core.LegacyAdoptionInspection{}, equalValue[core.LegacyAdoptionInspection]),
+		upstreamAdoptionOpen:      ui.NewSignal(false),
+		upstreamAdoptionResult:    ui.NewSignal[*core.LegacyUpstreamPatchAdoptionResult](nil),
+		upstreamAdoptionError:     ui.NewSignal(""),
+		adoptingUpstream:          ui.NewSignal(false),
+		upstreamAdoptionBackup:    ui.NewSignal(false),
+		upstreamAdoptionSnapshot:  ui.NewSignal(""),
+		upstreamAdoptionProgress:  ui.NewSignal(-1.0),
 		upstreamCatalogRev:        1,
 
 		modeIdx:  ui.NewSignal(indexOf([]string{"online", "bots"}, cfg.Mode)),
