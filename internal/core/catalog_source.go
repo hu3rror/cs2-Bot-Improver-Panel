@@ -5,11 +5,6 @@ import (
 	"crypto/ed25519"
 )
 
-const (
-	verifiedCatalogURL          = "https://raw.githubusercontent.com/hu3rror/cs2-Bot-Improver-Panel/upstream-catalog/verified.json"
-	verifiedCatalogSignatureURL = verifiedCatalogURL + ".sig"
-)
-
 type CatalogSourceKind int
 
 const (

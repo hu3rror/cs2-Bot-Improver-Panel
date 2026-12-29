@@ -17,15 +17,15 @@ Build once per code change:
 .agents/skills/verify-cs2-panel/scripts/verify-panel.sh build
 ```
 
-This writes `/tmp/cs2bi-verify/tools/cs2bi-panel-e2e` (repo source + `e2e` tag) and `/tmp/cs2bi-verify/tools/mygo-automation` built from the module's pinned mygo (`v1.0.0-beta.17`).
+This writes `/tmp/cs2bi-verify/tools/cs2bi-panel-e2e` (repo source + `e2e` tag) and `/tmp/cs2bi-verify/tools/mygo-automation` built from the module's pinned mygo (`v1.0.0-beta.17`), plus `/tmp/cs2bi-verify/tools/verifyfixture` for synthetic CS2 fixture profiles.
 
 Start a fresh instance:
 
 ```bash
-.agents/skills/verify-cs2-panel/scripts/verify-panel.sh start proof1
+.agents/skills/verify-cs2-panel/scripts/verify-panel.sh start proof1 [baseline|components|legacy]
 ```
 
-`start` creates `/tmp/cs2bi-verify/proof1/instance/` with private `home`, `config`, `cache`, `runtime`, a seeded CS2 install under `home/.steam/steam/steamapps/common/Counter-Strike Global Offensive/game/csgo` (realistic `gameinfo.gi`, `pak01_dir.vpk`, three `cfg/my_bot_*_config.cfg`, `overrides/` bot profiles, `addons/counterstrikesharp/configs/core.json`), launches the app, and waits until `/tmp/cs2bi-verify/proof1/instance/automation.sock` exists. The fixture has no Steam manifest, `userdata`/`localconfig.vdf`, installed patch, or pre-install backups. Ready means the socket exists and `doctor` passes; the app opens on the language dialog on first run because config starts empty. Output prints the PID, socket, and evidence directory.
+`start <run-id> [profile]` creates `/tmp/cs2bi-verify/proof1/instance/` with private `home`, `config`, `cache`, `runtime`, a seeded CS2 install under `home/.steam/steam/steamapps/common/Counter-Strike Global Offensive/game/csgo` (realistic `gameinfo.gi`, `pak01_dir.vpk`, three `cfg/my_bot_*_config.cfg`, `overrides/` bot profiles, `addons/counterstrikesharp/configs/core.json`), launches the app, and waits until `/tmp/cs2bi-verify/proof1/instance/automation.sock` exists. The default `baseline` profile has no Steam manifest, `userdata`/`localconfig.vdf`, installed patch, or pre-install backups. The `components` profile additionally seeds `steamapps/appmanifest_730.acf`, `steam.inf`, a Steam login, synthetic PE modules matching compatibility probes, the CounterStrikeSharp runtime file, and an `upstream-patch` component manifest owning a marker and the runtime. The `legacy` profile instead seeds a legacy patch marker and a synthetic e2e-only catalog at `<instance>/fixture/catalog.json` (passed through `CS2BI_E2E_CATALOG`) with no component manifest; the e2e build points catalog fetch at an unreachable localhost URL so it falls back to that seed catalog. Ready means the socket exists and `doctor` passes; the app opens on the language dialog on first run because config starts empty. Output prints the PID, socket, and evidence directory.
 
 The default environment root is `/tmp/cs2bi-verify`; set `CS2BI_VERIFY_ROOT` to move it. Never launch `/tmp/cs2bi-verify/tools/cs2bi-panel-e2e` directly without the instance environment (`HOME`, `XDG_CONFIG_HOME`, `XDG_CACHE_HOME`, private mode-700 `XDG_RUNTIME_DIR`, and `MYGO_AUTOMATION` socket). `start` only refuses when the recorded PID is still alive.
 
@@ -102,7 +102,8 @@ Proof standards:
 ## Helpers
 
 - `.agents/skills/verify-cs2-panel/scripts/verify-panel.sh` — all commands above:
-  `build`, `start <id>`, `doctor <id>`, `auto <id> <mygo-automation args...>`, `evidence <id>`, `stop <id>`.
+  `build`, `start <id> [profile]`, `doctor <id>`, `auto <id> <mygo-automation args...>`, `evidence <id>`, `stop <id>`.
   State is stored in `/tmp/cs2bi-verify/<id>` (or under `CS2BI_VERIFY_ROOT`).
-- Root-level `automation_e2e.go` (build tag `e2e`) is the opt-in that installs mygo's fake desktop and automation plugin. It does not affect normal builds.
-- Not verified in this headless stand-in: real Steam/CS2 launching (`Start CS2`), native folder picker (`Choose folder`), system tray, real clipboard contents, external link opening, update download/install, and OS theme/appearance rendering. Check those on a real desktop or against their underlying files; do not claim them from an e2e run.
+- `.agents/skills/verify-cs2-panel/scripts/verify-release.sh` runs `go vet` and builds, records full test pass/fail/skip counts, verifies the packaged Linux archive and Windows package contain `THIRD_PARTY_NOTICES.md` and `License.txt`, and drives the real app through the real `components` and `legacy` headless flows with evidence under `/tmp/cs2bi-verify/`.
+- Root-level `automation_e2e.go` (build tag `e2e`) is the opt-in that installs mygo's fake desktop and automation plugin. `internal/core/catalog_seed_e2e.go` and `catalog_source_url_e2e.go` are the matching e2e-only fixture catalog override. None affects normal builds.
+- Not verified in this headless stand-in: real Steam/CS2 launching (`Start CS2`), native folder picker (`Choose folder`), system tray, real clipboard contents, external link opening, update download/install, and OS theme/appearance rendering. Real in-game plugin load/unload, local non-Bot skin application, absolute inventory path reading, no network requests, clean uninstall with CS2 closed, and Windows/Linux behavior are covered by `docs/manual-cs2-validation.md` and stay unverified until a human executes it. Do not claim them from an e2e run.

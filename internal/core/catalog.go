@@ -3,7 +3,6 @@ package core
 import (
 	"crypto/ed25519"
 	"crypto/sha256"
-	_ "embed"
 	"encoding/base64"
 	"encoding/hex"
 	"encoding/json"
@@ -100,12 +99,13 @@ type Verification struct {
 	ProbeSetSHA256 string `json:"probe_set_sha256"`
 }
 
-//go:embed catalog_seed.json
-var seedCatalogJSON []byte
-
 func SeedCatalog() (Catalog, error) {
 	var c Catalog
-	if err := json.Unmarshal(seedCatalogJSON, &c); err != nil {
+	data, err := seedCatalogData()
+	if err != nil {
+		return Catalog{}, fmt.Errorf("load seed catalog: %w", err)
+	}
+	if err := json.Unmarshal(data, &c); err != nil {
 		return Catalog{}, fmt.Errorf("load seed catalog: %w", err)
 	}
 	if err := normalizeCatalog(&c); err != nil {

@@ -7,13 +7,14 @@ RUNS_ROOT=${CS2BI_VERIFY_ROOT:-/tmp/cs2bi-verify}
 TOOLS="$RUNS_ROOT/tools"
 E2E_BIN="$TOOLS/cs2bi-panel-e2e"
 AUD_BIN="$TOOLS/mygo-automation"
+FIXTURE_BIN="$TOOLS/verifyfixture"
 
 usage() {
 	cat <<'EOF'
 usage: verify-panel.sh <command> [run-id] [args...]
 
   build                    build the e2e app binary and matching mygo-automation
-  start <run-id>           create a fresh isolated instance and launch it
+  start <run-id> [profile] create a fresh isolated instance (baseline, components, legacy) and launch it
   doctor <run-id>          read-only health check for an instance
   auto <run-id> <args...>  run mygo-automation with the instance env and session
   evidence <run-id>        print (and create) the run's evidence directory
@@ -43,7 +44,7 @@ load_run() {
 }
 
 require_tools() {
-	if [[ ! -x $E2E_BIN || ! -x $AUD_BIN ]]; then
+	if [[ ! -x $E2E_BIN || ! -x $AUD_BIN || ! -x $FIXTURE_BIN ]]; then
 		echo "missing tools under $TOOLS; run: $0 build" >&2
 		exit 1
 	fi
@@ -62,8 +63,10 @@ build_app() {
 	mkdir -p "$TOOLS"
 	(cd "$ROOT" && go build -tags e2e -o "$E2E_BIN" .)
 	(cd "$ROOT" && go build -o "$AUD_BIN" github.com/egoist/mygo/plugins/automation/cmd/mygo-automation)
+	(cd "$ROOT" && go build -o "$FIXTURE_BIN" ./tools/verifyfixture)
 	echo "built $E2E_BIN"
 	echo "built $AUD_BIN"
+	echo "built $FIXTURE_BIN"
 }
 
 seed_fixture() {
@@ -107,6 +110,7 @@ EOF
 
 start_app() {
 	local id=$1
+	local profile=${2:-baseline}
 	load_run "$id"
 	require_tools
 	if [[ -f $INSTANCE/app.pid ]]; then
@@ -122,12 +126,18 @@ start_app() {
 	chmod 700 "$INSTANCE/runtime"
 	mkdir -p "$EVIDENCE"
 	seed_fixture
+	"$FIXTURE_BIN" -instance "$INSTANCE" -csgo "$CSGO" -profile "$profile"
+	local catalog_env=()
+	if [[ $profile == legacy ]]; then
+		catalog_env=("CS2BI_E2E_CATALOG=$INSTANCE/fixture/catalog.json")
+	fi
 	nohup env \
 		HOME="$INSTANCE/home" \
 		XDG_CONFIG_HOME="$INSTANCE/config" \
 		XDG_CACHE_HOME="$INSTANCE/cache" \
 		XDG_RUNTIME_DIR="$INSTANCE/runtime" \
 		MYGO_AUTOMATION="$SOCKET" \
+		"${catalog_env[@]}" \
 		"$E2E_BIN" </dev/null >"$INSTANCE/app.log" 2>&1 &
 	local pid=$!
 	echo "$pid" >"$INSTANCE/app.pid"
@@ -259,7 +269,7 @@ cmd=${1:-}
 shift || true
 case "$cmd" in
 build) build_app ;;
-start) start_app "${1:-}" ;;
+start) start_app "${1:-}" "${2:-baseline}" ;;
 doctor) doctor_app "${1:-}" ;;
 auto)
 	id=${1:-}
