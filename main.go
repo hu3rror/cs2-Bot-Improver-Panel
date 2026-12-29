@@ -22,106 +22,112 @@ import (
 const appName = "CS2 Bot Improver Panel"
 
 type App struct {
-	win                         *mygo.Window
-	cfgPath                     string
-	cfg                         core.Config
-	notice                      *ui.Signal[string]
-	page                        *ui.Signal[string]
-	csgo                        *ui.Signal[string]
-	dir                         *ui.Signal[core.Directory]
-	files                       *ui.Signal[core.FilesReport]
-	mode                        *ui.Signal[core.ModeInfo]
-	diff                        *ui.Signal[core.DifficultyInfo]
-	presets                     *ui.Signal[core.PresetsState]
-	items                       *ui.Signal[core.BotItemsState]
-	rules                       *ui.Signal[core.RulesState]
-	knives                      *ui.Signal[core.DropKnivesState]
-	inconsistent                *ui.Signal[[]string]
-	language                    *ui.Signal[string]
-	langRev                     *ui.Signal[int]
-	appearance                  *ui.Signal[int]
-	firstRun                    *ui.Signal[bool]
-	updates                     updateService
-	components                  core.ComponentLifecycleService
-	localSkins                  *ui.Signal[core.LocalSkinsInspection]
-	localSkinsStore             *ui.Signal[core.SkinRecordStore]
-	localSkinsSelection         *ui.Signal[core.SteamIDSelection]
-	localSkinsManual            *ui.Signal[string]
-	localSkinsDef               *ui.Signal[string]
-	localSkinsPaint             *ui.Signal[string]
-	localSkinsWear              *ui.Signal[string]
-	localSkinsSeed              *ui.Signal[string]
-	localSkinsNametag           *ui.Signal[string]
-	localSkinsStatTrak          *ui.Signal[string]
-	localSkinsTeam              *ui.Signal[int]
-	localSkinsSlot              *ui.Signal[string]
-	localSkinsPreset            *ui.Signal[string]
-	localSkinsKey               *ui.Signal[string]
-	localSkinsStyle             *ui.Signal[string]
-	localSkinsTint              *ui.Signal[string]
-	localSkinsCharges           *ui.Signal[string]
-	localSkinsMusicID           *ui.Signal[string]
-	localSkinsPetID             *ui.Signal[string]
-	localSkinsUID               *ui.Signal[string]
-	localSkinsUpgradeLevel      *ui.Signal[string]
-	localSkinsSouvenir          *ui.Signal[string]
-	localSkinsHash              *ui.Signal[string]
-	localSkinsStickers          *ui.Signal[string]
-	localSkinsKeychains         *ui.Signal[string]
-	localSkinsError             *ui.Signal[string]
-	localSkinsSaved             *ui.Signal[bool]
-	localSkinsRestart           *ui.Signal[bool]
-	localSkinsEnable            *ui.Signal[bool]
-	localSkinsPlanAOpen         *ui.Signal[bool]
-	localSkinsInstalling        *ui.Signal[bool]
-	localSkinsProgress          *ui.Signal[float64]
-	localSkinsUninstallOpen     *ui.Signal[bool]
-	localSkinsUninstallResult   *ui.Signal[*core.LocalSkinPluginUninstallResult]
-	localSkinsUninstallError    *ui.Signal[string]
-	localSkinsUninstalling      *ui.Signal[bool]
-	localSkinsUninstallProgress *ui.Signal[float64]
-	localSkinsLegacyOpen        *ui.Signal[bool]
-	localSkinsLegacyResult      *ui.Signal[*core.LocalSkinLegacyMigrationResult]
-	localSkinsLegacyError       *ui.Signal[string]
-	localSkinsMigrating         *ui.Signal[bool]
-	localSkinsMigrationProgress *ui.Signal[float64]
-	updateInfo                  *ui.Signal[*panelUpdate]
-	updateOpen                  *ui.Signal[bool]
-	updating                    *ui.Signal[bool]
-	updateProgress              *ui.Signal[float64]
-	upstreamTag                 *ui.Signal[string]
-	upstreamHasUpdate           *ui.Signal[bool]
-	upstreamCatalog             *ui.Signal[core.Catalog]
-	upstreamInstalled           *ui.Signal[core.InstalledPatch]
-	upstreamVerified            *ui.Signal[*core.CatalogEntry]
-	upstreamPatchCheck          *ui.Signal[core.UpstreamPatchInspection]
-	patchOpen                   *ui.Signal[bool]
-	upstreamTarget              *ui.Signal[*core.CatalogEntry]
-	upstreamOpen                *ui.Signal[bool]
-	installingUpstream          *ui.Signal[bool]
-	upstreamProgress            *ui.Signal[float64]
-	preInstallFileBackups       *ui.Signal[core.PreInstallFileBackupListing]
-	upstreamUninstallCheck      *ui.Signal[core.UpstreamPatchUninstallInspection]
-	upstreamUninstallOpen       *ui.Signal[bool]
-	upstreamUninstallResult     *ui.Signal[*core.UpstreamPatchUninstallResult]
-	upstreamUninstallError      *ui.Signal[string]
-	uninstallingUpstream        *ui.Signal[bool]
-	upstreamUninstallProgress   *ui.Signal[float64]
-	upstreamAdoptionCheck       *ui.Signal[core.LegacyAdoptionInspection]
-	upstreamAdoptionOpen        *ui.Signal[bool]
-	upstreamAdoptionResult      *ui.Signal[*core.LegacyUpstreamPatchAdoptionResult]
-	upstreamAdoptionError       *ui.Signal[string]
-	adoptingUpstream            *ui.Signal[bool]
-	upstreamAdoptionBackup      *ui.Signal[bool]
-	upstreamAdoptionSnapshot    *ui.Signal[string]
-	upstreamAdoptionProgress    *ui.Signal[float64]
-	upstreamCatalogRev          int
-	upstreamStatusRev           int
-	upstreamStatusCSGO          string
-	updateState                 *ui.Signal[updateCheckState]
-	checkInFlight               atomic.Bool
-	postUI                      func(func())
-	applyTheme                  func(mygo.ThemeSource)
+	win                            *mygo.Window
+	cfgPath                        string
+	cfg                            core.Config
+	notice                         *ui.Signal[string]
+	page                           *ui.Signal[string]
+	csgo                           *ui.Signal[string]
+	dir                            *ui.Signal[core.Directory]
+	files                          *ui.Signal[core.FilesReport]
+	mode                           *ui.Signal[core.ModeInfo]
+	diff                           *ui.Signal[core.DifficultyInfo]
+	presets                        *ui.Signal[core.PresetsState]
+	items                          *ui.Signal[core.BotItemsState]
+	rules                          *ui.Signal[core.RulesState]
+	knives                         *ui.Signal[core.DropKnivesState]
+	inconsistent                   *ui.Signal[[]string]
+	language                       *ui.Signal[string]
+	langRev                        *ui.Signal[int]
+	appearance                     *ui.Signal[int]
+	firstRun                       *ui.Signal[bool]
+	updates                        updateService
+	components                     core.ComponentLifecycleService
+	localSkins                     *ui.Signal[core.LocalSkinsInspection]
+	localSkinsStore                *ui.Signal[core.SkinRecordStore]
+	localSkinsSelection            *ui.Signal[core.SteamIDSelection]
+	localSkinsManual               *ui.Signal[string]
+	localSkinsDef                  *ui.Signal[string]
+	localSkinsPaint                *ui.Signal[string]
+	localSkinsWear                 *ui.Signal[string]
+	localSkinsSeed                 *ui.Signal[string]
+	localSkinsNametag              *ui.Signal[string]
+	localSkinsStatTrak             *ui.Signal[string]
+	localSkinsTeam                 *ui.Signal[int]
+	localSkinsSlot                 *ui.Signal[string]
+	localSkinsPreset               *ui.Signal[string]
+	localSkinsKey                  *ui.Signal[string]
+	localSkinsStyle                *ui.Signal[string]
+	localSkinsTint                 *ui.Signal[string]
+	localSkinsCharges              *ui.Signal[string]
+	localSkinsMusicID              *ui.Signal[string]
+	localSkinsPetID                *ui.Signal[string]
+	localSkinsUID                  *ui.Signal[string]
+	localSkinsUpgradeLevel         *ui.Signal[string]
+	localSkinsSouvenir             *ui.Signal[string]
+	localSkinsHash                 *ui.Signal[string]
+	localSkinsStickers             *ui.Signal[string]
+	localSkinsKeychains            *ui.Signal[string]
+	localSkinsError                *ui.Signal[string]
+	localSkinsSaved                *ui.Signal[bool]
+	localSkinsRestart              *ui.Signal[bool]
+	localSkinsFeature              *ui.Signal[bool]
+	localSkinsEnable               *ui.Signal[bool]
+	localSkinsOverview             *ui.Signal[bool]
+	localSkinsPlanAOpen            *ui.Signal[bool]
+	localSkinsInstalling           *ui.Signal[bool]
+	localSkinsProgress             *ui.Signal[float64]
+	localSkinsUninstallOpen        *ui.Signal[bool]
+	localSkinsUninstallResult      *ui.Signal[*core.LocalSkinPluginUninstallResult]
+	localSkinsUninstallError       *ui.Signal[string]
+	localSkinsUninstalling         *ui.Signal[bool]
+	localSkinsUninstallProgress    *ui.Signal[float64]
+	localSkinsUninstallAction      string
+	localSkinsUninstallPrevFeature bool
+	localSkinsUninstallPrevPref    bool
+	localSkinsReconcileDeferred    bool
+	localSkinsLegacyOpen           *ui.Signal[bool]
+	localSkinsLegacyResult         *ui.Signal[*core.LocalSkinLegacyMigrationResult]
+	localSkinsLegacyError          *ui.Signal[string]
+	localSkinsMigrating            *ui.Signal[bool]
+	localSkinsMigrationProgress    *ui.Signal[float64]
+	updateInfo                     *ui.Signal[*panelUpdate]
+	updateOpen                     *ui.Signal[bool]
+	updating                       *ui.Signal[bool]
+	updateProgress                 *ui.Signal[float64]
+	upstreamTag                    *ui.Signal[string]
+	upstreamHasUpdate              *ui.Signal[bool]
+	upstreamCatalog                *ui.Signal[core.Catalog]
+	upstreamInstalled              *ui.Signal[core.InstalledPatch]
+	upstreamVerified               *ui.Signal[*core.CatalogEntry]
+	upstreamPatchCheck             *ui.Signal[core.UpstreamPatchInspection]
+	patchOpen                      *ui.Signal[bool]
+	upstreamTarget                 *ui.Signal[*core.CatalogEntry]
+	upstreamOpen                   *ui.Signal[bool]
+	installingUpstream             *ui.Signal[bool]
+	upstreamProgress               *ui.Signal[float64]
+	preInstallFileBackups          *ui.Signal[core.PreInstallFileBackupListing]
+	upstreamUninstallCheck         *ui.Signal[core.UpstreamPatchUninstallInspection]
+	upstreamUninstallOpen          *ui.Signal[bool]
+	upstreamUninstallResult        *ui.Signal[*core.UpstreamPatchUninstallResult]
+	upstreamUninstallError         *ui.Signal[string]
+	uninstallingUpstream           *ui.Signal[bool]
+	upstreamUninstallProgress      *ui.Signal[float64]
+	upstreamAdoptionCheck          *ui.Signal[core.LegacyAdoptionInspection]
+	upstreamAdoptionOpen           *ui.Signal[bool]
+	upstreamAdoptionResult         *ui.Signal[*core.LegacyUpstreamPatchAdoptionResult]
+	upstreamAdoptionError          *ui.Signal[string]
+	adoptingUpstream               *ui.Signal[bool]
+	upstreamAdoptionBackup         *ui.Signal[bool]
+	upstreamAdoptionSnapshot       *ui.Signal[string]
+	upstreamAdoptionProgress       *ui.Signal[float64]
+	upstreamCatalogRev             int
+	upstreamStatusRev              int
+	upstreamStatusCSGO             string
+	updateState                    *ui.Signal[updateCheckState]
+	checkInFlight                  atomic.Bool
+	postUI                         func(func())
+	applyTheme                     func(mygo.ThemeSource)
 
 	modeIdx, diffIdx, aimIdx, nadesIdx *ui.Signal[int]
 
@@ -246,7 +252,9 @@ func newApp(cfgPath string, cfg core.Config) *App {
 		localSkinsError:             ui.NewSignal(""),
 		localSkinsSaved:             ui.NewSignal(false),
 		localSkinsRestart:           ui.NewSignal(false),
-		localSkinsEnable:            ui.NewSignal(false),
+		localSkinsFeature:           ui.NewSignal(cfg.LocalSkinsFeatureEnabled),
+		localSkinsEnable:            ui.NewSignal(cfg.LocalSkinsBotLoad),
+		localSkinsOverview:          ui.NewSignal(cfg.LocalSkinsFeatureEnabled && cfg.LocalSkinsBotLoad),
 		localSkinsPlanAOpen:         ui.NewSignal(false),
 		localSkinsInstalling:        ui.NewSignal(false),
 		localSkinsProgress:          ui.NewSignal(-1.0),
@@ -357,6 +365,53 @@ func (a *App) dirValid(path string) bool {
 	return core.IsCSGO(path)
 }
 
+func (a *App) localSkinsCS2Running() bool {
+	return a.localSkins.Get().CS2Running || a.mode.Get().CS2Running || core.CS2Running()
+}
+
+func (a *App) localSkinsDesiredLoad() bool {
+	return a.localSkinsFeature.Get() && a.localSkinsEnable.Get() && a.currentMode() == "bots"
+}
+
+func (a *App) syncLocalSkinsSignals() {
+	if a.localSkinsOverview != nil && a.localSkinsFeature != nil && a.localSkinsEnable != nil {
+		a.localSkinsOverview.Set(a.localSkinsFeature.Peek() && a.localSkinsEnable.Peek())
+	}
+}
+
+func (a *App) reconcileLocalSkinsInstall() {
+	if a.components == nil || a.stateDir() == "" || a.localSkinsInstalling.Peek() || a.localSkinsUninstalling.Peek() {
+		return
+	}
+	if !a.localSkinsDesiredLoad() {
+		return
+	}
+	inspection := a.localSkins.Peek()
+	if inspection.Plugin.Enabled {
+		return
+	}
+	if a.localSkinsCS2Running() {
+		a.localSkinsReconcileDeferred = true
+		return
+	}
+	a.localSkinsReconcileDeferred = false
+	if inspection.Plugin.Installed {
+		if inspection.Plugin.State == core.LocalSkinPluginStateDisabled {
+			a.enableLocalSkinPlugin()
+		}
+		return
+	}
+	a.enableLocalSkinPlugin()
+}
+
+func (a *App) runDeferredLocalSkinsReconciliation() {
+	if !a.localSkinsReconcileDeferred || a.localSkinsCS2Running() {
+		return
+	}
+	a.localSkinsReconcileDeferred = false
+	a.reconcileLocalSkinsInstall()
+}
+
 func (a *App) refresh(full bool) {
 	csgo := a.csgoPath()
 	hadSelection := csgo != ""
@@ -434,6 +489,11 @@ func (a *App) refresh(full bool) {
 	a.rules.Set(rules)
 	a.knives.Set(knives)
 	a.refreshLocalSkins(full)
+	if full {
+		a.reconcileLocalSkinsInstall()
+	} else {
+		a.runDeferredLocalSkinsReconciliation()
+	}
 
 	modeSel := mode.Current
 	if a.pendingMode.Peek() && (a.pendingModeTarget == "online" || a.pendingModeTarget == "bots") {
@@ -610,6 +670,8 @@ func (a *App) saveConfig() {
 			pending.BotItems[key] = true
 		}
 	}
+	cfg.LocalSkinsFeatureEnabled = a.localSkinsFeature.Peek()
+	cfg.LocalSkinsBotLoad = a.localSkinsEnable.Peek()
 	cfg.Pending = pending
 	a.cfg = cfg
 	if err := core.SaveConfig(a.cfgPath, cfg); err != nil {
@@ -865,6 +927,9 @@ func (a *App) runModeTransition(from, to, csgo string) {
 	result, err := a.transitionMode(from, to, csgo, func() error {
 		return a.applyModeSwitch(csgo, i, to)
 	})
+	if err == nil && to == "bots" && from != "bots" {
+		a.reconcileLocalSkinsInstall()
+	}
 	if err != nil {
 		log.Printf("mode transition: %v", err)
 		if text, incomplete := a.localSkinsUninstallIncompleteText(result, err); incomplete {
@@ -1301,6 +1366,7 @@ func (a *App) refreshPreInstallFileBackups() {
 func (a *App) poll() {
 	if a.win != nil && (!a.win.IsVisible() || a.win.IsMinimized()) {
 		a.applyPendingModeTransition(a.csgoPath())
+		a.runDeferredLocalSkinsReconciliation()
 		a.reapplyLaunchOptions(a.csgoPath())
 		return
 	}

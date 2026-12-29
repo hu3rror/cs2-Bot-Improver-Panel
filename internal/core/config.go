@@ -82,24 +82,26 @@ type PendingState struct {
 }
 
 type Config struct {
-	Version             int          `json:"config_version"`
-	Language            string       `json:"language"`
-	Appearance          string       `json:"appearance"`
-	Difficulty          string       `json:"difficulty"`
-	Mode                string       `json:"mode"`
-	Insecure            bool         `json:"insecure"`
-	BotItems            BotItems     `json:"bot_items"`
-	Aim                 string       `json:"aim"`
-	Nades               string       `json:"nades"`
-	DropKnifeBind       string       `json:"drop_knife_bind"`
-	DropKnifeSubclasses StringList   `json:"drop_knife_subclasses"`
-	DropKnivesEnabled   bool         `json:"drop_knives_enabled"`
-	Rules               Rules        `json:"rules"`
-	CSGOPath            string       `json:"csgo_path"`
-	UpstreamTag         string       `json:"upstream_tag,omitempty"`
-	CustomPaths         []string     `json:"custom_paths"`
-	FirstRunDone        bool         `json:"first_run_done"`
-	Pending             PendingState `json:"pending"`
+	Version                  int          `json:"config_version"`
+	Language                 string       `json:"language"`
+	Appearance               string       `json:"appearance"`
+	Difficulty               string       `json:"difficulty"`
+	Mode                     string       `json:"mode"`
+	Insecure                 bool         `json:"insecure"`
+	BotItems                 BotItems     `json:"bot_items"`
+	Aim                      string       `json:"aim"`
+	Nades                    string       `json:"nades"`
+	DropKnifeBind            string       `json:"drop_knife_bind"`
+	DropKnifeSubclasses      StringList   `json:"drop_knife_subclasses"`
+	DropKnivesEnabled        bool         `json:"drop_knives_enabled"`
+	LocalSkinsFeatureEnabled bool         `json:"local_skins_feature_enabled"`
+	LocalSkinsBotLoad        bool         `json:"local_skins_bot_load"`
+	Rules                    Rules        `json:"rules"`
+	CSGOPath                 string       `json:"csgo_path"`
+	UpstreamTag              string       `json:"upstream_tag,omitempty"`
+	CustomPaths              []string     `json:"custom_paths"`
+	FirstRunDone             bool         `json:"first_run_done"`
+	Pending                  PendingState `json:"pending"`
 }
 
 func (cfg *Config) SetMode(mode string) {
@@ -113,17 +115,19 @@ func (cfg Config) DesiredInsecure() bool {
 
 func DefaultConfig() Config {
 	cfg := Config{
-		Version:           ConfigVersion,
-		Language:          "english",
-		Appearance:        AppearanceSystem,
-		Difficulty:        "Medium",
-		Mode:              "bots",
-		BotItems:          BotItems{Skins: true, Profiles: true, Agents: true, Music: true, Weapons: true, Knives: true, Gloves: true, Stickers: true, Charms: true},
-		Aim:               "mixed",
-		Nades:             "normal",
-		DropKnifeBind:     `\`,
-		DropKnivesEnabled: true,
-		Rules:             Rules{Overtime: true, C4Timer: 50, MolotovMultiplier: 0.5},
+		Version:                  ConfigVersion,
+		Language:                 "english",
+		Appearance:               AppearanceSystem,
+		Difficulty:               "Medium",
+		Mode:                     "bots",
+		BotItems:                 BotItems{Skins: true, Profiles: true, Agents: true, Music: true, Weapons: true, Knives: true, Gloves: true, Stickers: true, Charms: true},
+		Aim:                      "mixed",
+		Nades:                    "normal",
+		DropKnifeBind:            `\`,
+		DropKnivesEnabled:        true,
+		LocalSkinsFeatureEnabled: false,
+		LocalSkinsBotLoad:        true,
+		Rules:                    Rules{Overtime: true, C4Timer: 50, MolotovMultiplier: 0.5},
 	}
 	cfg.Insecure = cfg.DesiredInsecure()
 	return cfg
@@ -151,6 +155,12 @@ func LoadConfig(path string) (Config, error) {
 	def := DefaultConfig()
 	if _, ok := top["drop_knives_enabled"]; !ok {
 		cfg.DropKnivesEnabled = def.DropKnivesEnabled
+	}
+	if _, ok := top["local_skins_feature_enabled"]; !ok {
+		cfg.LocalSkinsFeatureEnabled = def.LocalSkinsFeatureEnabled
+	}
+	if _, ok := top["local_skins_bot_load"]; !ok {
+		cfg.LocalSkinsBotLoad = def.LocalSkinsBotLoad
 	}
 	for key, set := range map[string]*bool{
 		"skins": &cfg.BotItems.Skins, "profiles": &cfg.BotItems.Profiles, "agents": &cfg.BotItems.Agents, "music": &cfg.BotItems.Music,

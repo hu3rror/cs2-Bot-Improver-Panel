@@ -503,6 +503,8 @@ func TestInitialModeRadioFollowsGameInfoOverStaleConfig(t *testing.T) {
 	cfg.Language = "english"
 	cfg.CSGOPath = csgo
 	cfg.SetMode("bots")
+	cfg.LocalSkinsFeatureEnabled = true
+	cfg.LocalSkinsBotLoad = false
 	cfgPath := filepath.Join(t.TempDir(), "config.json")
 	a := newApp(cfgPath, cfg)
 	svc := &fakeUpstreamService{}

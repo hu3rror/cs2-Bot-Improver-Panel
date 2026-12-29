@@ -19,6 +19,8 @@ func localSkinsPluginTestFixture(t *testing.T, mode string) (*App, *ui.Tester, *
 	cfg.FirstRunDone = true
 	cfg.Language = "english"
 	cfg.CSGOPath = csgo
+	cfg.LocalSkinsFeatureEnabled = true
+	cfg.LocalSkinsBotLoad = false
 	cfgPath := filepath.Join(t.TempDir(), "config.json")
 	a := newApp(cfgPath, cfg)
 	svc := &fakeUpstreamService{}
@@ -133,7 +135,7 @@ func TestLocalSkinsEnableBotCallsServiceAndRefreshes(t *testing.T) {
 	}
 }
 
-func TestLocalSkinsEnableBotErrorsAreLocalizedAndCheckboxOff(t *testing.T) {
+func TestLocalSkinsEnableBotErrorsAreLocalizedAndPreferenceRetainsRetry(t *testing.T) {
 	cases := []struct {
 		name string
 		err  error
@@ -159,8 +161,11 @@ func TestLocalSkinsEnableBotErrorsAreLocalizedAndCheckboxOff(t *testing.T) {
 			if *calls != 1 {
 				t.Fatalf("calls = %d", *calls)
 			}
-			if a.localSkinsEnable.Peek() {
-				t.Fatal("checkbox stayed enabled after error")
+			if !a.localSkinsEnable.Peek() {
+				t.Fatal("preference was cleared after failed install")
+			}
+			if !tt.HasText(a.T("skins.retryInstall")) {
+				t.Fatalf("retry install control missing: %v", tt.Texts())
 			}
 			want := a.T(tc.key)
 			if a.localSkinsError.Peek() != want {
@@ -222,24 +227,14 @@ func TestLocalSkinsUninstallBlockedWhileCS2Running(t *testing.T) {
 		t.Fatalf("click uninstall: %v", err)
 	}
 	tt.Frame()
-	if !a.localSkinsUninstallOpen.Peek() {
-		t.Fatal("uninstall dialog did not open")
+	if a.localSkinsUninstallOpen.Peek() {
+		t.Fatal("uninstall dialog opened while CS2 is running")
 	}
-	if !tt.HasText(a.T("skins.uninstallTitle")) || !tt.HasText(a.T("skins.uninstallCs2Running")) {
-		t.Fatalf("CS2 running gate text missing: %v", tt.Texts())
-	}
-	if tt.HasText(a.T("skins.uninstallAction")) {
-		t.Fatalf("uninstall action shown while CS2 is running: %v", tt.Texts())
+	if !tt.HasText(a.T("skins.closeCs2Hint")) {
+		t.Fatalf("CS2 running hint missing: %v", tt.Texts())
 	}
 	if uninstallCalls != 0 {
 		t.Fatalf("service called %d times while CS2 running", uninstallCalls)
-	}
-	if err := tt.Click(a.T("common.dismiss")); err != nil {
-		t.Fatalf("dismiss: %v", err)
-	}
-	tt.Frame()
-	if a.localSkinsUninstallOpen.Peek() {
-		t.Fatal("uninstall dialog did not close")
 	}
 }
 

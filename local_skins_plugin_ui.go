@@ -12,33 +12,89 @@ import (
 	"github.com/hu3rror/cs2-Bot-Improver-Panel/internal/core"
 )
 
+func (a *App) localSkinsFeatureChanged() {
+	if a.localSkinsInstalling.Peek() || a.localSkinsUninstalling.Peek() {
+		return
+	}
+	if a.localSkinsFeature.Peek() {
+		a.localSkinsEnable.Set(true)
+		a.syncLocalSkinsSignals()
+		a.saveConfig()
+		a.refreshLocalSkins(false)
+		a.reconcileLocalSkinsInstall()
+		return
+	}
+	if a.localSkins.Peek().Plugin.Installed {
+		a.openLocalSkinsConfirm("feature")
+		return
+	}
+	a.syncLocalSkinsSignals()
+	a.saveConfig()
+	a.refreshLocalSkins(false)
+}
+
 func (a *App) localSkinsEnableChanged() {
-	if a.localSkinsInstalling != nil && a.localSkinsInstalling.Peek() {
+	if a.localSkinsInstalling.Peek() || a.localSkinsUninstalling.Peek() || a.localSkinsCS2Running() {
 		return
 	}
 	if !a.localSkinsEnable.Peek() {
-		a.localSkinsEnable.Set(a.localSkins.Peek().Plugin.Enabled)
+		a.requestLocalSkinsDisablePreference()
 		return
 	}
-	if a.localSkins.Peek().Plugin.Enabled {
-		return
-	}
-	if a.mode.Peek().Current != "bots" {
+	if !a.localSkinsFeature.Peek() {
 		a.localSkinsEnable.Set(false)
+		a.syncLocalSkinsSignals()
+		return
+	}
+	if a.currentMode() != "bots" {
+		a.localSkinsEnable.Set(false)
+		a.syncLocalSkinsSignals()
 		a.localSkinsPlanAOpen.Set(true)
 		return
 	}
-	a.enableLocalSkinPlugin()
+	a.syncLocalSkinsSignals()
+	a.saveConfig()
+	plugin := a.localSkins.Peek().Plugin
+	if plugin.Installed && !plugin.Enabled {
+		a.enableLocalSkinPlugin()
+		return
+	}
+	a.reconcileLocalSkinsInstall()
+}
+
+func (a *App) localSkinsOverviewChanged() {
+	if a.localSkinsInstalling.Peek() || a.localSkinsUninstalling.Peek() || a.localSkinsCS2Running() {
+		return
+	}
+	if !a.localSkinsOverview.Peek() {
+		a.localSkinsEnable.Set(false)
+		a.requestLocalSkinsDisablePreference()
+		return
+	}
+	a.syncLocalSkinsSignals()
+}
+
+func (a *App) requestLocalSkinsDisablePreference() {
+	if a.localSkinsCS2Running() {
+		a.syncLocalSkinsSignals()
+		return
+	}
+	if a.localSkins.Peek().Plugin.Installed {
+		a.openLocalSkinsConfirm("preference")
+		return
+	}
+	a.syncLocalSkinsSignals()
+	a.saveConfig()
+	a.refreshLocalSkins(false)
 }
 
 func (a *App) enableLocalSkinPlugin() {
-	if a.localSkinsInstalling.Peek() {
+	if a.localSkinsInstalling.Peek() || a.localSkinsUninstalling.Peek() {
 		return
 	}
 	svc := a.components
 	if svc == nil {
 		a.localSkinsError.Set(a.T("skins.errorInstallFailed"))
-		a.localSkinsEnable.Set(false)
 		return
 	}
 	csgo := a.csgoPath()
@@ -63,15 +119,15 @@ func (a *App) enableLocalSkinPlugin() {
 			if err != nil {
 				log.Printf("local skin plugin enable: %v", err)
 				a.localSkinsError.Set(a.localSkinsInstallErrorText(err))
-				a.localSkinsEnable.Set(false)
 				a.refreshLocalSkins(false)
-				a.localSkinsEnable.Set(false)
 				return
 			}
 			a.refreshLocalSkins(false)
 			if result.Installed || result.Enabled {
 				a.localSkinsEnable.Set(true)
 			}
+			a.syncLocalSkinsSignals()
+			a.saveConfig()
 			a.notice.Set(a.T("skins.installedNotice"))
 		})
 	}()
@@ -107,15 +163,51 @@ func (a *App) localSkinsPlanADialog() {
 	})
 }
 
-func (a *App) openLocalSkinsUninstall() {
+func (a *App) openLocalSkinsConfirm(action string) {
 	if a.localSkinsUninstalling.Get() {
 		return
 	}
 	a.refreshLocalSkins(false)
+	a.localSkinsUninstallAction = action
+	a.localSkinsUninstallPrevFeature = a.cfg.LocalSkinsFeatureEnabled
+	a.localSkinsUninstallPrevPref = a.cfg.LocalSkinsBotLoad
 	a.localSkinsUninstallResult.Set(nil)
 	a.localSkinsUninstallError.Set("")
 	a.localSkinsUninstallProgress.Set(-1)
 	a.localSkinsUninstallOpen.Set(true)
+}
+
+func (a *App) openLocalSkinsUninstall() {
+	a.openLocalSkinsConfirm("button")
+}
+
+func (a *App) restoreLocalSkinsPreviousState() {
+	a.localSkinsFeature.Set(a.localSkinsUninstallPrevFeature)
+	a.localSkinsEnable.Set(a.localSkinsUninstallPrevPref)
+	a.syncLocalSkinsSignals()
+}
+
+func (a *App) cancelLocalSkinsUninstall() {
+	if a.localSkinsUninstalling.Peek() {
+		a.localSkinsUninstallOpen.Set(false)
+		return
+	}
+	a.restoreLocalSkinsPreviousState()
+	a.localSkinsUninstallOpen.Set(false)
+	a.localSkinsUninstallAction = ""
+}
+
+func (a *App) applyLocalSkinsUninstallSuccess() {
+	switch a.localSkinsUninstallAction {
+	case "feature":
+		a.localSkinsFeature.Set(false)
+		a.localSkinsEnable.Set(false)
+	case "preference", "button":
+		a.localSkinsEnable.Set(false)
+	}
+	a.syncLocalSkinsSignals()
+	a.saveConfig()
+	a.localSkinsUninstallAction = ""
 }
 
 func (a *App) localSkinsUninstallErrorText(err error) string {
@@ -138,6 +230,10 @@ func (a *App) localSkinsUninstallIncompleteText(result core.LocalSkinPluginUnins
 
 func (a *App) uninstallLocalSkinPlugin() {
 	if a.localSkinsUninstalling.Get() {
+		return
+	}
+	if a.localSkinsCS2Running() {
+		a.localSkinsUninstallError.Set(a.T("skins.uninstallCs2Running"))
 		return
 	}
 	svc := a.components
@@ -163,6 +259,7 @@ func (a *App) uninstallLocalSkinPlugin() {
 			a.localSkinsUninstallProgress.Set(-1)
 			if err != nil {
 				log.Printf("local skin plugin uninstall: %v", err)
+				a.restoreLocalSkinsPreviousState()
 				if text, incomplete := a.localSkinsUninstallIncompleteText(result, err); incomplete {
 					res := result
 					a.localSkinsUninstallResult.Set(&res)
@@ -174,6 +271,7 @@ func (a *App) uninstallLocalSkinPlugin() {
 				a.refreshLocalSkins(false)
 				return
 			}
+			a.applyLocalSkinsUninstallSuccess()
 			res := result
 			a.localSkinsUninstallResult.Set(&res)
 			a.notice.Set(a.T("skins.uninstalledNotice"))
@@ -216,15 +314,25 @@ func (a *App) localSkinsUninstallDialog() {
 			ui.Show(a.localSkinsUninstalling, func() {
 				ui.Text(a.T("skins.uninstallProgress"))
 				ui.ProgressBar(func() float64 { return a.localSkinsUninstallProgress.Get() }).Label(a.T("skins.uninstallProgress"))
+				ui.Row().Style(s.Align(s.Center)).Children(func() {
+					ui.Box().Style(s.Grow(1))
+					ui.Button(a.T("updates.cancel")).OnClick(func() { a.cancelLocalSkinsUninstall() })
+				})
 			})
 			ui.Show(func() bool { return a.localSkinsUninstallResult.Get() == nil && !a.localSkinsUninstalling.Get() }, func() {
 				ui.Dynamic(func() {
 					inspection := a.localSkins.Get()
-					eligible := inspection.Plugin.Installed && !inspection.CS2Running
-					if inspection.CS2Running {
+					running := a.localSkinsCS2Running()
+					eligible := inspection.Plugin.Installed && !running
+					if running {
 						ui.Text(a.T("skins.uninstallCs2Running")).Style(danger)
 					} else if inspection.Plugin.Installed {
 						ui.Text(a.T("skins.uninstallConfirm"))
+						if a.localSkinsUninstallAction == "feature" {
+							ui.Text(a.T("skins.uninstallFeatureAction"))
+						} else if a.localSkinsUninstallAction == "preference" {
+							ui.Text(a.T("skins.uninstallPreferenceAction"))
+						}
 						ui.Text(a.T("skins.uninstallRequirement"))
 					}
 					if errText := a.localSkinsUninstallError.Get(); errText != "" {
@@ -237,7 +345,7 @@ func (a *App) localSkinsUninstallDialog() {
 								return a.T("updates.cancel")
 							}
 							return a.T("common.dismiss")
-						}).OnClick(func() { a.localSkinsUninstallOpen.Set(false) })
+						}).OnClick(func() { a.cancelLocalSkinsUninstall() })
 						ui.Show(func() bool { return eligible }, func() {
 							label := a.T("skins.uninstallAction")
 							if a.localSkinsUninstallError.Get() != "" {
@@ -254,7 +362,7 @@ func (a *App) localSkinsUninstallDialog() {
 					ui.Row().Style(s.Align(s.Center)).Children(func() {
 						ui.Box().Style(s.Grow(1))
 						if result := a.localSkinsUninstallResult.Peek(); result != nil && result.Incomplete {
-							ui.Button(a.T("common.dismiss")).OnClick(func() { a.localSkinsUninstallOpen.Set(false) })
+							ui.Button(a.T("common.dismiss")).OnClick(func() { a.cancelLocalSkinsUninstall() })
 							ui.PrimaryButton(a.T("skins.uninstallRetry")).OnClick(func() { a.uninstallLocalSkinPlugin() })
 						} else {
 							ui.Button(a.T("common.ok")).OnClick(func() { a.localSkinsUninstallOpen.Set(false) })

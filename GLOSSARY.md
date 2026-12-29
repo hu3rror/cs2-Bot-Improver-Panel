@@ -68,6 +68,14 @@ _Avoid_: Patch backup, user backup, config backup
 The state of the bundled **Local skin plugin** installation: `not_installed`, `disabled`, `enabled`, `outdated`, or `broken`. `outdated` means the installed component manifest version, tag, or payload SHA256 differs from the bundled payload. Enabling an `outdated` plugin repairs and upgrades it through the normal component transaction with backups.
 _Avoid_: Stale plugin, old plugin version
 
+**Local skins feature**:
+The persisted user-facing switch for local skin support (Chinese UI labels 开启/关闭, English UI label `Enable local skins`; config `local_skins_feature_enabled`, default off). It is separate from **Local skin plugin lifecycle state**. Turning the feature off while the plugin is installed requires uninstalling it while preserving skin records, Upstream files, and shared runtime. Turning the feature on resets the **Local skins bot load preference** to on.
+_Avoid_: Plugin enabled, plugin state
+
+**Local skins bot load preference**:
+The persisted preference for loading the local skin plugin in Bot mode (Chinese UI labels 启用/停用, English UI label `Enable local skins in Bot mode`; config `local_skins_bot_load`, default on). The plugin is desired loaded only when the feature is on, the current mode is Bot, and this preference is on. Turning the preference off while the plugin is installed requires uninstalling it while preserving skin records, Upstream files, and shared runtime.
+_Avoid_: Plugin enabled, enable local skin plugin
+
 **Legacy adoption**:
 The transient compatibility flow that snapshots legacy **Upstream patch** files, writes an adopted component manifest with `LegacyAdopted=true`, and immediately uninstalls the legacy patch. The panel does not expose a persistent `adopted` lifecycle state or UI state because the adopted manifest is removed before the operation returns.
 _Avoid_: Adopted patch state, migrated patch

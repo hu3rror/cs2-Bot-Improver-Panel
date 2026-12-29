@@ -48,7 +48,7 @@ Keep implementation details out of the map. Name only user paths, stable handles
 - [Bot loadout](./bot-loadout.md) covers bot item category toggles, server-guidelines gating, and persistence.
 - [Rules](./rules.md) covers rule checkboxes, C4 timer and molotov multiplier fields, validation limits, and reset.
 - [Console commands](./console-commands.md) covers quick copy commands, parameterized bot commands, roster/team buy controls, and copy feedback.
-- [Overview](./overview.md) covers game mode, difficulty, aim and grenade style cards, the Start CS2 button, file-check and patch status entries, and their dialogs.
-- [Local skins](./local-skins.md) covers equipment records, Online enable blocking, Bot install, uninstall preserving records, and Online auto-uninstall.
+- [Overview](./overview.md) covers game mode, Bot-only local skins checkbox states and navigation, difficulty, aim and grenade style cards, the Start CS2 button, file-check and patch status entries, and their dialogs.
+- [Local skins](./local-skins.md) covers equipment records, the Local skins feature switch, bot load preference, Online enable blocking, automatic install/uninstall reconciliation, uninstall preserving records, and CS2 running deferral.
 - [Upstream patch](./upstream-patch.md) covers patch status and check details, the upstream row in settings, install/update confirmation, pre-install backups, uninstall, and legacy adoption.
 - [Panel settings](./panel-settings.md) covers language, appearance, installation paths, backup locations, update checking, and the About card.

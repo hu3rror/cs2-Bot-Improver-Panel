@@ -250,7 +250,9 @@ components_flow() {
 	assert_absent "$plugin_manifest"
 	assert_absent "$config_path"
 
-	press_node checkBox "Enable local skin plugin"
+	press_node checkBox "Enable local skins"
+	press_node checkBox "Enable local skins in Bot mode"
+	press_node checkBox "Enable local skins in Bot mode"
 	wait_text "Switch to Bot mode"
 	assert_text "The local skin plugin only works in Bot mode. Switch this profile to Bot mode before enabling it. No changes were made."
 	assert_absent "$plugin_manifest"
@@ -268,7 +270,7 @@ components_flow() {
 	press_node treeItem "Local skins"
 	wait_text "Compatible"
 	assert_text "Not installed"
-	press_node checkBox "Enable local skin plugin"
+	press_node checkBox "Enable local skins in Bot mode"
 	wait_text "Local skin plugin installed and enabled."
 	assert_text "Enabled"
 	assert_file "$plugin_manifest"
@@ -315,7 +317,7 @@ components_flow() {
 	press_node treeItem "Local skins"
 	assert_text "Repair or reinstall the Local skin plugin."
 	save_state "components-repair-needed"
-	press_node checkBox "Enable local skin plugin"
+	press_node button "Install now"
 	wait_text "Local skin plugin installed and enabled."
 	assert_text "Enabled"
 	jq -e '.enabled == true and .version == "3.8.4" and .tag == "3.8.4"' "$plugin_manifest" >/dev/null ||
@@ -344,7 +346,7 @@ components_flow() {
 	assert_file "$CSGO/addons/counterstrikesharp/bin/win64/counterstrikesharp.dll"
 	assert_file "$STATE_DIR/components/upstream-patch/manifest.json"
 	save_state "components-repair-uninstall-complete"
-	press_node checkBox "Enable local skin plugin"
+	press_node checkBox "Enable local skins in Bot mode"
 	wait_text "Local skin plugin installed and enabled."
 	assert_file "$plugin_manifest"
 
@@ -367,7 +369,7 @@ components_flow() {
 	assert_file "$STATE_DIR/components/upstream-patch/manifest.json"
 	save_state "components-uninstalled-records-preserved"
 
-	press_node checkBox "Enable local skin plugin"
+	press_node checkBox "Enable local skins in Bot mode"
 	wait_text "Local skin plugin installed and enabled."
 	assert_file "$plugin_manifest"
 	press_node treeItem "Overview"

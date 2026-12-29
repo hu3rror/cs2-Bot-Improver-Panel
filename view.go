@@ -567,6 +567,40 @@ func (a *App) modeCard() {
 				OnChange(func() { a.applyMode(a.modeIdx.Peek()) })
 			ui.PrimaryButton(a.T("mode.launch")).OnClick(func() { a.launch() })
 		})
+		ui.Show(func() bool { return a.currentMode() == "bots" }, func() {
+			ui.Dynamic(func() { a.overviewLocalSkinsRow() })
+		})
+	})
+}
+
+func (a *App) overviewLocalSkinsRow() {
+	running := a.localSkinsCS2Running()
+	feature := a.localSkinsFeature.Get()
+	pref := a.localSkinsEnable.Get()
+	installed := a.localSkins.Get().Plugin.Installed
+	ui.Column().Style(s.Gap(currentTheme().Space(2))).Children(func() {
+		ui.Row().Style(s.Gap(currentTheme().Space(2.5)), s.Align(s.Center), s.Wrap(true)).Children(func() {
+			ui.Checkbox(a.localSkinsOverview, "").Label(a.T("skins.featureEnable")).Disabled(func() bool {
+				if running || !feature || !pref {
+					return true
+				}
+				return !installed
+			}).OnChange(func() { a.localSkinsOverviewChanged() })
+			if feature && pref && !installed {
+				ui.Text(a.T("skins.statusNotInstalled")).Style(s.Of(smallStyle(), s.TextColor(s.Palette.Warning)))
+			}
+			if !feature || !pref || (feature && pref && !installed) {
+				ui.Button(a.T("skins.openLocalSkins")).OnClick(func() { a.page.Set(pageLocalSkins) })
+			}
+		})
+		if running {
+			ui.Text(a.T("skins.overviewCs2Hint")).Style(s.Of(smallStyle(), s.TextColor(s.Palette.Warning)))
+		}
+		if !feature {
+			ui.Text(a.T("skins.overviewFeatureOff")).Style(s.Of(smallStyle(), s.TextColor(s.Palette.TextMuted)))
+		} else if !pref {
+			ui.Text(a.T("skins.overviewPreferenceOff")).Style(s.Of(smallStyle(), s.TextColor(s.Palette.TextMuted)))
+		}
 	})
 }
 
