@@ -7,6 +7,7 @@ import (
 	"os"
 	"path/filepath"
 	"sort"
+	"strings"
 )
 
 var (
@@ -44,12 +45,24 @@ var legacyLocalSkinInventoryRelPaths = []string{
 	LocalSkinRuntimeInventoryName,
 }
 
-func inspectLegacyLocalSkinInventories(csgo string) LocalSkinLegacyInspection {
+func inspectLegacyLocalSkinInventories(csgo, stateDir string) LocalSkinLegacyInspection {
 	inspection := LocalSkinLegacyInspection{Files: []string{}}
 	if csgo == "" {
 		return inspection
 	}
+	ownedGenerated := map[string]bool{}
+	if stateDir != "" {
+		manifest, found, err := LoadComponentManifest(stateDir, LocalSkinPluginComponentID)
+		if err == nil && found {
+			for _, f := range manifest.GeneratedFiles {
+				ownedGenerated[strings.ToLower(filepath.ToSlash(f.Path))] = true
+			}
+		}
+	}
 	for _, rel := range legacyLocalSkinInventoryRelPaths {
+		if ownedGenerated[strings.ToLower(rel)] {
+			continue
+		}
 		info, err := os.Lstat(filepath.Join(csgo, filepath.FromSlash(rel)))
 		if err == nil && info.Mode().IsRegular() {
 			inspection.Files = append(inspection.Files, rel)
@@ -91,7 +104,7 @@ func migrateLegacyLocalSkinsContext(ctx context.Context, request LocalSkinLegacy
 		}
 	}()
 
-	inspection := inspectLegacyLocalSkinInventories(csgo)
+	inspection := inspectLegacyLocalSkinInventories(csgo, stateDir)
 	if !inspection.Detected {
 		return result, ErrLegacyLocalSkinNotDetected
 	}

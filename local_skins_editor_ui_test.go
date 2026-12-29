@@ -79,6 +79,10 @@ func TestLocalSkinsPresetSavesEverySupportedSlot(t *testing.T) {
 		preset := core.SkinPresetsForSlot(slot.ID)[0]
 		a.localSkinsSlot.Set(slot.ID)
 		a.onLocalSkinsSlotChange()
+		if slot.Kind == core.SkinSlotKindTeam && preset.Team == "2" {
+			a.localSkinsTeam.Set(1)
+			a.onLocalSkinsTeamChange()
+		}
 		a.localSkinsPreset.Set(preset.ID)
 		a.loadLocalSkinsPresetForm()
 		tt.Frame()
@@ -409,7 +413,7 @@ func TestLocalSkinsSelectionSwitchesProjectionAndPersists(t *testing.T) {
 	if _, ok := doc[second]; ok {
 		t.Fatalf("second entry present while first selected: %s", projFirst.JSON)
 	}
-	if item := doc[first].Knives["2"]; item.Def == nil || *item.Def != 507 || item.Nametag != "first knife" {
+	if item := doc[first].Knives["3"]; item.Def == nil || *item.Def != 507 || item.Nametag != "first knife" {
 		t.Fatalf("first inventory = %+v", item)
 	}
 	a2 := newApp(a.cfgPath, a.cfg)

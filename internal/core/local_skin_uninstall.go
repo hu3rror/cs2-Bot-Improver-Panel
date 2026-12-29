@@ -3,7 +3,6 @@ package core
 import (
 	"context"
 	"errors"
-	"os"
 	"strings"
 )
 
@@ -30,13 +29,6 @@ func UninstallLocalSkinPluginWithProgress(ctx context.Context, csgo, stateDir st
 		componentID:   LocalSkinPluginComponentID,
 		gate:          gateLocalSkinUninstall,
 		incompleteErr: ErrLocalSkinUninstallIncomplete,
-		extraRemoved: func(stateDir string) []string {
-			runtimePath := LocalSkinRuntimeInventoryPath(stateDir)
-			if _, err := os.Stat(runtimePath); err == nil {
-				return []string{runtimePath}
-			}
-			return nil
-		},
 	}, progress)
 }
 
@@ -54,7 +46,7 @@ func localSkinManifestBlocksUpstream(m ComponentManifest) bool {
 		}
 	}
 	for _, f := range m.GeneratedFiles {
-		if strings.EqualFold(f.Path, LocalSkinPluginConfigRelPath) {
+		if strings.EqualFold(f.Path, LocalSkinPluginInventoryRelPath) {
 			return true
 		}
 	}

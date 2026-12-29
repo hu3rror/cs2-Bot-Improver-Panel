@@ -3,7 +3,6 @@ package core
 import (
 	"bytes"
 	"context"
-	"encoding/json"
 	"errors"
 	"net/http"
 	"os"
@@ -12,6 +11,20 @@ import (
 	"sync/atomic"
 	"testing"
 )
+
+func saveLocalSkinTestRecord(t *testing.T, csgo, stateDir, steamID string, inventory SkinInventory) SkinRecordStore {
+	t.Helper()
+	store, err := LoadSkinStore(stateDir)
+	if err != nil {
+		t.Fatal(err)
+	}
+	store.Records[steamID] = NormalizeSkinInventory(inventory)
+	store, err = SaveSkinStoreForGame(csgo, stateDir, store)
+	if err != nil {
+		t.Fatal(err)
+	}
+	return store
+}
 
 func localSkinInstallFixture(t *testing.T) (string, string) {
 	t.Helper()
@@ -104,7 +117,7 @@ func TestLocalSkinPluginInstallWritesOfflineConfigAndOwnedManifest(t *testing.T)
 			}
 		}
 	}
-	if len(manifest.GeneratedFiles) != 1 || manifest.GeneratedFiles[0].Path != LocalSkinPluginConfigRelPath {
+	if len(manifest.GeneratedFiles) != 1 || manifest.GeneratedFiles[0].Path != LocalSkinPluginInventoryRelPath {
 		t.Fatalf("generated files = %+v", manifest.GeneratedFiles)
 	}
 	for _, dir := range manifest.CreatedDirectories {
@@ -114,45 +127,19 @@ func TestLocalSkinPluginInstallWritesOfflineConfigAndOwnedManifest(t *testing.T)
 			}
 		}
 	}
-	configPath := filepath.Join(csgo, filepath.FromSlash(LocalSkinPluginConfigRelPath))
-	rawConfig, err := os.ReadFile(configPath)
+	inventoryPath := LocalSkinPluginInventoryPath(csgo)
+	if result.RuntimeInventoryPath != inventoryPath {
+		t.Fatalf("runtime inventory path = %q, want %q", result.RuntimeInventoryPath, inventoryPath)
+	}
+	runtimeData, err := os.ReadFile(inventoryPath)
 	if err != nil {
-		t.Fatal(err)
+		t.Fatalf("plugin inventory missing: %v", err)
 	}
-	var cfg map[string]any
-	if err := json.Unmarshal(rawConfig, &cfg); err != nil {
-		t.Fatalf("config JSON: %v\n%s", err, rawConfig)
+	if _, err := os.Stat(LocalSkinPluginInventoryPath(csgo) + ".bak"); !errors.Is(err, os.ErrNotExist) {
+		t.Fatalf("unexpected backup: %v", err)
 	}
-	inventoryPath, _ := cfg["invsim_file"].(string)
-	runtimePath := LocalSkinRuntimeInventoryPath(stateDir)
-	if !filepath.IsAbs(inventoryPath) || inventoryPath != runtimePath {
-		t.Fatalf("invsim_file = %q, want %q", inventoryPath, runtimePath)
-	}
-	if !strings.HasPrefix(inventoryPath, stateDir) {
-		t.Fatalf("invsim_file outside state dir: %q", inventoryPath)
-	}
-	checks := map[string]any{
-		"invsim_url":                           LocalSkinOfflineRemoteURL,
-		"invsim_apikey":                        "",
-		"invsim_ws_enabled":                    false,
-		"invsim_wslogin":                       false,
-		"invsim_persist_inventory":             false,
-		"invsim_spray_enabled":                 false,
-		"invsim_public_api_stattrak_increment": false,
-		"invsim_public_api_spray_consume":      false,
-	}
-	for k, want := range checks {
-		got, ok := cfg[k]
-		if !ok || got != want {
-			t.Fatalf("config %s = %#v (present=%v), want %#v", k, got, ok, want)
-		}
-	}
-	if _, err := os.Stat(filepath.Join(stateDir, "inventories.json")); !errors.Is(err, os.ErrNotExist) {
-		t.Fatalf("unexpected inventories.json in state root: %v", err)
-	}
-	runtimeData, err := os.ReadFile(runtimePath)
-	if err != nil {
-		t.Fatalf("runtime inventory missing: %v", err)
+	if _, err := os.Stat(filepath.Join(csgo, "addons/counterstrikesharp/configs/plugins/InventorySimulator/InventorySimulator.json")); !errors.Is(err, os.ErrNotExist) {
+		t.Fatalf("unexpected ignored config file: %v", err)
 	}
 	store, err := LoadSkinStore(stateDir)
 	if err != nil {
@@ -353,7 +340,7 @@ func TestLocalSkinPluginInstallRollbackRemovesResidue(t *testing.T) {
 		"addons/counterstrikesharp/plugins/InventorySimulator/InventorySimulator.dll",
 		"addons/counterstrikesharp/plugins/InventorySimulator/lang/en.json",
 		"addons/counterstrikesharp/gamedata/inventory-simulator.json",
-		LocalSkinPluginConfigRelPath,
+		LocalSkinPluginInventoryRelPath,
 	} {
 		if _, err := os.Stat(filepath.Join(csgo, filepath.FromSlash(rel))); !errors.Is(err, os.ErrNotExist) {
 			t.Fatalf("residue left at %s: %v", rel, err)
@@ -362,7 +349,7 @@ func TestLocalSkinPluginInstallRollbackRemovesResidue(t *testing.T) {
 	if _, err := os.Stat(ComponentManifestPath(stateDir, LocalSkinPluginComponentID)); !errors.Is(err, os.ErrNotExist) {
 		t.Fatalf("manifest left after rollback: %v", err)
 	}
-	if _, err := os.Stat(LocalSkinRuntimeInventoryPath(stateDir)); !errors.Is(err, os.ErrNotExist) {
+	if _, err := os.Stat(LocalSkinPluginInventoryPath(csgo)); !errors.Is(err, os.ErrNotExist) {
 		t.Fatalf("runtime inventory left after rollback: %v", err)
 	}
 	assertSentinelsUnchanged(t, csgo, sentinels)
@@ -405,15 +392,12 @@ func TestLocalSkinRuntimeInventoryRegeneratesOnStoreSaveWhenInstalled(t *testing
 			"2": {Def: ptrInt(507), Paint: ptrInt(1234), Wear: ptrFloat(0.05), Seed: ptrInt(321)},
 		},
 	}
-	store, err := SaveSkinRecord(stateDir, "76561198000000001", inventory)
-	if err != nil {
-		t.Fatal(err)
-	}
+	store := saveLocalSkinTestRecord(t, csgo, stateDir, "76561198000000001", inventory)
 	projection, err := ProjectSkinInventory(store)
 	if err != nil {
 		t.Fatal(err)
 	}
-	got, err := os.ReadFile(LocalSkinRuntimeInventoryPath(stateDir))
+	got, err := os.ReadFile(LocalSkinPluginInventoryPath(csgo))
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -476,19 +460,16 @@ func TestLocalSkinRuntimeInventoryRegeneratesWhenInstalledAndDisabled(t *testing
 	if err := SaveComponentManifest(stateDir, manifest); err != nil {
 		t.Fatal(err)
 	}
-	store, err := SaveSkinRecord(stateDir, "76561198000000001", SkinInventory{
+	store := saveLocalSkinTestRecord(t, csgo, stateDir, "76561198000000001", SkinInventory{
 		Knives: map[string]SkinInventoryItem{
 			"2": {Def: ptrInt(507), Paint: ptrInt(99), Wear: ptrFloat(0.1), Seed: ptrInt(7)},
 		},
 	})
-	if err != nil {
-		t.Fatal(err)
-	}
 	want, err := LocalSkinRuntimeInventoryBytes(store)
 	if err != nil {
 		t.Fatal(err)
 	}
-	got, err := os.ReadFile(LocalSkinRuntimeInventoryPath(stateDir))
+	got, err := os.ReadFile(LocalSkinPluginInventoryPath(csgo))
 	if err != nil {
 		t.Fatal(err)
 	}

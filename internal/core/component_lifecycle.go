@@ -19,7 +19,7 @@ type ComponentLifecycleService interface {
 	AdoptLegacyUpstreamPatch(context.Context, LegacyUpstreamPatchAdoptionRequest, func(int64, int64)) (LegacyUpstreamPatchAdoptionResult, error)
 	InspectLocalSkins(string, string) LocalSkinsInspection
 	ReadLocalSkinsStore(string) (SkinRecordStore, error)
-	SaveLocalSkinsStore(string, SkinRecordStore) (SkinRecordStore, error)
+	SaveLocalSkinsStore(string, string, SkinRecordStore) (SkinRecordStore, error)
 	EnableLocalSkinPlugin(context.Context, LocalSkinPluginEnableRequest, func(int64, int64)) (LocalSkinPluginInstallResult, error)
 	UninstallLocalSkinPlugin(context.Context, LocalSkinPluginUninstallRequest, func(int64, int64)) (LocalSkinPluginUninstallResult, error)
 	MigrateLegacyLocalSkins(context.Context, LocalSkinLegacyMigrationRequest, func(int64, int64)) (LocalSkinLegacyMigrationResult, error)
@@ -110,8 +110,8 @@ func (s componentLifecycleService) ReadLocalSkinsStore(stateDir string) (SkinRec
 	return LoadSkinStore(stateDir)
 }
 
-func (s componentLifecycleService) SaveLocalSkinsStore(stateDir string, store SkinRecordStore) (SkinRecordStore, error) {
-	return SaveSkinStore(stateDir, store)
+func (s componentLifecycleService) SaveLocalSkinsStore(csgo, stateDir string, store SkinRecordStore) (SkinRecordStore, error) {
+	return SaveSkinStoreForGame(csgo, stateDir, store)
 }
 
 func (s componentLifecycleService) MigrateLegacyLocalSkins(ctx context.Context, request LocalSkinLegacyMigrationRequest, progress func(int64, int64)) (LocalSkinLegacyMigrationResult, error) {

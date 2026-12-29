@@ -1,8 +1,11 @@
 package core
 
 import (
+	"archive/zip"
+	"bytes"
 	"crypto/sha256"
 	"encoding/hex"
+	"io"
 	"os"
 	"path/filepath"
 	"strings"
@@ -15,8 +18,8 @@ func TestBundledLocalSkinPluginPayloadVerifiesAndInspects(t *testing.T) {
 		status.SourceCommit != "0fa7549f2bb84c9bc07d0762eb2e23c2f8425df6" ||
 		status.EvaluatedCommit != "22d6c4272e13f6ea5e64e492b5ffe37f64089b0e" ||
 		status.ArchiveName != "InventorySimulator-v3.8.4.zip" ||
-		status.ArchiveSize != 84979 ||
-		status.SHA256 != "3529cf1d032d710e051a5cd21afbaed436d3eb6aee47dd1d0dbaa5dca30c10ca" ||
+		status.ArchiveSize != 78688 ||
+		status.SHA256 != "2c10a8ea1026c2e054aa7928a958a01b1695261381266ceb18c5459662268783" ||
 		status.ChecksumStatus != LocalSkinPluginChecksumVerified {
 		t.Fatalf("bundled payload status = %+v", status)
 	}
@@ -55,6 +58,34 @@ func TestBundledLocalSkinPluginPayloadVerifiesAndInspects(t *testing.T) {
 			}
 		}
 	}
+}
+
+func TestBundledLocalSkinPluginCarriesStartupSafetyPatch(t *testing.T) {
+	archive := bundledLocalSkinPluginArchive()
+	zr, err := zip.NewReader(bytes.NewReader(archive), int64(len(archive)))
+	if err != nil {
+		t.Fatal(err)
+	}
+	const dllPath = "addons/counterstrikesharp/plugins/InventorySimulator/InventorySimulator.dll"
+	for _, f := range zr.File {
+		if f.Name != dllPath {
+			continue
+		}
+		rc, err := f.Open()
+		if err != nil {
+			t.Fatal(err)
+		}
+		data, err := io.ReadAll(rc)
+		rc.Close()
+		if err != nil {
+			t.Fatal(err)
+		}
+		if !bytes.Contains(data, []byte("defer-getplayers-until-hotreload")) {
+			t.Fatal("bundled plugin DLL lacks the startup-safety patch; initial Load must not enumerate players before CS2 globals are initialized")
+		}
+		return
+	}
+	t.Fatalf("plugin archive missing %s", dllPath)
 }
 
 func TestThirdPartyNoticesIncludeLocalSkinPluginLicense(t *testing.T) {

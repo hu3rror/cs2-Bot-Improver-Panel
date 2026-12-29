@@ -11,8 +11,8 @@ const (
 	LocalSkinPluginSourceCommit     = "0fa7549f2bb84c9bc07d0762eb2e23c2f8425df6"
 	LocalSkinPluginEvaluatedCommit  = "22d6c4272e13f6ea5e64e492b5ffe37f64089b0e"
 	LocalSkinPluginArchiveName      = "InventorySimulator-v" + LocalSkinPluginVersion + ".zip"
-	LocalSkinPluginArchiveSize      = int64(84979)
-	LocalSkinPluginArchiveSHA256    = "3529cf1d032d710e051a5cd21afbaed436d3eb6aee47dd1d0dbaa5dca30c10ca"
+	LocalSkinPluginArchiveSize      = int64(78688)
+	LocalSkinPluginArchiveSHA256    = "2c10a8ea1026c2e054aa7928a958a01b1695261381266ceb18c5459662268783"
 	LocalSkinPluginChecksumVerified = "verified"
 	LocalSkinPluginChecksumMismatch = "mismatch"
 )

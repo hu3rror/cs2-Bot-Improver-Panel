@@ -170,8 +170,16 @@ func SaveSkinStore(stateDir string, store SkinRecordStore) (SkinRecordStore, err
 	if err := WriteFileAtomic(SkinStorePath(stateDir), data, 0o644); err != nil {
 		return SkinRecordStore{}, fmt.Errorf("skin record store write: %w", err)
 	}
-	if err := regenerateLocalSkinRuntimeInventory(stateDir); err != nil {
-		return SkinRecordStore{}, fmt.Errorf("local skin runtime inventory write: %w", err)
+	return store, nil
+}
+
+func SaveSkinStoreForGame(csgo, stateDir string, store SkinRecordStore) (SkinRecordStore, error) {
+	store, err := SaveSkinStore(stateDir, store)
+	if err != nil {
+		return SkinRecordStore{}, err
+	}
+	if err := syncLocalSkinPluginInventory(csgo, stateDir, store); err != nil {
+		return SkinRecordStore{}, fmt.Errorf("local skin plugin inventory write: %w", err)
 	}
 	return store, nil
 }

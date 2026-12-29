@@ -175,11 +175,11 @@ func (f *fakeUpstreamService) ReadLocalSkinsStore(stateDir string) (core.SkinRec
 	return core.LoadSkinStore(stateDir)
 }
 
-func (f *fakeUpstreamService) SaveLocalSkinsStore(stateDir string, store core.SkinRecordStore) (core.SkinRecordStore, error) {
+func (f *fakeUpstreamService) SaveLocalSkinsStore(csgo, stateDir string, store core.SkinRecordStore) (core.SkinRecordStore, error) {
 	if f.saveLocalSkinsFn != nil {
 		return f.saveLocalSkinsFn(stateDir, store)
 	}
-	return core.SaveSkinStore(stateDir, store)
+	return core.SaveSkinStoreForGame(csgo, stateDir, store)
 }
 
 func (f *fakeUpstreamService) EnableLocalSkinPlugin(ctx context.Context, request core.LocalSkinPluginEnableRequest, progress func(int64, int64)) (core.LocalSkinPluginInstallResult, error) {

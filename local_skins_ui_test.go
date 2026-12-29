@@ -125,7 +125,7 @@ func TestLocalSkinsPageSavesKnifeAndRestartNotice(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	item := store.Records[id].Knives["2"]
+	item := store.Records[id].Knives["3"]
 	if item.Def == nil || *item.Def != 507 || item.Paint == nil || *item.Paint != 1234 ||
 		item.Wear == nil || *item.Wear != 0.05 || item.Seed == nil || *item.Seed != 321 ||
 		item.Nametag != "test knife" || item.StatTrak == nil || *item.StatTrak != 12 {
@@ -148,7 +148,7 @@ func TestLocalSkinsPageSavesKnifeAndRestartNotice(t *testing.T) {
 	a2 := newApp(a.cfgPath, a.cfg)
 	a2.refresh(true)
 	loaded := a2.localSkinsStore.Peek()
-	got := loaded.Records[id].Knives["2"]
+	got := loaded.Records[id].Knives["3"]
 	if got.Def == nil || *got.Def != 507 || got.Nametag != "test knife" || got.StatTrak == nil || *got.StatTrak != 12 {
 		t.Fatalf("restart reload = %+v", got)
 	}

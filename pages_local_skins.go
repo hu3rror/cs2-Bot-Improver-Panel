@@ -123,7 +123,10 @@ func parseOptionalFloat(raw string) (*float64, bool) {
 }
 
 func (a *App) localSkinsTeamKey() string {
-	return strconv.Itoa(a.localSkinsTeam.Peek() + 2)
+	if a.localSkinsTeam.Peek() == 0 {
+		return "3"
+	}
+	return "2"
 }
 
 func localSkinsSlotIDs() []string {
@@ -302,11 +305,6 @@ func (a *App) loadLocalSkinsPresetForm() {
 	if preset.Slot != a.localSkinsSlot.Peek() {
 		a.localSkinsSlot.Set(preset.Slot)
 	}
-	if preset.Team != "" {
-		if v, err := strconv.Atoi(preset.Team); err == nil && v >= 2 && v <= 3 {
-			a.localSkinsTeam.Set(v - 2)
-		}
-	}
 	if preset.Key != "" {
 		a.localSkinsKey.Set(preset.Key)
 	}
@@ -365,7 +363,7 @@ func (a *App) refreshLocalSkins(syncForm bool) {
 func (a *App) selectLocalSkinsAccount(id string) {
 	store := a.localSkinsStore.Peek()
 	store.SelectedSteamID = id
-	saved, err := a.components.SaveLocalSkinsStore(a.stateDir(), store)
+	saved, err := a.components.SaveLocalSkinsStore(a.csgoPath(), a.stateDir(), store)
 	if err != nil {
 		a.localSkinsError.Set(a.T("skins.saveFailed"))
 		return
@@ -387,7 +385,7 @@ func (a *App) useLocalSkinsManualSteamID() {
 	store := a.localSkinsStore.Peek()
 	store.SelectedSteamID = id
 	store.ManualSteamID = id
-	saved, err := a.components.SaveLocalSkinsStore(a.stateDir(), store)
+	saved, err := a.components.SaveLocalSkinsStore(a.csgoPath(), a.stateDir(), store)
 	if err != nil {
 		a.localSkinsError.Set(a.T("skins.saveFailed"))
 		return
@@ -592,7 +590,7 @@ func (a *App) saveLocalSkinsEquipment() {
 	}
 	store.Records[selection.Selected] = inventory
 	store.SelectedSteamID = selection.Selected
-	saved, err := a.components.SaveLocalSkinsStore(a.stateDir(), store)
+	saved, err := a.components.SaveLocalSkinsStore(a.csgoPath(), a.stateDir(), store)
 	if err != nil {
 		a.localSkinsError.Set(a.T("skins.saveFailed"))
 		return

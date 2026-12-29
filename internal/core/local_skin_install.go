@@ -6,7 +6,6 @@ import (
 	"context"
 	"crypto/sha256"
 	"encoding/hex"
-	"encoding/json"
 	"errors"
 	"fmt"
 	"io"
@@ -18,10 +17,8 @@ import (
 )
 
 const (
-	LocalSkinPluginConfigRelPath  = "addons/counterstrikesharp/configs/plugins/InventorySimulator/InventorySimulator.json"
-	LocalSkinRuntimeInventoryName = "inventories.json"
-	LocalSkinOfflineRemoteURL     = "http://127.0.0.1:9"
-	LocalSkinPluginRuntimeSubdir  = "runtime"
+	LocalSkinPluginInventoryRelPath = "addons/counterstrikesharp/configs/plugins/InventorySimulator/inventories.json"
+	LocalSkinRuntimeInventoryName   = "inventories.json"
 )
 
 var (
@@ -52,97 +49,13 @@ type LocalSkinPluginInstallResult struct {
 	Installed            bool     `json:"installed"`
 	Enabled              bool     `json:"enabled"`
 	ManifestPath         string   `json:"manifest_path,omitempty"`
-	ConfigPath           string   `json:"config_path,omitempty"`
 	RuntimeInventoryPath string   `json:"runtime_inventory_path,omitempty"`
 	InstalledFiles       []string `json:"installed_files,omitempty"`
 	CreatedDirectories   []string `json:"created_directories,omitempty"`
 }
 
-type LocalSkinPluginOfflineConfig struct {
-	URL                        string `json:"invsim_url"`
-	APIKey                     string `json:"invsim_apikey"`
-	File                       string `json:"invsim_file"`
-	WsEnabled                  bool   `json:"invsim_ws_enabled"`
-	WsImmediately              bool   `json:"invsim_ws_immediately"`
-	WsCooldown                 int    `json:"invsim_ws_cooldown"`
-	ChatPrefix                 string `json:"invsim_chat_prefix"`
-	WsURLPrintFormat           string `json:"invsim_ws_url_print_format"`
-	WsLogin                    bool   `json:"invsim_wslogin"`
-	PersistInventory           bool   `json:"invsim_persist_inventory"`
-	RequireInventory           bool   `json:"invsim_require_inventory"`
-	SprayEnabled               bool   `json:"invsim_spray_enabled"`
-	SprayOnUse                 bool   `json:"invsim_spray_on_use"`
-	SprayCooldown              int    `json:"invsim_spray_cooldown"`
-	SprayChangerEnabled        bool   `json:"invsim_spraychanger_enabled"`
-	PublicAPIStatTrakIncrement bool   `json:"invsim_public_api_stattrak_increment"`
-	PublicAPISprayConsume      bool   `json:"invsim_public_api_spray_consume"`
-	StatTrakIgnoreBots         bool   `json:"invsim_stattrak_ignore_bots"`
-	FallbackTeam               bool   `json:"invsim_fallback_team"`
-	LoadoutEnabled             bool   `json:"invsim_loadout_enabled"`
-	MinModels                  int    `json:"invsim_minmodels"`
-	PetEnabled                 bool   `json:"invsim_pet_enabled"`
-	PetImmortal                bool   `json:"invsim_pet_immortal"`
-	PetFreeRoam                bool   `json:"invsim_pet_free_roam"`
-	PetRespawn                 bool   `json:"invsim_pet_respawn"`
-	PetRespawnWarmupOnly       bool   `json:"invsim_pet_respawn_warmup_only"`
-}
-
-func LocalSkinRuntimeInventoryPath(stateDir string) string {
-	return filepath.Join(ComponentDir(stateDir, LocalSkinPluginComponentID), LocalSkinPluginRuntimeSubdir, LocalSkinRuntimeInventoryName)
-}
-
-func LocalSkinPluginConfigPath(csgo string) string {
-	return filepath.Join(csgo, filepath.FromSlash(LocalSkinPluginConfigRelPath))
-}
-
-func LocalSkinOfflineConfig(stateDir string) LocalSkinPluginOfflineConfig {
-	return LocalSkinPluginOfflineConfig{
-		URL:                        LocalSkinOfflineRemoteURL,
-		APIKey:                     "",
-		File:                       LocalSkinRuntimeInventoryPath(stateDir),
-		WsEnabled:                  false,
-		WsImmediately:              false,
-		WsCooldown:                 30,
-		ChatPrefix:                 "",
-		WsURLPrintFormat:           "{Host}",
-		WsLogin:                    false,
-		PersistInventory:           false,
-		RequireInventory:           false,
-		SprayEnabled:               false,
-		SprayOnUse:                 false,
-		SprayCooldown:              30,
-		SprayChangerEnabled:        false,
-		PublicAPIStatTrakIncrement: false,
-		PublicAPISprayConsume:      false,
-		StatTrakIgnoreBots:         true,
-		FallbackTeam:               false,
-		LoadoutEnabled:             true,
-		MinModels:                  0,
-		PetEnabled:                 true,
-		PetImmortal:                false,
-		PetFreeRoam:                false,
-		PetRespawn:                 false,
-		PetRespawnWarmupOnly:       true,
-	}
-}
-
-func marshalLocalSkinOfflineConfig(stateDir string) ([]byte, error) {
-	if strings.TrimSpace(stateDir) == "" {
-		return nil, errors.New("state directory not set")
-	}
-	cfg := LocalSkinOfflineConfig(stateDir)
-	if !filepath.IsAbs(cfg.File) {
-		abs, err := filepath.Abs(cfg.File)
-		if err != nil {
-			return nil, err
-		}
-		cfg.File = abs
-	}
-	data, err := json.MarshalIndent(cfg, "", "  ")
-	if err != nil {
-		return nil, fmt.Errorf("encode local skin plugin config: %w", err)
-	}
-	return append(data, 0x0a), nil
+func LocalSkinPluginInventoryPath(csgo string) string {
+	return filepath.Join(csgo, filepath.FromSlash(LocalSkinPluginInventoryRelPath))
 }
 
 func LocalSkinRuntimeInventoryBytes(store SkinRecordStore) ([]byte, error) {
@@ -156,8 +69,52 @@ func LocalSkinRuntimeInventoryBytes(store SkinRecordStore) ([]byte, error) {
 	return append([]byte(nil), projection.JSON...), nil
 }
 
-func regenerateLocalSkinRuntimeInventory(stateDir string) error {
-	if stateDir == "" {
+func manifestOwnsGeneratedFile(manifest ComponentManifest, rel string) bool {
+	for _, f := range manifest.GeneratedFiles {
+		if strings.EqualFold(filepath.ToSlash(f.Path), rel) {
+			return true
+		}
+	}
+	return false
+}
+
+func syncLocalSkinPluginInventory(csgo, stateDir string, store SkinRecordStore) error {
+	if strings.TrimSpace(csgo) == "" || stateDir == "" {
+		return nil
+	}
+	manifest, found, err := LoadComponentManifest(stateDir, LocalSkinPluginComponentID)
+	if err != nil {
+		return err
+	}
+	if !found || !manifestOwnsGeneratedFile(manifest, LocalSkinPluginInventoryRelPath) {
+		return nil
+	}
+	data, err := LocalSkinRuntimeInventoryBytes(store)
+	if err != nil {
+		return err
+	}
+	target := LocalSkinPluginInventoryPath(csgo)
+	if err := WriteFileAtomic(target, data, 0o644); err != nil {
+		return err
+	}
+	size, sum, err := fileChecksum(target)
+	if err != nil {
+		return err
+	}
+	for i := range manifest.GeneratedFiles {
+		if strings.EqualFold(filepath.ToSlash(manifest.GeneratedFiles[i].Path), LocalSkinPluginInventoryRelPath) {
+			manifest.GeneratedFiles[i].Size = size
+			manifest.GeneratedFiles[i].SHA256 = sum
+		}
+	}
+	if err := ValidateComponentManifest(manifest); err != nil {
+		return err
+	}
+	return SaveComponentManifest(stateDir, manifest)
+}
+
+func regenerateLocalSkinRuntimeInventory(csgo, stateDir string) error {
+	if csgo == "" || stateDir == "" {
 		return nil
 	}
 	_, found, err := LoadComponentManifest(stateDir, LocalSkinPluginComponentID)
@@ -171,11 +128,7 @@ func regenerateLocalSkinRuntimeInventory(stateDir string) error {
 	if err != nil {
 		return err
 	}
-	data, err := LocalSkinRuntimeInventoryBytes(store)
-	if err != nil {
-		return err
-	}
-	return WriteFileAtomic(LocalSkinRuntimeInventoryPath(stateDir), data, 0o644)
+	return syncLocalSkinPluginInventory(csgo, stateDir, store)
 }
 
 type localSkinBundleFile struct {
@@ -248,22 +201,22 @@ func readLocalSkinBundle(archive []byte) ([]localSkinBundleFile, error) {
 	return files, nil
 }
 
-func preflightLocalSkinPluginInstall(csgo, stateDir string, archive []byte) ([]localSkinBundleFile, []byte, error) {
+func preflightLocalSkinPluginInstall(csgo, stateDir string, archive []byte) ([]localSkinBundleFile, error) {
 	if strings.TrimSpace(csgo) == "" {
-		return nil, nil, errors.New("CS2 directory not set")
+		return nil, errors.New("CS2 directory not set")
 	}
 	if strings.TrimSpace(stateDir) == "" {
-		return nil, nil, errors.New("state directory not set")
+		return nil, errors.New("state directory not set")
 	}
 	if upstreamCS2Running() {
-		return nil, nil, ErrLocalSkinCS2Running
+		return nil, ErrLocalSkinCS2Running
 	}
-	if legacy := inspectLegacyLocalSkinInventories(csgo); legacy.Detected {
-		return nil, nil, fmt.Errorf("%w: %w (%s): legacy relative inventories.json files exist; upstream prefers them over the Panel absolute invsim_file. Migrate or remove the legacy files before enabling Local skins.", ErrLocalSkinPluginBlocked, ErrLegacyLocalSkinInventories, strings.Join(legacy.Files, ", "))
+	if legacy := inspectLegacyLocalSkinInventories(csgo, stateDir); legacy.Detected {
+		return nil, fmt.Errorf("%w: %w (%s): legacy inventories.json files exist; migrate or remove the legacy files before enabling Local skins.", ErrLocalSkinPluginBlocked, ErrLegacyLocalSkinInventories, strings.Join(legacy.Files, ", "))
 	}
 	payload := InspectLocalSkinPluginPayload(archive)
 	if payload.ChecksumStatus != LocalSkinPluginChecksumVerified {
-		return nil, nil, ErrLocalSkinPluginChecksum
+		return nil, ErrLocalSkinPluginChecksum
 	}
 	compatibility := InspectLocalSkinCompatibility(csgo, stateDir)
 	blocking := make([]string, 0, len(compatibility.BlockingReasons))
@@ -279,23 +232,19 @@ func preflightLocalSkinPluginInstall(csgo, stateDir string, archive []byte) ([]l
 		blocking = append(blocking, reason.Code)
 	}
 	if !compatibility.Compatible && len(blocking) > 0 {
-		return nil, nil, fmt.Errorf("%w: %s", ErrLocalSkinPluginBlocked, strings.Join(blocking, "; "))
+		return nil, fmt.Errorf("%w: %s", ErrLocalSkinPluginBlocked, strings.Join(blocking, "; "))
 	}
 	if !compatibility.Compatible && len(compatibility.BlockingReasons) == 0 {
-		return nil, nil, fmt.Errorf("%w: local skin compatibility checks failed", ErrLocalSkinPluginBlocked)
+		return nil, fmt.Errorf("%w: local skin compatibility checks failed", ErrLocalSkinPluginBlocked)
 	}
 	files, err := readLocalSkinBundle(archive)
 	if err != nil {
-		return nil, nil, err
+		return nil, err
 	}
-	configData, err := marshalLocalSkinOfflineConfig(stateDir)
-	if err != nil {
-		return nil, nil, err
-	}
-	return files, configData, nil
+	return files, nil
 }
 
-func buildLocalSkinManifest(csgo string, files []localSkinBundleFile, configPath string, tx *componentTransaction, createdDirs map[string]bool) (ComponentManifest, error) {
+func buildLocalSkinManifest(csgo string, files []localSkinBundleFile, generatedRel string, tx *componentTransaction, createdDirs map[string]bool) (ComponentManifest, error) {
 	owned := make([]ManifestFile, 0, len(files))
 	for _, f := range files {
 		if err := checkInstallTarget(csgo, f.Rel); err != nil {
@@ -312,15 +261,15 @@ func buildLocalSkinManifest(csgo string, files []localSkinBundleFile, configPath
 		owned = append(owned, ManifestFile{Path: f.Rel, Size: size, SHA256: sum})
 	}
 	generated := []ManifestFile{}
-	if err := checkInstallTarget(csgo, configPath); err != nil {
+	if err := checkInstallTarget(csgo, generatedRel); err != nil {
 		return ComponentManifest{}, err
 	}
-	configTarget := filepath.Join(csgo, filepath.FromSlash(configPath))
-	configSize, configSum, err := fileChecksum(configTarget)
+	generatedTarget := filepath.Join(csgo, filepath.FromSlash(generatedRel))
+	generatedSize, generatedSum, err := fileChecksum(generatedTarget)
 	if err != nil {
-		return ComponentManifest{}, fmt.Errorf("generated file verification failed for local skin plugin config: %v", err)
+		return ComponentManifest{}, fmt.Errorf("generated file verification failed for local skin plugin inventory: %v", err)
 	}
-	generated = append(generated, ManifestFile{Path: configPath, Size: configSize, SHA256: configSum})
+	generated = append(generated, ManifestFile{Path: generatedRel, Size: generatedSize, SHA256: generatedSum})
 	createdSet := map[string]bool{}
 	for abs := range createdDirs {
 		info, err := os.Lstat(abs)
@@ -404,7 +353,7 @@ func installLocalSkinPluginArchive(ctx context.Context, csgo, stateDir string, a
 	if err := ctx.Err(); err != nil {
 		return result, err
 	}
-	files, configData, err := preflightLocalSkinPluginInstall(csgo, stateDir, archive)
+	files, err := preflightLocalSkinPluginInstall(csgo, stateDir, archive)
 	if err != nil {
 		return result, err
 	}
@@ -430,22 +379,32 @@ func installLocalSkinPluginArchive(ctx context.Context, csgo, stateDir string, a
 			}
 		}
 		if verified {
-			if err := regenerateLocalSkinRuntimeInventory(stateDir); err != nil {
+			if err := regenerateLocalSkinRuntimeInventory(csgo, stateDir); err != nil {
 				return result, err
 			}
 			result.Installed = true
 			result.Enabled = true
 			result.ManifestPath = ComponentManifestPath(stateDir, LocalSkinPluginComponentID)
-			result.ConfigPath = LocalSkinPluginConfigPath(csgo)
-			result.RuntimeInventoryPath = LocalSkinRuntimeInventoryPath(stateDir)
+			result.RuntimeInventoryPath = LocalSkinPluginInventoryPath(csgo)
 			return result, nil
 		}
+	}
+	store, err := LoadSkinStore(stateDir)
+	if err != nil {
+		return result, err
+	}
+	inventoryData, err := LocalSkinRuntimeInventoryBytes(store)
+	if err != nil {
+		return result, err
+	}
+	if ctx.Err() != nil {
+		return result, ctx.Err()
 	}
 	targets := make([]string, 0, len(files)+1)
 	for _, f := range files {
 		targets = append(targets, f.Rel)
 	}
-	targets = append(targets, LocalSkinPluginConfigRelPath)
+	targets = append(targets, LocalSkinPluginInventoryRelPath)
 	sort.Strings(targets)
 	if err := CheckComponentTargetOwnership(stateDir, LocalSkinPluginComponentID, targets); err != nil {
 		return result, err
@@ -467,36 +426,10 @@ func installLocalSkinPluginArchive(ctx context.Context, csgo, stateDir string, a
 	if err != nil {
 		return result, errors.Join(err, removeTrackedDirs(createdDirs))
 	}
-	runtimePath := LocalSkinRuntimeInventoryPath(stateDir)
-	runtimeExisted := false
-	var priorRuntime []byte
-	if info, statErr := os.Lstat(runtimePath); statErr == nil {
-		if !info.Mode().IsRegular() {
-			cause := fmt.Errorf("local skin runtime inventory write: %s is not a regular file", runtimePath)
-			return result, errors.Join(cause, tx.rollback(cause, createdDirs))
-		}
-		data, readErr := os.ReadFile(runtimePath)
-		if readErr != nil {
-			cause := fmt.Errorf("local skin runtime inventory write: %w", readErr)
-			return result, errors.Join(cause, tx.rollback(cause, createdDirs))
-		}
-		runtimeExisted = true
-		priorRuntime = data
-	} else if !errors.Is(statErr, os.ErrNotExist) {
-		return result, errors.Join(statErr, tx.rollback(statErr, createdDirs))
-	}
 	rollback := func(cause error) error {
-		var runtimeErr error
-		if runtimeExisted {
-			if err := WriteFileAtomic(runtimePath, priorRuntime, 0o644); err != nil {
-				runtimeErr = err
-			}
-		} else if err := os.Remove(runtimePath); err != nil && !errors.Is(err, os.ErrNotExist) {
-			runtimeErr = err
-		}
-		return errors.Join(cause, tx.rollback(cause, createdDirs), runtimeErr)
+		return tx.rollback(cause, createdDirs)
 	}
-	total := int64(len(configData))
+	total := int64(len(inventoryData))
 	for _, f := range files {
 		total += f.Size
 	}
@@ -520,41 +453,27 @@ func installLocalSkinPluginArchive(ctx context.Context, csgo, stateDir string, a
 			progress(done, total)
 		}
 	}
-	if err := callLocalSkinInstallHook("config", LocalSkinPluginConfigRelPath); err != nil {
-		return result, rollback(err)
-	}
-	if err := ensureInstallDirs(csgo, path.Dir(LocalSkinPluginConfigRelPath), createdDirs); err != nil {
-		return result, rollback(err)
-	}
-	configTarget := filepath.Join(csgo, filepath.FromSlash(LocalSkinPluginConfigRelPath))
-	if err := WriteFileAtomic(configTarget, configData, 0o644); err != nil {
-		return result, rollback(err)
-	}
-	done += int64(len(configData))
-	if progress != nil {
-		progress(done, total)
-	}
 	if upstreamCS2Running() {
 		return result, rollback(ErrLocalSkinCS2Running)
 	}
-	if err := callLocalSkinInstallHook("inventory", LocalSkinRuntimeInventoryName); err != nil {
+	if err := callLocalSkinInstallHook("inventory", LocalSkinPluginInventoryRelPath); err != nil {
 		return result, rollback(err)
 	}
-	store, err := LoadSkinStore(stateDir)
-	if err != nil {
+	if err := ensureInstallDirs(csgo, path.Dir(LocalSkinPluginInventoryRelPath), createdDirs); err != nil {
 		return result, rollback(err)
 	}
-	inventoryData, err := LocalSkinRuntimeInventoryBytes(store)
-	if err != nil {
+	inventoryTarget := LocalSkinPluginInventoryPath(csgo)
+	if err := WriteFileAtomic(inventoryTarget, inventoryData, 0o644); err != nil {
 		return result, rollback(err)
 	}
-	if err := WriteFileAtomic(runtimePath, inventoryData, 0o644); err != nil {
-		return result, rollback(err)
+	done += int64(len(inventoryData))
+	if progress != nil {
+		progress(done, total)
 	}
 	if err := callLocalSkinInstallHook("manifest", LocalSkinPluginComponentID); err != nil {
 		return result, rollback(err)
 	}
-	manifest, err := buildLocalSkinManifest(csgo, files, LocalSkinPluginConfigRelPath, tx, createdDirs)
+	manifest, err := buildLocalSkinManifest(csgo, files, LocalSkinPluginInventoryRelPath, tx, createdDirs)
 	if err != nil {
 		return result, rollback(err)
 	}
@@ -568,8 +487,7 @@ func installLocalSkinPluginArchive(ctx context.Context, csgo, stateDir string, a
 	result.Installed = true
 	result.Enabled = true
 	result.ManifestPath = ComponentManifestPath(stateDir, LocalSkinPluginComponentID)
-	result.ConfigPath = configTarget
-	result.RuntimeInventoryPath = runtimePath
+	result.RuntimeInventoryPath = inventoryTarget
 	result.CreatedDirectories = append([]string(nil), manifest.CreatedDirectories...)
 	for _, f := range manifest.OwnedFiles {
 		result.InstalledFiles = append(result.InstalledFiles, f.Path)

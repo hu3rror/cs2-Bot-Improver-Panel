@@ -246,7 +246,7 @@ components_flow() {
 
 	local plugin_manifest="$STATE_DIR/components/local-skin-plugin/manifest.json"
 	local config_path="$CSGO/addons/counterstrikesharp/configs/plugins/InventorySimulator/InventorySimulator.json"
-	local runtime_inventory="$STATE_DIR/components/local-skin-plugin/runtime/inventories.json"
+	local runtime_inventory="$CSGO/addons/counterstrikesharp/configs/plugins/InventorySimulator/inventories.json"
 	assert_absent "$plugin_manifest"
 	assert_absent "$config_path"
 
@@ -272,12 +272,13 @@ components_flow() {
 	wait_text "Local skin plugin installed and enabled."
 	assert_text "Enabled"
 	assert_file "$plugin_manifest"
-	assert_file "$config_path"
+	assert_absent "$config_path"
 	assert_file "$runtime_inventory"
-	jq -e --arg file "$runtime_inventory" '($file | startswith("/")) and .invsim_url == "http://127.0.0.1:9" and .invsim_file == $file and .invsim_ws_enabled == false and .invsim_wslogin == false and .invsim_loadout_enabled == true' "$config_path" >/dev/null ||
-		fail "offline plugin config does not point at absolute local runtime inventory"
-	jq -e '.enabled == true and .version == "3.8.4" and (.dependencies | index("upstream-patch") != null)' "$plugin_manifest" >/dev/null ||
-		fail "local skin manifest is not enabled against upstream"
+	assert_file "$CSGO/addons/counterstrikesharp/plugins/InventorySimulator/InventorySimulator.dll"
+	grep -aq "defer-getplayers-until-hotreload" "$CSGO/addons/counterstrikesharp/plugins/InventorySimulator/InventorySimulator.dll" ||
+		fail "installed InventorySimulator plugin lacks the startup-safety patch"
+	jq -e '.enabled == true and .version == "3.8.4" and (.dependencies | index("upstream-patch") != null) and (.generated_files | length == 1) and .generated_files[0].path == "addons/counterstrikesharp/configs/plugins/InventorySimulator/inventories.json"' "$plugin_manifest" >/dev/null ||
+		fail "local skin manifest does not own the plugin default inventory file"
 	save_state "components-bot-installed"
 
 	fill_field "Item def" 500
@@ -286,9 +287,9 @@ components_flow() {
 	wait_text "Skin record saved."
 	assert_file "$SKINS"
 	assert_file "$runtime_inventory"
-	jq -e '.records["76561198000000001"].knives["2"].def == 500 and .records["76561198000000001"].knives["2"].paint == 1' "$SKINS" >/dev/null ||
+	jq -e '.records["76561198000000001"].knives["3"].def == 500 and .records["76561198000000001"].knives["3"].paint == 1' "$SKINS" >/dev/null ||
 		fail "saved skin record missing"
-	jq -e '.["76561198000000001"].knives["2"].def == 500 and .["76561198000000001"].knives["2"].paint == 1' "$runtime_inventory" >/dev/null ||
+	jq -e '.["76561198000000001"].knives["3"].def == 500 and .["76561198000000001"].knives["3"].paint == 1' "$runtime_inventory" >/dev/null ||
 		fail "runtime inventory does not match saved skin record"
 	local skins_hash
 	skins_hash=$(sha_file "$SKINS")
@@ -305,8 +306,8 @@ components_flow() {
 	wait_text "Outdated"
 	assert_text "The installed Local skin plugin is outdated. Enable it to update to the bundled version."
 	save_state "components-outdated-upgrade"
-	jq '.user_marker = true' "$config_path" >"$config_path.tmp"
-	mv "$config_path.tmp" "$config_path"
+	jq '.user_marker = true' "$runtime_inventory" >"$runtime_inventory.tmp"
+	mv "$runtime_inventory.tmp" "$runtime_inventory"
 	press_node button "Uninstall"
 	wait_text "Uninstall local skin plugin"
 	press_node button "Cancel"
@@ -319,8 +320,8 @@ components_flow() {
 	assert_text "Enabled"
 	jq -e '.enabled == true and .version == "3.8.4" and .tag == "3.8.4"' "$plugin_manifest" >/dev/null ||
 		fail "outdated upgrade did not update manifest version"
-	jq -e '.user_marker == null and .invsim_url == "http://127.0.0.1:9"' "$config_path" >/dev/null ||
-		fail "repair did not regenerate dedicated config"
+	jq -e '.user_marker == null and .["76561198000000001"].knives["3"].def == 500' "$runtime_inventory" >/dev/null ||
+		fail "repair did not regenerate the plugin default inventory file"
 	save_state "components-repaired"
 
 	press_node button "Uninstall"
@@ -335,9 +336,9 @@ components_flow() {
 	assert_absent "$runtime_inventory"
 	local upgrade_archive
 	upgrade_archive=$(find "$upstream_backup_dir" -name 'uninstall-file-backup-*.zip' -print 2>/dev/null | sort | tail -n1)
-	[[ -n $upgrade_archive && -f $upgrade_archive ]] || fail "modified config backup archive missing after repair uninstall"
-	bsdtar -xOf "$upgrade_archive" "addons/counterstrikesharp/configs/plugins/InventorySimulator/InventorySimulator.json" 2>/dev/null | grep -q '"user_marker": true' ||
-		fail "modified config content missing from uninstall backup archive"
+	[[ -n $upgrade_archive && -f $upgrade_archive ]] || fail "modified inventory backup archive missing after repair uninstall"
+	bsdtar -xOf "$upgrade_archive" "addons/counterstrikesharp/configs/plugins/InventorySimulator/inventories.json" 2>/dev/null | grep -q '"user_marker": true' ||
+		fail "modified inventory content missing from uninstall backup archive"
 	assert_file "$SKINS"
 	[[ $(sha_file "$SKINS") == "$skins_hash" ]] || fail "repair uninstall changed skins.json"
 	assert_file "$CSGO/addons/counterstrikesharp/bin/win64/counterstrikesharp.dll"
