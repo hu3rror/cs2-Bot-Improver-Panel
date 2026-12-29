@@ -179,12 +179,8 @@ func TestMigrateLegacyLocalSkinsRemoveFailureKeepsOriginalAndBackup(t *testing.T
 	rel := "addons/counterstrikesharp/configs/plugins/InventorySimulator/inventories.json"
 	path := writeLegacyInventoryFile(t, csgo, rel, body)
 	stateDir := t.TempDir()
-	dir := filepath.Dir(path)
-	if err := os.Chmod(dir, 0o555); err != nil {
-		t.Fatal(err)
-	}
-	t.Cleanup(func() { _ = os.Chmod(dir, 0o755) })
-	_, err := MigrateLegacyLocalSkinsContext(context.Background(), LocalSkinLegacyMigrationRequest{CSGO: csgo, StateDir: stateDir, Confirm: true}, nil)
+	isolatePreInstallFileBackupConfig(t)
+	_, err := migrateLegacyLocalSkinsContext(context.Background(), LocalSkinLegacyMigrationRequest{CSGO: csgo, StateDir: stateDir, Confirm: true}, nil, func(string) error { return errors.New("remove blocked") })
 	if err == nil || !strings.HasPrefix(err.Error(), "legacy skin inventory remove: ") {
 		t.Fatalf("err = %v", err)
 	}
@@ -256,8 +252,11 @@ func TestMigrateLegacyLocalSkinsBackupFailureKeepsOriginal(t *testing.T) {
 	body := `{"76561198000000001":{"knives":{"2":{"def":507}}}}`
 	path := writeLegacyInventoryFile(t, csgo, "inventories.json", body)
 	stateDir := t.TempDir()
-	configDir := t.TempDir()
-	t.Setenv("XDG_CONFIG_HOME", configDir)
+	isolatePreInstallFileBackupConfig(t)
+	configDir, err := os.UserConfigDir()
+	if err != nil {
+		t.Fatal(err)
+	}
 	backupsDir := filepath.Join(configDir, "com.cs2botimprover.panel", "backups")
 	if err := os.MkdirAll(filepath.Dir(backupsDir), 0o755); err != nil {
 		t.Fatal(err)
@@ -265,7 +264,7 @@ func TestMigrateLegacyLocalSkinsBackupFailureKeepsOriginal(t *testing.T) {
 	if err := os.WriteFile(backupsDir, []byte("blocked"), 0o644); err != nil {
 		t.Fatal(err)
 	}
-	_, err := MigrateLegacyLocalSkinsContext(context.Background(), LocalSkinLegacyMigrationRequest{CSGO: csgo, StateDir: stateDir, Confirm: true}, nil)
+	_, err = MigrateLegacyLocalSkinsContext(context.Background(), LocalSkinLegacyMigrationRequest{CSGO: csgo, StateDir: stateDir, Confirm: true}, nil)
 	if !errors.Is(err, ErrLegacyLocalSkinBackup) {
 		t.Fatalf("err = %v", err)
 	}

@@ -67,6 +67,14 @@ func openLocalSkins(t *testing.T, a *App, tt *ui.Tester) {
 	}
 }
 
+func localSkinsClickSave(t *testing.T, a *App, tt *ui.Tester) error {
+	t.Helper()
+	bounds := tt.Image().Bounds()
+	point := ui.Point{X: float32(bounds.Dx()) / 2, Y: float32(bounds.Dy()) / 2}
+	tt.Scroll(point, 0, 10000)
+	return tt.Click(a.T("skins.save"))
+}
+
 func fillLocalSkinsKnife(t *testing.T, a *App, def, paint, wear, seed, nametag, stattrak string) {
 	t.Helper()
 	values := map[string]string{
@@ -109,7 +117,7 @@ func TestLocalSkinsPageSavesKnifeAndRestartNotice(t *testing.T) {
 	a.mode.Set(mode)
 	fillLocalSkinsKnife(t, a, "507", "1234", "0.05", "321", "test knife", "12")
 	tt.Frame()
-	if err := tt.Click(a.T("skins.save")); err != nil {
+	if err := localSkinsClickSave(t, a, tt); err != nil {
 		t.Fatalf("save: %v", err)
 	}
 	tt.Frame()
@@ -156,7 +164,7 @@ func TestLocalSkinsValidationPreventsSave(t *testing.T) {
 	openLocalSkins(t, a, tt)
 	fillLocalSkinsKnife(t, a, "507", "0", "2", "", "", "")
 	tt.Frame()
-	if err := tt.Click(a.T("skins.save")); err != nil {
+	if err := localSkinsClickSave(t, a, tt); err != nil {
 		t.Fatalf("save: %v", err)
 	}
 	tt.Frame()

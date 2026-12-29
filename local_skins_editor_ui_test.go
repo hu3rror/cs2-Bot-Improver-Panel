@@ -82,7 +82,7 @@ func TestLocalSkinsPresetSavesEverySupportedSlot(t *testing.T) {
 		a.localSkinsPreset.Set(preset.ID)
 		a.loadLocalSkinsPresetForm()
 		tt.Frame()
-		if err := tt.Click(a.T("skins.save")); err != nil {
+		if err := localSkinsClickSave(t, a, tt); err != nil {
 			t.Fatalf("save preset %q: %v", preset.ID, err)
 		}
 		tt.Frame()
@@ -165,7 +165,7 @@ func TestLocalSkinsCustomFieldsSaveEveryDeclaredSlot(t *testing.T) {
 				t.Fatalf("slot %q field %q input not rendered: %v", slot.ID, field, tt.AccessAll())
 			}
 		}
-		if err := tt.Click(a.T("skins.save")); err != nil {
+		if err := localSkinsClickSave(t, a, tt); err != nil {
 			t.Fatalf("save custom %q: %v", slot.ID, err)
 		}
 		tt.Frame()
@@ -290,7 +290,7 @@ func TestLocalSkinsValidationRejectsIncompleteAndMalformedFields(t *testing.T) {
 	a.localSkinsSlot.Set(core.SkinSlotCollectible)
 	a.onLocalSkinsSlotChange()
 	tt.Frame()
-	if err := tt.Click(a.T("skins.save")); err != nil {
+	if err := localSkinsClickSave(t, a, tt); err != nil {
 		t.Fatalf("save missing def: %v", err)
 	}
 	tt.Frame()
@@ -303,7 +303,7 @@ func TestLocalSkinsValidationRejectsIncompleteAndMalformedFields(t *testing.T) {
 	a.localSkinsDef.Set("874")
 	a.localSkinsWear.Set("2")
 	tt.Frame()
-	if err := tt.Click(a.T("skins.save")); err != nil {
+	if err := localSkinsClickSave(t, a, tt); err != nil {
 		t.Fatalf("save invalid wear: %v", err)
 	}
 	tt.Frame()
@@ -315,7 +315,7 @@ func TestLocalSkinsValidationRejectsIncompleteAndMalformedFields(t *testing.T) {
 	a.localSkinsDef.Set("507")
 	a.localSkinsStickers.Set("{bad")
 	tt.Frame()
-	if err := tt.Click(a.T("skins.save")); err != nil {
+	if err := localSkinsClickSave(t, a, tt); err != nil {
 		t.Fatalf("save invalid stickers: %v", err)
 	}
 	tt.Frame()
@@ -327,7 +327,7 @@ func TestLocalSkinsValidationRejectsIncompleteAndMalformedFields(t *testing.T) {
 	a.localSkinsDef.Set("1")
 	a.localSkinsPetID.Set("0")
 	tt.Frame()
-	if err := tt.Click(a.T("skins.save")); err != nil {
+	if err := localSkinsClickSave(t, a, tt); err != nil {
 		t.Fatalf("save invalid pet: %v", err)
 	}
 	tt.Frame()
@@ -360,7 +360,7 @@ func TestLocalSkinsSelectionSwitchesProjectionAndPersists(t *testing.T) {
 	tt.Frame()
 	fillLocalSkinsKnife(t, a, "507", "1234", "0.05", "321", "first knife", "12")
 	tt.Frame()
-	if err := tt.Click(a.T("skins.save")); err != nil {
+	if err := localSkinsClickSave(t, a, tt); err != nil {
 		t.Fatalf("save first: %v", err)
 	}
 	tt.Frame()
@@ -372,7 +372,7 @@ func TestLocalSkinsSelectionSwitchesProjectionAndPersists(t *testing.T) {
 	a.localSkinsDef.Set("60")
 	a.localSkinsPaint.Set("653")
 	tt.Frame()
-	if err := tt.Click(a.T("skins.save")); err != nil {
+	if err := localSkinsClickSave(t, a, tt); err != nil {
 		t.Fatalf("save second: %v", err)
 	}
 	tt.Frame()
@@ -472,7 +472,7 @@ func TestLocalSkinsSaveLeavesModeAndGameFilesUntouched(t *testing.T) {
 			a.mode.Set(mode)
 			fillLocalSkinsKnife(t, a, "507", "1234", "0.05", "321", "mode "+current, "12")
 			tt.Frame()
-			if err := tt.Click(a.T("skins.save")); err != nil {
+			if err := localSkinsClickSave(t, a, tt); err != nil {
 				t.Fatalf("save in %s enabled=%v: %v", current, enabled, err)
 			}
 			tt.Frame()

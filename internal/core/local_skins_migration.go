@@ -58,7 +58,11 @@ func inspectLegacyLocalSkinInventories(csgo string) LocalSkinLegacyInspection {
 	return inspection
 }
 
-func MigrateLegacyLocalSkinsContext(ctx context.Context, request LocalSkinLegacyMigrationRequest, progress func(int64, int64)) (result LocalSkinLegacyMigrationResult, err error) {
+func MigrateLegacyLocalSkinsContext(ctx context.Context, request LocalSkinLegacyMigrationRequest, progress func(int64, int64)) (LocalSkinLegacyMigrationResult, error) {
+	return migrateLegacyLocalSkinsContext(ctx, request, progress, os.Remove)
+}
+
+func migrateLegacyLocalSkinsContext(ctx context.Context, request LocalSkinLegacyMigrationRequest, progress func(int64, int64), remove func(string) error) (result LocalSkinLegacyMigrationResult, err error) {
 	if err := ctx.Err(); err != nil {
 		return result, err
 	}
@@ -164,7 +168,7 @@ func MigrateLegacyLocalSkinsContext(ctx context.Context, request LocalSkinLegacy
 		if err := ctx.Err(); err != nil {
 			return result, err
 		}
-		if err := os.Remove(path); err != nil {
+		if err := remove(path); err != nil {
 			return result, fmt.Errorf("%w: %w", ErrLegacyLocalSkinRemove, err)
 		}
 		result.Removed = append(result.Removed, inspection.Files[i])
