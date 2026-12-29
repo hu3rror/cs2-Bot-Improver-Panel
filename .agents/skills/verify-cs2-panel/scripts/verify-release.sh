@@ -223,7 +223,15 @@ components_flow() {
 	assert_file "$STATE_DIR/components/upstream-patch/manifest.json"
 	assert_file "$CSGO/addons/counterstrikesharp/plugins/VerifyFixture/VerifyFixture.dll"
 	assert_file "$CSGO/addons/counterstrikesharp/bin/win64/counterstrikesharp.dll"
+	local fresh_gameinfo_hash
+	fresh_gameinfo_hash=$(sha_file "$CSGO/gameinfo.gi")
+	local fresh_localconfig="$INSTANCE/home/.steam/steam/userdata/111/config/localconfig.vdf"
 	choose_english
+	snapshot_state
+	jq -e 'any(.nodes[]; .role == "radio" and (.label // "") == "Online play" and ((.states // []) | index("checked") != null))' "$LAST_JSON" >/dev/null || fail "fresh profile Online play radio is not selected"
+	assert_absent "$fresh_localconfig"
+	[[ $(sha_file "$CSGO/gameinfo.gi") == "$fresh_gameinfo_hash" ]] || fail "fresh startup wrote gameinfo.gi"
+	jq -e '.mode == "online"' "$STATE_DIR/config.json" >/dev/null || fail "fresh profile mode did not follow gameinfo Online"
 
 	press_node treeItem "Local skins"
 	wait_text "Not installed"
@@ -245,9 +253,7 @@ components_flow() {
 	press_node button "Dismiss"
 
 	press_node treeItem "Overview"
-	press_node radio "Online play"
-	wait_text "Mode changed"
-	jq -e '.mode == "online"' "$STATE_DIR/config.json" >/dev/null || fail "mode did not switch to online"
+	assert_text "Play against bots"
 	press_node radio "Play against bots"
 	wait_text "Mode changed"
 	jq -e '.mode == "bots"' "$STATE_DIR/config.json" >/dev/null || fail "mode did not switch to bots"

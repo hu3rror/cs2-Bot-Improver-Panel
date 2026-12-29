@@ -479,14 +479,23 @@ func TestDeferredOnlineTransitionLaunchOptionsFailureKeepsSavedAndRuntimeModeCon
 	assertModeTransitionRolledBack(t, a, gameinfo, localConfig, originalInfo, originalLocal)
 }
 
-func TestInitialModeRadioMatchesSavedConfigAgainstStaleGameInfo(t *testing.T) {
+func TestInitialModeRadioFollowsGameInfoOverStaleConfig(t *testing.T) {
 	requireIsolatedSteam(t)
 	root := t.TempDir()
 	csgo := filepath.Join(root, "steamapps", "common", "Counter-Strike Global Offensive", "game", "csgo")
 	if err := os.MkdirAll(csgo, 0o755); err != nil {
 		t.Fatal(err)
 	}
-	if err := os.WriteFile(filepath.Join(csgo, "gameinfo.gi"), []byte(modeTransitionOnlineGameInfo), 0o644); err != nil {
+	gameinfo := filepath.Join(csgo, "gameinfo.gi")
+	if err := os.WriteFile(gameinfo, []byte(modeTransitionOnlineGameInfo), 0o644); err != nil {
+		t.Fatal(err)
+	}
+	localConfig := filepath.Join(root, "userdata", "111", "config", "localconfig.vdf")
+	if err := os.MkdirAll(filepath.Dir(localConfig), 0o755); err != nil {
+		t.Fatal(err)
+	}
+	origLocal := strings.Replace(modeTestLocalConfig, "-novid -insecure", "-novid", 1)
+	if err := os.WriteFile(localConfig, []byte(origLocal), 0o644); err != nil {
 		t.Fatal(err)
 	}
 	cfg := core.DefaultConfig()
@@ -495,8 +504,71 @@ func TestInitialModeRadioMatchesSavedConfigAgainstStaleGameInfo(t *testing.T) {
 	cfg.CSGOPath = csgo
 	cfg.SetMode("bots")
 	a := newApp(filepath.Join(t.TempDir(), "config.json"), cfg)
+	svc := &fakeUpstreamService{}
+	enableCalls := 0
+	enabled := false
+	svc.inspectLocalSkinsFn = func(string, string) core.LocalSkinsInspection {
+		state := core.LocalSkinPluginStateNotInstalled
+		if enabled {
+			state = core.LocalSkinPluginStateEnabled
+		}
+		return core.LocalSkinsInspection{
+			Plugin:   core.LocalSkinPluginStatus{Component: core.LocalSkinPluginComponentID, State: state, Installed: enabled, Enabled: enabled, DefaultDisabled: true},
+			Payload:  core.LocalSkinPluginPayloadStatus{Version: core.LocalSkinPluginVersion, ChecksumStatus: core.LocalSkinPluginChecksumVerified},
+			SteamIDs: core.SteamIDDetection{Accounts: []core.SteamAccount{{SteamID64: "76561198000000001", MostRecent: true}}},
+		}
+	}
+	svc.enableLocalSkinPluginFn = func(context.Context, core.LocalSkinPluginEnableRequest, func(int64, int64)) (core.LocalSkinPluginInstallResult, error) {
+		enableCalls++
+		enabled = true
+		return core.LocalSkinPluginInstallResult{Component: core.LocalSkinPluginComponentID, Version: core.LocalSkinPluginVersion, Installed: true, Enabled: true}, nil
+	}
+	a.components = svc
 	a.refresh(true)
-	if a.cfg.Mode != "bots" || a.modeIdx.Get() != 1 {
-		t.Fatalf("initial radio/config mismatch cfg=%q idx=%d mode=%+v", a.cfg.Mode, a.modeIdx.Get(), a.mode.Peek())
+	if a.cfg.Mode != "online" || a.modeIdx.Get() != 0 || a.mode.Peek().Current != "online" {
+		t.Fatalf("fresh mode cfg=%q idx=%d mode=%+v", a.cfg.Mode, a.modeIdx.Get(), a.mode.Peek())
+	}
+	gotInfo, err := os.ReadFile(gameinfo)
+	if err != nil || string(gotInfo) != modeTransitionOnlineGameInfo {
+		t.Fatalf("startup wrote gameinfo: %q err=%v", gotInfo, err)
+	}
+	gotLocal, err := os.ReadFile(localConfig)
+	if err != nil || string(gotLocal) != origLocal {
+		t.Fatalf("startup wrote launch options: %q err=%v", gotLocal, err)
+	}
+	tt := ui.NewTester(a.view, 1000, 1200)
+	tt.Frame()
+	openLocalSkins(t, a, tt)
+	if err := tt.Click(a.T("skins.enable")); err != nil {
+		t.Fatalf("click enable: %v", err)
+	}
+	tt.Frame()
+	if !a.localSkinsPlanAOpen.Peek() || enableCalls != 0 {
+		t.Fatalf("fresh enable planA=%v calls=%d", a.localSkinsPlanAOpen.Peek(), enableCalls)
+	}
+	if err := tt.Click(a.T("common.dismiss")); err != nil {
+		t.Fatalf("dismiss: %v", err)
+	}
+	if err := tt.Click("Overview"); err != nil {
+		t.Fatalf("click Overview: %v", err)
+	}
+	tt.Frame()
+	if err := tt.Click("Play against bots"); err != nil {
+		t.Fatalf("click Bot mode: %v", err)
+	}
+	tt.Frame()
+	if a.cfg.Mode != "bots" || a.modeIdx.Get() != 1 || a.mode.Peek().Current != "bots" {
+		t.Fatalf("explicit bot switch failed cfg=%q idx=%d mode=%+v", a.cfg.Mode, a.modeIdx.Get(), a.mode.Peek())
+	}
+	openLocalSkins(t, a, tt)
+	q := queueUpdates(a)
+	if err := tt.Click(a.T("skins.enable")); err != nil {
+		t.Fatalf("click enable after bot: %v", err)
+	}
+	waitFor(t, "enable after bot", func() bool { return q.pending() > 0 })
+	q.drain()
+	tt.Frame()
+	if enableCalls != 1 {
+		t.Fatalf("enable calls after bot = %d", enableCalls)
 	}
 }

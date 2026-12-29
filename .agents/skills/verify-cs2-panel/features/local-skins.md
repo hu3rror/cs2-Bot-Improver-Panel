@@ -35,7 +35,7 @@ Preconditions:
 
 ## Gotchas
 
-- The plugin only installs and stays enabled in Bot mode; Online mode blocks enabling with the Plan A dialog and switches Online after uninstalling.
+- The plugin only installs and stays enabled in Bot mode. Startup uses the actual mode in `gameinfo.gi` without writing game files, so a fresh Online profile blocks enabling with the Plan A dialog until Bot mode is selected explicitly; switching Online uninstalls an enabled plugin.
 - The `components` and `legacy` profiles are synthetic fixtures for headless verification; real CS2 plugin loading, in-game skin rendering, absolute path reading at runtime, network activity, and Windows/Linux behavior remain unverified until the manual checklist in `docs/manual-cs2-validation.md` is executed.
 - The components and legacy profiles are headless fixture profiles; do not use them as a substitute for production behavior.
 - The legacy profile removes seeded baseline patch-setting files during adoption; start a fresh instance for each legacy run and keep the recorded evidence before cleanup.

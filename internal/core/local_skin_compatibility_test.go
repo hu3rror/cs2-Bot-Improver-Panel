@@ -2,7 +2,9 @@ package core
 
 import (
 	"context"
+	"crypto/sha256"
 	"encoding/binary"
+	"encoding/hex"
 	"os"
 	"path/filepath"
 	"strings"
@@ -101,6 +103,23 @@ func writeLocalSkinRuntime(t *testing.T, csgo, platform string) {
 		data = testfixture.LinuxRuntime(LocalSkinRequiredRuntimeName, LocalSkinRequiredRuntimeVersion)
 	} else {
 		data = testfixture.WindowsRuntime(LocalSkinRequiredRuntimeName, LocalSkinRequiredRuntimeVersion)
+	}
+	if platform == PlatformLinux {
+		key := PlatformLinux + "/" + LocalSkinRequiredRuntimeVersion
+		localSkinTrustedRuntimeHashesMu.Lock()
+		prev, had := localSkinTrustedRuntimeHashes[key]
+		sum := sha256.Sum256(data)
+		localSkinTrustedRuntimeHashes[key] = hex.EncodeToString(sum[:])
+		localSkinTrustedRuntimeHashesMu.Unlock()
+		t.Cleanup(func() {
+			localSkinTrustedRuntimeHashesMu.Lock()
+			defer localSkinTrustedRuntimeHashesMu.Unlock()
+			if had {
+				localSkinTrustedRuntimeHashes[key] = prev
+			} else {
+				delete(localSkinTrustedRuntimeHashes, key)
+			}
+		})
 	}
 	if err := os.WriteFile(runtimePath, data, 0o644); err != nil {
 		t.Fatal(err)
@@ -403,6 +422,14 @@ func TestLocalSkinCompatibilityRejectsLooseELFRodataMarker(t *testing.T) {
 				t.Fatalf("loose ELF marker accepted: %+v", result)
 			}
 		})
+	}
+}
+
+func TestVerifyLocalSkinRuntimeRejectsSyntheticLinuxRuntimeWithFullMetadata(t *testing.T) {
+	data := testfixture.LinuxRuntime(LocalSkinRequiredRuntimeName, LocalSkinRequiredRuntimeVersion)
+	runtimePath := "addons/counterstrikesharp/bin/linuxsteamrt64/counterstrikesharp.so"
+	if verifyLocalSkinRuntime(data, runtimePath, LocalSkinRequiredRuntimeVersion) {
+		t.Fatal("synthetic Linux runtime with public metadata block was accepted")
 	}
 }
 

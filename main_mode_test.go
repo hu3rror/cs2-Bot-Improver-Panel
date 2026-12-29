@@ -47,8 +47,8 @@ func TestModeToggleSwitchesGameInfoAndPersistsConfig(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if strings.Contains(string(body), "-insecure") || !strings.Contains(string(body), "-novid") {
-		t.Fatalf("startup online reconcile = %s", body)
+	if !strings.Contains(string(body), "-novid -insecure") {
+		t.Fatalf("startup changed launch options: %s", body)
 	}
 	tt := ui.NewTester(a.view, 980, 700)
 	tt.Frame()
@@ -155,8 +155,8 @@ func TestDeferredLaunchOptionsReapplyUsesCurrentMode(t *testing.T) {
 	if err := os.MkdirAll(filepath.Dir(localConfig), 0o755); err != nil {
 		t.Fatal(err)
 	}
-	withInsecure := modeTestLocalConfig
-	if err := os.WriteFile(localConfig, []byte(withInsecure), 0o644); err != nil {
+	outdated := strings.Replace(modeTestLocalConfig, "-novid -insecure", "-novid", 1)
+	if err := os.WriteFile(localConfig, []byte(outdated), 0o644); err != nil {
 		t.Fatal(err)
 	}
 	cfg := core.DefaultConfig()
@@ -169,8 +169,8 @@ func TestDeferredLaunchOptionsReapplyUsesCurrentMode(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if strings.Contains(string(body), "-insecure") {
-		t.Fatalf("startup online reconcile = %s", body)
+	if string(body) != outdated {
+		t.Fatalf("startup changed launch options: %s", body)
 	}
 	tt := ui.NewTester(a.view, 980, 700)
 	tt.Frame()
@@ -178,7 +178,7 @@ func TestDeferredLaunchOptionsReapplyUsesCurrentMode(t *testing.T) {
 		t.Fatalf("click Bot Mode: %v", err)
 	}
 	tt.Frame()
-	if err := os.WriteFile(localConfig, []byte(strings.Replace(withInsecure, "-novid -insecure", "-novid", 1)), 0o644); err != nil {
+	if err := os.WriteFile(localConfig, []byte(outdated), 0o644); err != nil {
 		t.Fatal(err)
 	}
 	if err := cmd.Process.Kill(); err != nil {
@@ -209,7 +209,10 @@ func newLaunchTestApp(t *testing.T, localContent string) (*App, string) {
 	if err := os.MkdirAll(filepath.Join(csgo, "cfg"), 0o755); err != nil {
 		t.Fatal(err)
 	}
-	if err := os.WriteFile(filepath.Join(csgo, "gameinfo.gi"), []byte("Game\tcsgo\n"), 0o644); err != nil {
+	if err := os.WriteFile(filepath.Join(csgo, "gameinfo.gi"), []byte(modeTransitionOnlineGameInfo), 0o644); err != nil {
+		t.Fatal(err)
+	}
+	if err := core.SetMode(csgo, "bots"); err != nil {
 		t.Fatal(err)
 	}
 	localConfig := filepath.Join(root, "userdata", "111", "config", "localconfig.vdf")

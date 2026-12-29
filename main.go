@@ -376,10 +376,8 @@ func (a *App) refresh(full bool) {
 				_, _ = core.CleanupBackups(csgo)
 			}
 		}
+		a.syncActualMode(csgo)
 		a.applyPendingModeTransition(csgo)
-		if csgo != "" {
-			_, _ = a.syncLaunchOptions(csgo)
-		}
 	} else {
 		if csgo != "" && !core.IsCSGO(csgo) {
 			a.invalidateDirectory()
@@ -390,6 +388,7 @@ func (a *App) refresh(full bool) {
 		if !hadSelection && d.Valid {
 			csgo = a.adoptDetectedDirectory(d)
 		}
+		a.syncActualMode(csgo)
 		a.applyPendingModeTransition(csgo)
 		a.reapplyLaunchOptions(csgo)
 	}
@@ -438,8 +437,6 @@ func (a *App) refresh(full bool) {
 	modeSel := mode.Current
 	if a.pendingMode.Peek() && (a.pendingModeTarget == "online" || a.pendingModeTarget == "bots") {
 		modeSel = a.pendingModeTarget
-	} else if a.cfg.Mode == "online" || a.cfg.Mode == "bots" {
-		modeSel = a.cfg.Mode
 	} else if modeSel != "online" && modeSel != "bots" {
 		modeSel = a.cfg.Mode
 	}
@@ -506,6 +503,16 @@ func (a *App) currentMode() string {
 		mode = a.cfg.Mode
 	}
 	return mode
+}
+
+func (a *App) syncActualMode(csgo string) {
+	if csgo == "" {
+		return
+	}
+	actual := core.ReadMode(csgo, "")
+	if actual.Current == "online" || actual.Current == "bots" {
+		a.cfg.SetMode(actual.Current)
+	}
 }
 
 func (a *App) resetPendingMode() bool {

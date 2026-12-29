@@ -221,12 +221,31 @@ func PreflightLaunchOptions(csgo string) error {
 		if !info.Mode().IsRegular() {
 			return fmt.Errorf("%s: not a regular file", path)
 		}
-		f, err := os.Open(path)
+		readProbe, err := os.Open(path)
 		if err != nil {
-			return err
+			return fmt.Errorf("%s: not readable: %w", path, err)
 		}
-		if err := f.Close(); err != nil {
-			return err
+		if err := readProbe.Close(); err != nil {
+			return fmt.Errorf("%s: close read probe: %w", path, err)
+		}
+		writeProbe, err := os.OpenFile(path, os.O_WRONLY, 0)
+		if err != nil {
+			return fmt.Errorf("%s: not writable: %w", path, err)
+		}
+		if err := writeProbe.Close(); err != nil {
+			return fmt.Errorf("%s: close write probe: %w", path, err)
+		}
+		tmp, err := os.CreateTemp(filepath.Dir(path), ".preflight-*")
+		if err != nil {
+			return fmt.Errorf("%s: directory not writable: %w", path, err)
+		}
+		tmpName := tmp.Name()
+		if err := tmp.Close(); err != nil {
+			_ = os.Remove(tmpName)
+			return fmt.Errorf("%s: close directory probe: %w", path, err)
+		}
+		if err := os.Remove(tmpName); err != nil {
+			return fmt.Errorf("%s: remove directory probe: %w", path, err)
 		}
 	}
 	return nil

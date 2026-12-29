@@ -187,3 +187,25 @@ func TestSyncLaunchOptionsIdempotent(t *testing.T) {
 		t.Fatalf("idempotent edit changed file: %q", got)
 	}
 }
+
+func TestPreflightLaunchOptionsChecksWritability(t *testing.T) {
+	requireIsolatedSteam(t)
+	root := t.TempDir()
+	csgo := filepath.Join(root, "steamapps", "common", "Counter-Strike Global Offensive", "game", "csgo")
+	if err := os.MkdirAll(csgo, 0o755); err != nil {
+		t.Fatal(err)
+	}
+	dir := filepath.Join(root, "userdata", "111", "config")
+	path := filepath.Join(dir, "localconfig.vdf")
+	writeTestFile(t, path, sampleLocalConfig)
+	if err := PreflightLaunchOptions(csgo); err != nil {
+		t.Fatalf("writable preflight: %v", err)
+	}
+	if err := os.Chmod(path, 0o444); err != nil {
+		t.Fatal(err)
+	}
+	t.Cleanup(func() { _ = os.Chmod(path, 0o644) })
+	if err := PreflightLaunchOptions(csgo); err == nil {
+		t.Fatal("read-only launch options file passed preflight")
+	}
+}
