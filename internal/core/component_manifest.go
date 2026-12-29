@@ -8,6 +8,7 @@ import (
 	"fmt"
 	"io"
 	"os"
+	"path"
 	"path/filepath"
 	"sort"
 	"strings"
@@ -199,10 +200,32 @@ func LoadComponentManifest(stateDir, component string) (ComponentManifest, bool,
 	if err := json.Unmarshal(data, &m); err != nil {
 		return ComponentManifest{}, false, fmt.Errorf("%w: %v", ErrInvalidComponentManifest, err)
 	}
+	classifyLegacyModifiedBackups(&m)
 	if err := ValidateComponentManifest(m); err != nil {
 		return ComponentManifest{}, false, err
 	}
 	return m, true, nil
+}
+
+func classifyLegacyModifiedBackups(m *ComponentManifest) {
+	if len(m.CreatedDirectories) == 0 || len(m.Backups) == 0 {
+		return
+	}
+	created := make(map[string]bool, len(m.CreatedDirectories))
+	for _, rel := range m.CreatedDirectories {
+		created[strings.ToLower(rel)] = true
+	}
+	for i := range m.Backups {
+		if m.Backups[i].Kind != "" {
+			continue
+		}
+		for dir := path.Dir(m.Backups[i].Path); dir != "." && dir != "/" && dir != ""; dir = path.Dir(dir) {
+			if created[strings.ToLower(dir)] {
+				m.Backups[i].Kind = ManifestBackupKindModifiedOwned
+				break
+			}
+		}
+	}
 }
 
 func ListComponentManifests(stateDir string) ([]ComponentManifest, error) {
