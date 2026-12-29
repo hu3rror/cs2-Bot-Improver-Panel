@@ -403,5 +403,7 @@
   "skins.legacyErrorFailed": "Could not migrate the legacy inventories file. The original file and its backup were kept.",
   "skins.pluginBrokenDetail": "Installed Local skin plugin files are missing or modified: {paths}. Repair or reinstall the Local skin plugin.",
   "skins.pluginBroken": "Installed Local skin plugin files are missing or modified. Repair or reinstall the Local skin plugin.",
-  "skins.errorLegacyInventories": "Legacy relative inventories.json files exist. The Upstream plugin prefers them over the Panel runtime inventory. Migrate or remove those files before enabling Local skins."
+  "skins.errorLegacyInventories": "Legacy relative inventories.json files exist. The Upstream plugin prefers them over the Panel runtime inventory. Migrate or remove those files before enabling Local skins.",
+  "skins.statusOutdated": "Învechit",
+  "skins.pluginOutdatedDetail": "Pluginul Local skin instalat este învechit. Activați-l pentru a actualiza la versiunea inclusă."
 }

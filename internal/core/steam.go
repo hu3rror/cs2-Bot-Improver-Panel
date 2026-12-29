@@ -204,6 +204,70 @@ func launchRoots(csgo string) []string {
 	return roots
 }
 
+func launchOptionPaths(csgo string) []string {
+	var paths []string
+	for _, root := range launchRoots(csgo) {
+		paths = append(paths, steamUserConfigs(root)...)
+	}
+	return paths
+}
+
+func PreflightLaunchOptions(csgo string) error {
+	for _, path := range launchOptionPaths(csgo) {
+		info, err := os.Stat(path)
+		if err != nil {
+			return err
+		}
+		if !info.Mode().IsRegular() {
+			return fmt.Errorf("%s: not a regular file", path)
+		}
+		f, err := os.Open(path)
+		if err != nil {
+			return err
+		}
+		if err := f.Close(); err != nil {
+			return err
+		}
+	}
+	return nil
+}
+
+type launchOptionsFileSnapshot struct {
+	path string
+	data []byte
+	mode os.FileMode
+}
+
+type LaunchOptionsSnapshot struct {
+	files []launchOptionsFileSnapshot
+}
+
+func SnapshotLaunchOptions(csgo string) (LaunchOptionsSnapshot, error) {
+	var snapshot LaunchOptionsSnapshot
+	for _, path := range launchOptionPaths(csgo) {
+		info, err := os.Stat(path)
+		if err != nil {
+			return LaunchOptionsSnapshot{}, err
+		}
+		data, err := os.ReadFile(path)
+		if err != nil {
+			return LaunchOptionsSnapshot{}, err
+		}
+		snapshot.files = append(snapshot.files, launchOptionsFileSnapshot{path: path, data: data, mode: info.Mode().Perm()})
+	}
+	return snapshot, nil
+}
+
+func RestoreLaunchOptions(snapshot LaunchOptionsSnapshot) error {
+	var firstErr error
+	for _, file := range snapshot.files {
+		if err := WriteFileAtomic(file.path, file.data, file.mode); err != nil && firstErr == nil {
+			firstErr = err
+		}
+	}
+	return firstErr
+}
+
 func SyncLaunchOptions(csgo string, insecure bool) (int, error) {
 	updated := 0
 	for _, root := range launchRoots(csgo) {

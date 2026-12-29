@@ -403,5 +403,7 @@
   "skins.legacyErrorFailed": "Could not migrate the legacy inventories file. The original file and its backup were kept.",
   "skins.pluginBrokenDetail": "Installed Local skin plugin files are missing or modified: {paths}. Repair or reinstall the Local skin plugin.",
   "skins.pluginBroken": "Installed Local skin plugin files are missing or modified. Repair or reinstall the Local skin plugin.",
-  "skins.errorLegacyInventories": "Legacy relative inventories.json files exist. The Upstream plugin prefers them over the Panel runtime inventory. Migrate or remove those files before enabling Local skins."
+  "skins.errorLegacyInventories": "Legacy relative inventories.json files exist. The Upstream plugin prefers them over the Panel runtime inventory. Migrate or remove those files before enabling Local skins.",
+  "skins.statusOutdated": "오래됨",
+  "skins.pluginOutdatedDetail": "설치된 로컬 스킨 플러그인이 오래되었습니다. 활성화하면 번들 버전으로 업데이트됩니다."
 }

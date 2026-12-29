@@ -6,6 +6,8 @@ import (
 	"path/filepath"
 	"strings"
 	"testing"
+
+	"github.com/hu3rror/cs2-Bot-Improver-Panel/internal/testfixture"
 )
 
 func localSkinProbeCode(t *testing.T, probes []Probe, module string) []byte {
@@ -54,12 +56,17 @@ func writeLocalSkinModules(t *testing.T, csgo string, probes []Probe, platform s
 func saveLocalSkinTestManifest(t *testing.T, stateDir, component, platform, version string) {
 	t.Helper()
 	manifest := ComponentManifest{
-		SchemaVersion:      ComponentManifestVersion,
-		Component:          component,
-		Platform:           platform,
-		Version:            version,
-		Tag:                version,
-		PayloadSHA256:      strings.Repeat("b", 64),
+		SchemaVersion: ComponentManifestVersion,
+		Component:     component,
+		Platform:      platform,
+		Version:       version,
+		Tag:           version,
+		PayloadSHA256: func() string {
+			if component == LocalSkinPluginComponentID && version == LocalSkinPluginVersion {
+				return LocalSkinPluginArchiveSHA256
+			}
+			return strings.Repeat("b", 64)
+		}(),
 		OwnedFiles:         []ManifestFile{},
 		GeneratedFiles:     []ManifestFile{},
 		CreatedDirectories: []string{},
@@ -88,7 +95,13 @@ func writeLocalSkinRuntime(t *testing.T, csgo, platform string) {
 	if err := os.MkdirAll(filepath.Dir(runtimePath), 0o755); err != nil {
 		t.Fatal(err)
 	}
-	if err := os.WriteFile(runtimePath, []byte("CounterStrikeSharp 1.0.381\n"), 0o644); err != nil {
+	var data []byte
+	if platform == PlatformLinux {
+		data = testfixture.LinuxRuntime(LocalSkinRequiredRuntimeName, LocalSkinRequiredRuntimeVersion)
+	} else {
+		data = testfixture.WindowsRuntime(LocalSkinRequiredRuntimeName, LocalSkinRequiredRuntimeVersion)
+	}
+	if err := os.WriteFile(runtimePath, data, 0o644); err != nil {
 		t.Fatal(err)
 	}
 }
@@ -289,6 +302,7 @@ func TestLocalSkinCompatibilityRejectsArbitraryAndWrongRuntimeVersion(t *testing
 	for _, platform := range []string{PlatformWindows, PlatformLinux} {
 		for name, content := range map[string]string{
 			"arbitrary":     "runtime",
+			"spoofed":       "not a real PE binary\nCounterStrikeSharp 1.0.381\n",
 			"wrong-version": "CounterStrikeSharp 1.0.380\n",
 			"wrong-prefix":  "CounterStrikeSharp 11.0.381\n",
 			"wrong-suffix":  "CounterStrikeSharp 1.0.3810\n",
@@ -315,6 +329,49 @@ func TestLocalSkinCompatibilityRejectsArbitraryAndWrongRuntimeVersion(t *testing
 				t.Fatalf("runtime reason not actionable: %+v", result.BlockingReasons)
 			})
 		}
+	}
+}
+
+func TestLocalSkinCompatibilityRejectsRuntimeMarkerWithoutMetadata(t *testing.T) {
+	csgo, stateDir, descriptor := localSkinCompatibilityFixture(t, PlatformWindows)
+	runtimePath := filepath.Join(csgo, filepath.FromSlash(descriptor.RuntimeDependency.Path))
+	if err := os.WriteFile(runtimePath, makePE64(t, []byte("CounterStrikeSharp 1.0.381")), 0o644); err != nil {
+		t.Fatal(err)
+	}
+	result := InspectLocalSkinCompatibility(csgo, stateDir)
+	if result.Compatible || result.Dependencies.RuntimeInstalled || !hasLocalSkinReason(result, LocalSkinCompatibilityReasonRuntimeIncompatible) {
+		t.Fatalf("PE with marker but no version metadata accepted: %+v", result)
+	}
+	csgo, stateDir, descriptor = localSkinCompatibilityFixture(t, PlatformLinux)
+	runtimePath = filepath.Join(csgo, filepath.FromSlash(descriptor.RuntimeDependency.Path))
+	if err := os.WriteFile(runtimePath, makeELF64(t, []byte("CounterStrikeSharp 1.0.381")), 0o644); err != nil {
+		t.Fatal(err)
+	}
+	result = InspectLocalSkinCompatibility(csgo, stateDir)
+	if result.Compatible || result.Dependencies.RuntimeInstalled || !hasLocalSkinReason(result, LocalSkinCompatibilityReasonRuntimeIncompatible) {
+		t.Fatalf("ELF with marker but no metadata section accepted: %+v", result)
+	}
+}
+
+func TestLocalSkinCompatibilityRejectsWrongRuntimeMetadata(t *testing.T) {
+	for _, platform := range []string{PlatformWindows, PlatformLinux} {
+		t.Run(platform, func(t *testing.T) {
+			csgo, stateDir, descriptor := localSkinCompatibilityFixture(t, platform)
+			runtimePath := filepath.Join(csgo, filepath.FromSlash(descriptor.RuntimeDependency.Path))
+			var data []byte
+			if platform == PlatformLinux {
+				data = testfixture.LinuxRuntime(LocalSkinRequiredRuntimeName, "1.0.380")
+			} else {
+				data = testfixture.WindowsRuntime(LocalSkinRequiredRuntimeName, "1.0.380")
+			}
+			if err := os.WriteFile(runtimePath, data, 0o644); err != nil {
+				t.Fatal(err)
+			}
+			result := InspectLocalSkinCompatibility(csgo, stateDir)
+			if result.Compatible || result.Dependencies.RuntimeInstalled || !hasLocalSkinReason(result, LocalSkinCompatibilityReasonRuntimeIncompatible) {
+				t.Fatalf("wrong runtime metadata accepted: %+v", result)
+			}
+		})
 	}
 }
 

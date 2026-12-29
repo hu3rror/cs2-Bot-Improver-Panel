@@ -111,6 +111,10 @@ Maintainers publish platform-keyed entries after in-game verification. The panel
 
 See [docs/agents/upstream-catalog.md](docs/agents/upstream-catalog.md) for workflow inputs, signing setup, and catalog tooling.
 
+### Component lifecycle API
+
+Production UI code uses `core.ComponentLifecycleService` for Upstream patch and Local skin plugin lifecycle operations. The package-level `core.InstallUpstreamPatch`, `core.InstallPatchArchive`, `core.InstallLocalSkinPlugin`, `core.EnableLocalSkinPlugin`, and `core.UninstallLocalSkinPlugin` functions are compatibility wrappers for package tests and are not production entry points.
+
 ### Project layout
 
 - `main.go`, `pages.go`, `view.go`, `i18n.go`, `commands.go`: UI and app flow

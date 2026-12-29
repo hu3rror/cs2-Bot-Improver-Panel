@@ -456,3 +456,48 @@ func TestLocalSkinsBrokenStatusShowsLocalizedActionableDetail(t *testing.T) {
 		t.Fatalf("localized broken detail missing: %v", tt.Texts())
 	}
 }
+
+func TestLocalSkinsOutdatedUsesLocalizedStatusDetailAndEnableAction(t *testing.T) {
+	a, tt, svc, calls, _ := localSkinsPluginTestFixture(t, "bots")
+	svc.inspectLocalSkinsFn = func(csgo, stateDir string) core.LocalSkinsInspection {
+		return core.LocalSkinsInspection{
+			Plugin: core.LocalSkinPluginStatus{
+				Component:       core.LocalSkinPluginComponentID,
+				State:           core.LocalSkinPluginStateOutdated,
+				Installed:       true,
+				Enabled:         false,
+				DefaultDisabled: true,
+				Detail:          "Installed Local skin plugin 3.8.3 is outdated (bundled 3.8.4). Enable or repair the Local skin plugin to update.",
+			},
+			Payload: core.LocalSkinPluginPayloadStatus{Version: core.LocalSkinPluginVersion, ChecksumStatus: core.LocalSkinPluginChecksumVerified},
+			Compatibility: core.LocalSkinCompatibilityStatus{
+				Compatible: true,
+				Dependencies: core.LocalSkinDependencyStatus{
+					UpstreamPatchInstalled: true,
+					RuntimeInstalled:       true,
+				},
+			},
+			SteamIDs: core.SteamIDDetection{Accounts: []core.SteamAccount{{SteamID64: "76561198000000001", MostRecent: true}}},
+		}
+	}
+	a.refreshLocalSkins(false)
+	tt.Frame()
+	if !tt.HasText(a.T("skins.statusOutdated")) || !tt.HasText(a.T("skins.pluginOutdatedDetail")) {
+		t.Fatalf("outdated text missing: %v", tt.Texts())
+	}
+	if tt.HasText("Installed Local skin plugin 3.8.3 is outdated") {
+		t.Fatalf("unlocalized outdated detail shown: %v", tt.Texts())
+	}
+	if a.localSkinsEnable.Peek() {
+		t.Fatal("outdated checkbox should be off for enable/repair")
+	}
+	q := queueUpdates(a)
+	if err := tt.Click(a.T("skins.enable")); err != nil {
+		t.Fatalf("click enable: %v", err)
+	}
+	waitFor(t, "local skin outdated enable UI", func() bool { return q.pending() > 0 })
+	q.drain()
+	if *calls != 1 {
+		t.Fatalf("service calls = %d", *calls)
+	}
+}

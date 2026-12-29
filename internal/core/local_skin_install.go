@@ -420,7 +420,7 @@ func installLocalSkinPluginArchive(ctx context.Context, csgo, stateDir string, a
 	if err != nil {
 		return result, err
 	}
-	if hasPrior && prior.Enabled && len(prior.OwnedFiles) > 0 {
+	if hasPrior && prior.Enabled && !localSkinManifestOutdated(prior) && len(prior.OwnedFiles) > 0 {
 		verified := true
 		for _, f := range append(append([]ManifestFile{}, prior.OwnedFiles...), prior.GeneratedFiles...) {
 			size, sum, err := fileChecksum(filepath.Join(csgo, filepath.FromSlash(f.Path)))

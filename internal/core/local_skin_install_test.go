@@ -256,6 +256,84 @@ func TestLocalSkinPluginInstallBlocksOnPreflightGates(t *testing.T) {
 	}
 }
 
+func TestLocalSkinPluginUpgradeUpdatesOutdatedManifestAndBacksUpModifiedFile(t *testing.T) {
+	csgo, stateDir := localSkinInstallFixture(t)
+	if _, err := InstallLocalSkinPlugin(context.Background(), LocalSkinPluginInstallRequest{CSGO: csgo, StateDir: stateDir}, nil); err != nil {
+		t.Fatalf("install: %v", err)
+	}
+	before, found, err := LoadComponentManifest(stateDir, LocalSkinPluginComponentID)
+	if err != nil || !found || len(before.OwnedFiles) == 0 {
+		t.Fatalf("manifest found=%v err=%v manifest=%+v", found, err, before)
+	}
+	before.Version = "3.8.3"
+	before.Tag = "3.8.3"
+	before.PayloadSHA256 = strings.Repeat("c", 64)
+	if err := SaveComponentManifest(stateDir, before); err != nil {
+		t.Fatal(err)
+	}
+	targetRel := before.OwnedFiles[0].Path
+	targetPath := filepath.Join(csgo, filepath.FromSlash(targetRel))
+	if err := os.WriteFile(targetPath, []byte("user modified"), 0o644); err != nil {
+		t.Fatal(err)
+	}
+	result, err := InstallLocalSkinPlugin(context.Background(), LocalSkinPluginInstallRequest{CSGO: csgo, StateDir: stateDir}, nil)
+	if err != nil {
+		t.Fatalf("upgrade: %v", err)
+	}
+	if !result.Installed || !result.Enabled || result.Version != LocalSkinPluginVersion {
+		t.Fatalf("upgrade result = %+v", result)
+	}
+	after, found, err := LoadComponentManifest(stateDir, LocalSkinPluginComponentID)
+	if err != nil || !found {
+		t.Fatalf("manifest after upgrade found=%v err=%v", found, err)
+	}
+	if after.Version != LocalSkinPluginVersion || after.Tag != LocalSkinPluginVersion || after.PayloadSHA256 != LocalSkinPluginArchiveSHA256 {
+		t.Fatalf("manifest not upgraded = %+v", after)
+	}
+	var backup *ManifestBackup
+	for i := range after.Backups {
+		if strings.EqualFold(after.Backups[i].Path, targetRel) {
+			backup = &after.Backups[i]
+			break
+		}
+	}
+	if backup == nil {
+		t.Fatalf("upgrade did not preserve modified file backup: %+v", after.Backups)
+	}
+	data, err := os.ReadFile(filepath.Join(ComponentDir(stateDir, LocalSkinPluginComponentID), filepath.FromSlash(backup.Backup)))
+	if err != nil || string(data) != "user modified" {
+		t.Fatalf("upgrade backup content = %q err=%v", data, err)
+	}
+	if got := InspectLocalSkins(csgo, stateDir); got.Plugin.State != LocalSkinPluginStateEnabled {
+		t.Fatalf("upgraded status = %+v", got.Plugin)
+	}
+}
+
+func TestLocalSkinPluginUpgradeUpdatesStalePayloadHashOnly(t *testing.T) {
+	csgo, stateDir := localSkinInstallFixture(t)
+	if _, err := InstallLocalSkinPlugin(context.Background(), LocalSkinPluginInstallRequest{CSGO: csgo, StateDir: stateDir}, nil); err != nil {
+		t.Fatalf("install: %v", err)
+	}
+	manifest, found, err := LoadComponentManifest(stateDir, LocalSkinPluginComponentID)
+	if err != nil || !found {
+		t.Fatalf("manifest found=%v err=%v", found, err)
+	}
+	manifest.PayloadSHA256 = strings.Repeat("c", 64)
+	if err := SaveComponentManifest(stateDir, manifest); err != nil {
+		t.Fatal(err)
+	}
+	if got := InspectLocalSkins(csgo, stateDir).Plugin; got.State != LocalSkinPluginStateOutdated {
+		t.Fatalf("stale payload status = %+v", got)
+	}
+	if _, err := InstallLocalSkinPlugin(context.Background(), LocalSkinPluginInstallRequest{CSGO: csgo, StateDir: stateDir}, nil); err != nil {
+		t.Fatalf("upgrade: %v", err)
+	}
+	after, found, err := LoadComponentManifest(stateDir, LocalSkinPluginComponentID)
+	if err != nil || !found || after.PayloadSHA256 != LocalSkinPluginArchiveSHA256 {
+		t.Fatalf("manifest after payload upgrade = %+v found=%v err=%v", after, found, err)
+	}
+}
+
 func TestLocalSkinPluginInstallRollbackRemovesResidue(t *testing.T) {
 	csgo, stateDir := localSkinInstallFixture(t)
 	sentinels := sentinelLocalSkinFiles(t, csgo)

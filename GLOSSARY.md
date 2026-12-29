@@ -63,3 +63,11 @@ _Avoid_: User-edited file, changed config
 **Pre-install file backup**:
 A zip archive of the **Locally modified patch files** saved before an **Upstream patch** installation overwrites them.
 _Avoid_: Patch backup, user backup, config backup
+
+**Local skin plugin lifecycle state**:
+The state of the bundled **Local skin plugin** installation: `not_installed`, `disabled`, `enabled`, `outdated`, or `broken`. `outdated` means the installed component manifest version, tag, or payload SHA256 differs from the bundled payload. Enabling an `outdated` plugin repairs and upgrades it through the normal component transaction with backups.
+_Avoid_: Stale plugin, old plugin version
+
+**Legacy adoption**:
+The transient compatibility flow that snapshots legacy **Upstream patch** files, writes an adopted component manifest with `LegacyAdopted=true`, and immediately uninstalls the legacy patch. The panel does not expose a persistent `adopted` lifecycle state or UI state because the adopted manifest is removed before the operation returns.
+_Avoid_: Adopted patch state, migrated patch

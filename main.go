@@ -876,29 +876,91 @@ var syncAppLaunchOptions = func(a *App, csgo string) (int, error) {
 }
 
 func (a *App) applyModeSwitch(csgo string, i int, mode string) error {
-	if err := setGameMode(csgo, mode); err != nil {
+	prevMode := a.cfg.Mode
+	prevIdx := a.modeIdx.Get()
+	refreshWithoutLaunchReapply := func() {
+		wasReapply := a.launchOptionsReapply
+		a.launchOptionsReapply = false
 		a.refresh(false)
+		a.launchOptionsReapply = wasReapply
+	}
+	launchOptionsReadErr := func(err error) error {
+		log.Printf("launch options preflight: %v", err)
+		refreshWithoutLaunchReapply()
+		return fmt.Errorf("%ssteam launch options could not be read", core.LaunchOptionsErrorPrefix)
+	}
+	if err := core.PreflightLaunchOptions(csgo); err != nil {
+		return launchOptionsReadErr(err)
+	}
+	launchSnapshot, err := core.SnapshotLaunchOptions(csgo)
+	if err != nil {
+		return launchOptionsReadErr(err)
+	}
+	gameinfoPath := filepath.Join(csgo, "gameinfo.gi")
+	originalGameinfo, gameinfoErr := os.ReadFile(gameinfoPath)
+	gameinfoExisted := gameinfoErr == nil
+	if gameinfoErr != nil && !os.IsNotExist(gameinfoErr) {
+		refreshWithoutLaunchReapply()
+		return gameinfoErr
+	}
+	gameinfoMode := os.FileMode(0o644)
+	if gameinfoExisted {
+		if info, err := os.Stat(gameinfoPath); err == nil {
+			gameinfoMode = info.Mode().Perm()
+		}
+	}
+	rollback := func(launchRestoreErr error) error {
+		var restoreErrs []error
+		if launchRestoreErr != nil {
+			restoreErrs = append(restoreErrs, launchRestoreErr)
+		}
+		if gameinfoExisted {
+			if err := core.WriteFileAtomic(gameinfoPath, originalGameinfo, gameinfoMode); err != nil {
+				restoreErrs = append(restoreErrs, err)
+			}
+		} else if _, err := os.Stat(gameinfoPath); err == nil {
+			if err := os.Remove(gameinfoPath); err != nil {
+				restoreErrs = append(restoreErrs, err)
+			}
+		} else if !os.IsNotExist(err) {
+			restoreErrs = append(restoreErrs, err)
+		}
+		a.modeIdx.Set(prevIdx)
+		a.cfg.SetMode(prevMode)
+		refreshWithoutLaunchReapply()
+		if len(restoreErrs) > 0 {
+			log.Printf("restore previous mode files: %v", errors.Join(restoreErrs...))
+			return errors.New("restore previous mode files failed")
+		}
+		return nil
+	}
+	if err := setGameMode(csgo, mode); err != nil {
+		if rollbackErr := rollback(nil); rollbackErr != nil {
+			return fmt.Errorf("%w; %v", err, rollbackErr)
+		}
 		return err
 	}
 	a.modeIdx.Set(i)
 	a.cfg.SetMode(mode)
-	launchErr := error(nil)
 	if _, err := syncAppLaunchOptions(a, csgo); err != nil {
-		launchErr = fmt.Errorf("%s%w", core.LaunchOptionsErrorPrefix, err)
+		launchErr := fmt.Errorf("%s%w", core.LaunchOptionsErrorPrefix, err)
+		if rollbackErr := rollback(core.RestoreLaunchOptions(launchSnapshot)); rollbackErr != nil {
+			launchErr = fmt.Errorf("%w; %v", launchErr, rollbackErr)
+		}
+		return launchErr
 	}
 	if core.CS2Running() {
 		a.pendingMode.Set(true)
-	} else if launchErr == nil {
+	} else {
 		a.toast(a.T("toast.modeChanged"))
 	}
-	if launchErr == nil && a.launchOptionsReapply && core.SteamRunning() {
+	if a.launchOptionsReapply && core.SteamRunning() {
 		a.notice.Set(a.T("notice.steamRunningLaunchOptions"))
 	}
 	a.refresh(false)
 	a.saveConfig()
-	return launchErr
+	return nil
 }
-
 func (a *App) applyDifficulty(i int) {
 	if i < 0 || i >= len(core.DifficultyLevels) {
 		return

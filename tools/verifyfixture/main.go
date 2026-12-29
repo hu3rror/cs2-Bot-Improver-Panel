@@ -10,6 +10,7 @@ import (
 	"path/filepath"
 
 	"github.com/hu3rror/cs2-Bot-Improver-Panel/internal/core"
+	"github.com/hu3rror/cs2-Bot-Improver-Panel/internal/testfixture"
 )
 
 const (
@@ -66,7 +67,7 @@ func seed(instance, csgo, profile string) error {
 		return err
 	}
 	runtimePath := filepath.Join(csgo, filepath.FromSlash(descriptor.RuntimeDependency.Path))
-	if err := writeFile(runtimePath, []byte("CounterStrikeSharp "+core.LocalSkinRequiredRuntimeVersion+"\n")); err != nil {
+	if err := writeFile(runtimePath, testfixture.WindowsRuntime(core.LocalSkinRequiredRuntimeName, core.LocalSkinRequiredRuntimeVersion)); err != nil {
 		return err
 	}
 	stateDir := filepath.Join(instance, "config", "CS2 Bot Improver Panel")

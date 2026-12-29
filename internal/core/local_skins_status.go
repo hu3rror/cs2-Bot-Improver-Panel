@@ -13,6 +13,7 @@ const (
 	LocalSkinPluginStateDisabled     = "disabled"
 	LocalSkinPluginStateEnabled      = "enabled"
 	LocalSkinPluginStateBroken       = "broken"
+	LocalSkinPluginStateOutdated     = "outdated"
 )
 
 type LocalSkinPluginStatus struct {
@@ -70,6 +71,23 @@ func localSkinManifestFileProblems(csgo string, manifest ComponentManifest) []st
 	return problems
 }
 
+func localSkinManifestOutdated(manifest ComponentManifest) bool {
+	return manifest.Version != LocalSkinPluginVersion ||
+		manifest.Tag != LocalSkinPluginVersion ||
+		!strings.EqualFold(manifest.PayloadSHA256, LocalSkinPluginArchiveSHA256)
+}
+
+func localSkinOutdatedDetail(manifest ComponentManifest) string {
+	installed := manifest.Version
+	if installed == "" {
+		installed = manifest.Tag
+	}
+	if installed == "" {
+		installed = "unknown"
+	}
+	return fmt.Sprintf("Installed Local skin plugin %s is outdated (bundled %s). Enable or repair the Local skin plugin to update.", installed, LocalSkinPluginVersion)
+}
+
 func InspectLocalSkins(csgo, stateDir string) LocalSkinsInspection {
 	manifest, found, err := LoadComponentManifest(stateDir, LocalSkinPluginComponentID)
 	status := LocalSkinPluginStatus{
@@ -89,6 +107,10 @@ func InspectLocalSkins(csgo, stateDir string) LocalSkinsInspection {
 			status.State = LocalSkinPluginStateBroken
 			status.BrokenPaths = problems
 			status.Detail = fmt.Sprintf("Installed Local skin plugin files are missing or modified: %s. Repair or reinstall the Local skin plugin.", strings.Join(problems, ", "))
+		} else if localSkinManifestOutdated(manifest) {
+			status.Enabled = false
+			status.State = LocalSkinPluginStateOutdated
+			status.Detail = localSkinOutdatedDetail(manifest)
 		} else if manifest.Enabled {
 			status.State = LocalSkinPluginStateEnabled
 		} else {

@@ -24,6 +24,8 @@ func (a *App) localSkinsPluginStatusText() string {
 		return a.T("skins.statusDisabled")
 	case core.LocalSkinPluginStateBroken:
 		return a.T("skins.statusBroken")
+	case core.LocalSkinPluginStateOutdated:
+		return a.T("skins.statusOutdated")
 	default:
 		return a.T("skins.statusNotInstalled")
 	}
@@ -615,6 +617,9 @@ func (a *App) localSkinsFieldValue(label string) *ui.Signal[string] {
 
 func (a *App) localSkinsPluginDetailText() string {
 	plugin := a.localSkins.Get().Plugin
+	if plugin.State == core.LocalSkinPluginStateOutdated {
+		return a.T("skins.pluginOutdatedDetail")
+	}
 	if plugin.State != core.LocalSkinPluginStateBroken {
 		return plugin.Detail
 	}
@@ -713,7 +718,7 @@ func (a *App) localSkinsPluginCard() {
 		})
 		ui.Show(func() bool {
 			plugin := a.localSkins.Get().Plugin
-			return plugin.Detail != "" || plugin.State == core.LocalSkinPluginStateBroken
+			return plugin.Detail != "" || plugin.State == core.LocalSkinPluginStateBroken || plugin.State == core.LocalSkinPluginStateOutdated
 		}, func() {
 			ui.Text(func() string { return a.localSkinsPluginDetailText() }).Style(s.Of(tinyStyle(), s.TextColor(s.Palette.Danger)))
 		})

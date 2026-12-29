@@ -6,8 +6,6 @@ import (
 	"encoding/json"
 	"fmt"
 	"io"
-	"os"
-	"path/filepath"
 	"sort"
 	"strings"
 	"sync"
@@ -226,28 +224,6 @@ func LocalSkinCompatibilityDescriptorForPlatform(platform string) (LocalSkinComp
 	return LocalSkinCompatibilityDescriptor{}, false, nil
 }
 
-func localSkinRuntimeCheck(csgo, runtimePath, version string) (bool, string) {
-	if csgo == "" {
-		return false, "missing"
-	}
-	fullPath := filepath.Join(csgo, filepath.FromSlash(runtimePath))
-	info, err := os.Stat(fullPath)
-	if os.IsNotExist(err) {
-		return false, "missing"
-	}
-	if err != nil {
-		return false, "incompatible"
-	}
-	if !info.Mode().IsRegular() || info.Size() <= 0 || info.Size() > 64<<20 {
-		return false, "incompatible"
-	}
-	data, err := os.ReadFile(fullPath)
-	if err != nil || !localSkinRuntimeHasVersion(data, version) {
-		return false, "incompatible"
-	}
-	return true, ""
-}
-
 func localSkinRuntimeVersionBoundary(data, needle []byte, unit, at int) bool {
 	if unit == 2 && at%2 != 0 {
 		return false
@@ -349,7 +325,7 @@ func InspectLocalSkinCompatibility(csgo, stateDir string) LocalSkinCompatibility
 	case "missing":
 		addReason(LocalSkinCompatibilityReasonMissingRuntime, fmt.Sprintf("The Upstream CounterStrikeSharp runtime is missing (%s). Reinstall or repair the Upstream patch.", descriptor.RuntimeDependency.Path))
 	case "incompatible":
-		addReason(LocalSkinCompatibilityReasonRuntimeIncompatible, fmt.Sprintf("The Upstream CounterStrikeSharp runtime (%s) is missing the verified version %s marker and is blocked. Install CounterStrikeSharp %s via the verified Upstream patch before enabling Local skins.", descriptor.RuntimeDependency.Path, descriptor.RuntimeDependency.Version, descriptor.RuntimeDependency.Version))
+		addReason(LocalSkinCompatibilityReasonRuntimeIncompatible, fmt.Sprintf("The Upstream CounterStrikeSharp runtime (%s) failed trusted hash and version metadata verification for version %s and is blocked. Install CounterStrikeSharp %s via the verified Upstream patch before enabling Local skins.", descriptor.RuntimeDependency.Path, descriptor.RuntimeDependency.Version, descriptor.RuntimeDependency.Version))
 	}
 
 	pluginManifest, pluginFound, pluginErr := LoadComponentManifest(stateDir, LocalSkinPluginComponentID)

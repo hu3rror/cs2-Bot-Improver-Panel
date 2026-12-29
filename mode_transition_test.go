@@ -378,8 +378,35 @@ func TestDeferredOnlineTransitionSetModeFailureKeepsSavedAndRuntimeModeConsisten
 	}
 }
 
+func assertModeTransitionRolledBack(t *testing.T, a *App, gameinfo, localConfig string, originalInfo, originalLocal []byte) {
+	t.Helper()
+	if a.cfg.Mode != "bots" || a.mode.Peek().Current != "bots" || a.modeIdx.Get() != 1 || a.pendingMode.Peek() {
+		t.Fatalf("inconsistent mode cfg=%q peek=%+v idx=%d pending=%v", a.cfg.Mode, a.mode.Peek(), a.modeIdx.Get(), a.pendingMode.Peek())
+	}
+	saved, err := core.LoadConfig(a.cfgPath)
+	if err != nil || saved.Mode != "bots" {
+		t.Fatalf("saved config = %+v err=%v", saved, err)
+	}
+	afterInfo, err := os.ReadFile(gameinfo)
+	if err != nil || !bytes.Equal(originalInfo, afterInfo) {
+		t.Fatalf("gameinfo not restored err=%v got=%q want=%q", err, afterInfo, originalInfo)
+	}
+	afterLocal, err := os.ReadFile(localConfig)
+	if err != nil || !bytes.Equal(originalLocal, afterLocal) {
+		t.Fatalf("launch options not restored err=%v", err)
+	}
+}
+
 func TestOnlineTransitionLaunchOptionsFailureKeepsSavedAndRuntimeModeConsistent(t *testing.T) {
-	a, _, _, _, _ := newModeTransitionApp(t, "bots")
+	a, _, _, gameinfo, localConfig := newModeTransitionApp(t, "bots")
+	originalInfo, err := os.ReadFile(gameinfo)
+	if err != nil {
+		t.Fatal(err)
+	}
+	originalLocal, err := os.ReadFile(localConfig)
+	if err != nil {
+		t.Fatal(err)
+	}
 	prev := syncAppLaunchOptions
 	t.Cleanup(func() { syncAppLaunchOptions = prev })
 	syncAppLaunchOptions = func(*App, string) (int, error) { return 0, errors.New("launch options failed") }
@@ -392,17 +419,53 @@ func TestOnlineTransitionLaunchOptionsFailureKeepsSavedAndRuntimeModeConsistent(
 	if !a.errOpen.Peek() || a.notice.Peek() == "" {
 		t.Fatalf("launch option failure not surfaced errOpen=%v notice=%q", a.errOpen.Peek(), a.notice.Peek())
 	}
-	if a.cfg.Mode != "online" || a.mode.Peek().Current != "online" || a.modeIdx.Get() != 0 {
-		t.Fatalf("inconsistent mode cfg=%q peek=%+v idx=%d", a.cfg.Mode, a.mode.Peek(), a.modeIdx.Get())
+	assertModeTransitionRolledBack(t, a, gameinfo, localConfig, originalInfo, originalLocal)
+}
+
+func TestOnlineTransitionLaunchOptionsFailureRestoresPartialLaunchOptionWrite(t *testing.T) {
+	a, _, _, gameinfo, localConfig := newModeTransitionApp(t, "bots")
+	originalInfo, err := os.ReadFile(gameinfo)
+	if err != nil {
+		t.Fatal(err)
 	}
-	saved, err := core.LoadConfig(a.cfgPath)
-	if err != nil || saved.Mode != "online" {
-		t.Fatalf("saved config = %+v err=%v", saved, err)
+	originalLocal, err := os.ReadFile(localConfig)
+	if err != nil {
+		t.Fatal(err)
 	}
+	prev := syncAppLaunchOptions
+	t.Cleanup(func() { syncAppLaunchOptions = prev })
+	syncAppLaunchOptions = func(_ *App, gotCSGO string) (int, error) {
+		updated, err := core.SyncLaunchOptions(gotCSGO, false)
+		if err != nil {
+			return updated, err
+		}
+		if updated == 0 {
+			return 0, errors.New("did not update launch options")
+		}
+		return updated, errors.New("launch options failed after write")
+	}
+	tt := ui.NewTester(a.view, 980, 700)
+	tt.Frame()
+	if err := tt.Click("Online play"); err != nil {
+		t.Fatalf("click Online Mode: %v", err)
+	}
+	tt.Frame()
+	if !a.errOpen.Peek() || a.notice.Peek() == "" {
+		t.Fatalf("launch option failure not surfaced errOpen=%v notice=%q", a.errOpen.Peek(), a.notice.Peek())
+	}
+	assertModeTransitionRolledBack(t, a, gameinfo, localConfig, originalInfo, originalLocal)
 }
 
 func TestDeferredOnlineTransitionLaunchOptionsFailureKeepsSavedAndRuntimeModeConsistent(t *testing.T) {
-	a, _, csgo, _, _ := newModeTransitionApp(t, "bots")
+	a, _, csgo, gameinfo, localConfig := newModeTransitionApp(t, "bots")
+	originalInfo, err := os.ReadFile(gameinfo)
+	if err != nil {
+		t.Fatal(err)
+	}
+	originalLocal, err := os.ReadFile(localConfig)
+	if err != nil {
+		t.Fatal(err)
+	}
 	prev := syncAppLaunchOptions
 	t.Cleanup(func() { syncAppLaunchOptions = prev })
 	syncAppLaunchOptions = func(*App, string) (int, error) { return 0, errors.New("launch options failed") }
@@ -413,13 +476,7 @@ func TestDeferredOnlineTransitionLaunchOptionsFailureKeepsSavedAndRuntimeModeCon
 	if !a.errOpen.Peek() || a.notice.Peek() == "" {
 		t.Fatalf("deferred launch option failure not surfaced errOpen=%v notice=%q", a.errOpen.Peek(), a.notice.Peek())
 	}
-	if a.cfg.Mode != "online" || a.mode.Peek().Current != "online" || a.modeIdx.Get() != 0 {
-		t.Fatalf("inconsistent mode cfg=%q peek=%+v idx=%d", a.cfg.Mode, a.mode.Peek(), a.modeIdx.Get())
-	}
-	saved, err := core.LoadConfig(a.cfgPath)
-	if err != nil || saved.Mode != "online" {
-		t.Fatalf("saved config = %+v err=%v", saved, err)
-	}
+	assertModeTransitionRolledBack(t, a, gameinfo, localConfig, originalInfo, originalLocal)
 }
 
 func TestInitialModeRadioMatchesSavedConfigAgainstStaleGameInfo(t *testing.T) {

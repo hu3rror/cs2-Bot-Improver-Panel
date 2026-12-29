@@ -403,5 +403,7 @@
   "skins.legacyErrorFailed": "無法遷移舊版庫存檔案。原始檔案與備份均已保留。",
   "skins.pluginBrokenDetail": "已安裝的本機面板外掛檔案遺失或被修改：{paths}。請修復或重新安裝本機面板外掛。",
   "skins.pluginBroken": "已安裝的本機面板外掛檔案遺失或被修改。請修復或重新安裝本機面板外掛。",
-  "skins.errorLegacyInventories": "存在舊的相對路徑 inventories.json 檔案。上游外掛會優先使用它們，而不是面板的執行階段庫存。請先遷移或移除這些檔案，再啟用本機面板外掛。"
+  "skins.errorLegacyInventories": "存在舊的相對路徑 inventories.json 檔案。上游外掛會優先使用它們，而不是面板的執行階段庫存。請先遷移或移除這些檔案，再啟用本機面板外掛。",
+  "skins.statusOutdated": "已過時",
+  "skins.pluginOutdatedDetail": "已安裝的本機面板外掛已過時。啟用它即可更新至內建版本。"
 }

@@ -212,6 +212,48 @@ func TestResolveSteamIDSelection(t *testing.T) {
 	}
 }
 
+func TestInspectLocalSkinsReportsOutdatedForVersionTagAndPayloadHash(t *testing.T) {
+	base := ComponentManifest{
+		SchemaVersion:      ComponentManifestVersion,
+		Component:          LocalSkinPluginComponentID,
+		Platform:           PlatformLinux,
+		Version:            LocalSkinPluginVersion,
+		Tag:                LocalSkinPluginVersion,
+		PayloadSHA256:      LocalSkinPluginArchiveSHA256,
+		OwnedFiles:         []ManifestFile{},
+		GeneratedFiles:     []ManifestFile{},
+		CreatedDirectories: []string{},
+		Backups:            []ManifestBackup{},
+		Dependencies:       []string{UpstreamPatchComponentID},
+		Enabled:            true,
+	}
+	cases := []struct {
+		name string
+		edit func(*ComponentManifest)
+	}{
+		{"version", func(m *ComponentManifest) { m.Version = "3.8.3" }},
+		{"tag", func(m *ComponentManifest) { m.Tag = "v3.8.3" }},
+		{"payload hash", func(m *ComponentManifest) { m.PayloadSHA256 = strings.Repeat("c", 64) }},
+	}
+	for _, tc := range cases {
+		t.Run(tc.name, func(t *testing.T) {
+			stateDir := t.TempDir()
+			manifest := base
+			tc.edit(&manifest)
+			if err := SaveComponentManifest(stateDir, manifest); err != nil {
+				t.Fatal(err)
+			}
+			got := InspectLocalSkins("", stateDir)
+			if got.Plugin.State != LocalSkinPluginStateOutdated || !got.Plugin.Installed || got.Plugin.Enabled {
+				t.Fatalf("outdated plugin status = %+v", got.Plugin)
+			}
+			if !strings.Contains(got.Plugin.Detail, "outdated") || !strings.Contains(got.Plugin.Detail, "Enable or repair") {
+				t.Fatalf("outdated detail = %q", got.Plugin.Detail)
+			}
+		})
+	}
+}
+
 func TestInspectLocalSkinsDefaultDisabledAndServiceStatus(t *testing.T) {
 	stateDir := t.TempDir()
 	oldRunning := upstreamCS2Running
@@ -229,7 +271,8 @@ func TestInspectLocalSkinsDefaultDisabledAndServiceStatus(t *testing.T) {
 		Component:          LocalSkinPluginComponentID,
 		Platform:           "linux",
 		Version:            "3.8.4",
-		PayloadSHA256:      strings.Repeat("a", 64),
+		Tag:                LocalSkinPluginVersion,
+		PayloadSHA256:      LocalSkinPluginArchiveSHA256,
 		OwnedFiles:         []ManifestFile{},
 		GeneratedFiles:     []ManifestFile{},
 		CreatedDirectories: []string{},
