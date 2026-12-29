@@ -555,3 +555,27 @@ func TestUninstallNonRegularOwnedTargetFailsClosedAndRetryConverges(t *testing.T
 		t.Fatalf("manifest after retry: ok=%v err=%v", ok, err)
 	}
 }
+func TestRemoveCreatedDirectoriesIgnoresRestoredTargetFiles(t *testing.T) {
+	csgo := t.TempDir()
+	targetRel := "addons/example/config.json"
+	unownedRel := "addons/example/keep.txt"
+	for _, rel := range []string{targetRel, unownedRel} {
+		abs := filepath.Join(csgo, filepath.FromSlash(rel))
+		if err := os.MkdirAll(filepath.Dir(abs), 0o755); err != nil {
+			t.Fatal(err)
+		}
+		if err := os.WriteFile(abs, []byte(rel), 0o644); err != nil {
+			t.Fatal(err)
+		}
+	}
+	residuals, skipped, err := removeCreatedDirectories(csgo, []string{"addons/example"}, map[string]bool{strings.ToLower(targetRel): true})
+	if err != nil {
+		t.Fatalf("removeCreatedDirectories: %v", err)
+	}
+	if len(residuals) != 1 || residuals[0] != unownedRel {
+		t.Fatalf("residuals = %+v, want only %s", residuals, unownedRel)
+	}
+	if len(skipped) != 1 || skipped[0] != unownedRel {
+		t.Fatalf("skipped = %+v, want only %s", skipped, unownedRel)
+	}
+}

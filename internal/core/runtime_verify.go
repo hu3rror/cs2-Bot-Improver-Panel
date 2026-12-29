@@ -11,8 +11,21 @@ import (
 	"unicode/utf16"
 )
 
+type localSkinRuntimeRelease struct {
+	commit string
+	date   string
+}
+
 var localSkinTrustedRuntimeHashes = map[string]string{
 	PlatformWindows: "dba4ff1ac77816873dff4a17c9f1c4fd35cf08c9df4104cd3e7c73208bc12bb8",
+	PlatformLinux + "/" + LocalSkinRequiredRuntimeVersion: "0834ef4bf2f50c22b5bbe7501cc8c31d2e1893af7cc39c218f4942b6e8ee9a15",
+}
+
+var localSkinRuntimeReleases = map[string]localSkinRuntimeRelease{
+	LocalSkinRequiredRuntimeVersion: {
+		commit: "832d389",
+		date:   "Nov 24 2026 09:32:02",
+	},
 }
 
 func localSkinRuntimeCheck(csgo, runtimePath, version string) (bool, string) {
@@ -43,13 +56,17 @@ func localSkinRuntimeCheck(csgo, runtimePath, version string) (bool, string) {
 func verifyLocalSkinRuntime(data []byte, runtimePath, version string) bool {
 	lower := strings.ToLower(runtimePath)
 	sum := sha256.Sum256(data)
-	if trusted, ok := localSkinTrustedRuntimeHashes[PlatformWindows]; ok && strings.HasSuffix(lower, ".dll") && hex.EncodeToString(sum[:]) == trusted {
-		return true
-	}
+	sumHex := hex.EncodeToString(sum[:])
 	if strings.HasSuffix(lower, ".dll") {
+		if trusted, ok := localSkinTrustedRuntimeHashes[PlatformWindows]; ok && sumHex == trusted {
+			return true
+		}
 		return verifyPERuntimeMetadata(data, version)
 	}
 	if strings.HasSuffix(lower, ".so") {
+		if trusted, ok := localSkinTrustedRuntimeHashes[PlatformLinux+"/"+version]; ok && sumHex == trusted {
+			return true
+		}
 		return verifyELFRuntimeMetadata(data, version)
 	}
 	return false
@@ -318,7 +335,7 @@ func verifyELFRuntimeMetadata(data []byte, version string) bool {
 	if len(data) < 64 || data[0] != 0x7f || data[1] != 'E' || data[2] != 'L' || data[3] != 'F' {
 		return false
 	}
-	if data[4] != 2 || data[5] != 1 || binary.LittleEndian.Uint16(data[18:20]) != 0x3e {
+	if data[4] != 2 || data[5] != 1 || binary.LittleEndian.Uint16(data[16:18]) != 3 || binary.LittleEndian.Uint16(data[18:20]) != 0x3e {
 		return false
 	}
 	if _, err := elfExecutableRangesAt(bytes.NewReader(data), int64(len(data))); err != nil {
@@ -327,39 +344,105 @@ func verifyELFRuntimeMetadata(data []byte, version string) bool {
 	sectionOffset := int64(binary.LittleEndian.Uint64(data[40:48]))
 	sectionEntrySize := int64(binary.LittleEndian.Uint16(data[58:60]))
 	sectionCount := int64(binary.LittleEndian.Uint16(data[60:62]))
-	if sectionEntrySize < 64 || sectionCount <= 0 || sectionOffset < 0 || sectionOffset+sectionCount*sectionEntrySize > int64(len(data)) {
+	stringIndex := int64(binary.LittleEndian.Uint16(data[62:64]))
+	if sectionEntrySize < 64 || sectionCount <= 0 || stringIndex <= 0 || stringIndex >= sectionCount || sectionOffset < 0 || sectionOffset+sectionCount*sectionEntrySize > int64(len(data)) {
 		return false
 	}
-	nameFound := false
-	versionFound := false
-	for i := int64(0); i < sectionCount; i++ {
+	sectionHeader := func(i int64) (uint32, uint32, uint64, int64, int64, bool) {
 		s := int(sectionOffset + i*sectionEntrySize)
+		nameIndex := binary.LittleEndian.Uint32(data[s : s+4])
 		sectionType := binary.LittleEndian.Uint32(data[s+4 : s+8])
 		flags := binary.LittleEndian.Uint64(data[s+8 : s+16])
 		offset := int64(binary.LittleEndian.Uint64(data[s+24 : s+32]))
 		size := int64(binary.LittleEndian.Uint64(data[s+32 : s+40]))
-		if flags&0x4 != 0 || flags&0x2 == 0 || flags&0x1 != 0 || sectionType == 8 || size <= 0 || offset < 0 || offset+size > int64(len(data)) {
+		if offset < 0 || size < 0 || offset+size > int64(len(data)) {
+			return 0, 0, 0, 0, 0, false
+		}
+		return nameIndex, sectionType, flags, offset, size, true
+	}
+	_, stringType, _, stringFileOffset, stringSize, ok := sectionHeader(stringIndex)
+	if !ok || stringType != 3 || stringSize <= 0 {
+		return false
+	}
+	stringTable := data[stringFileOffset : stringFileOffset+stringSize]
+	sectionName := func(index uint32) string {
+		if int64(index) >= int64(len(stringTable)) {
+			return ""
+		}
+		rest := stringTable[index:]
+		end := bytes.IndexByte(rest, 0)
+		if end < 0 {
+			return ""
+		}
+		return string(rest[:end])
+	}
+	for i := int64(1); i < sectionCount; i++ {
+		nameIndex, sectionType, flags, offset, size, ok := sectionHeader(i)
+		if !ok {
+			return false
+		}
+		if sectionName(nameIndex) != ".rodata" {
 			continue
 		}
-		section := data[offset : offset+size]
-		if localSkinRuntimeHasText(section, "CounterStrikeSharp") {
-			nameFound = true
+		if flags&0x4 != 0 || flags&0x2 == 0 || flags&0x1 != 0 || sectionType == 8 || size <= 0 {
+			return false
 		}
-		if localSkinRuntimeHasVersion(section, version) {
-			versionFound = true
-		}
+		return elfVersionMetadataMatches(data[offset:offset+size], version)
 	}
-	return nameFound && versionFound
+	return false
 }
 
-func localSkinRuntimeHasText(data []byte, text string) bool {
-	if bytes.Contains(data, []byte(text)) {
+func elfVersionMetadataMatches(section []byte, version string) bool {
+	release, known := localSkinRuntimeReleases[version]
+	if !known {
+		return false
+	}
+	needle := []byte("v" + version + " @ ")
+	license := []byte("GNU GPLv3\x00")
+	search := 0
+	for {
+		found := bytes.Index(section[search:], needle)
+		if found < 0 {
+			return false
+		}
+		idx := search + found
+		search = idx + 1
+		if idx < len(license) || !bytes.Equal(section[idx-len(license):idx], license) {
+			continue
+		}
+		tokenEnd := bytes.IndexByte(section[idx:], 0)
+		if tokenEnd < 0 {
+			continue
+		}
+		commit := string(section[idx+len(needle) : idx+tokenEnd])
+		if commit != release.commit {
+			continue
+		}
+		rest := section[idx+tokenEnd+1:]
+		date, rest, ok := nextNulToken(rest)
+		if !ok || date != release.date {
+			continue
+		}
+		suite, rest, ok := nextNulToken(rest)
+		if !ok || suite != "CSSHARP" {
+			continue
+		}
+		author, rest, ok := nextNulToken(rest)
+		if !ok || author != "Roflmuffin" {
+			continue
+		}
+		product, _, ok := nextNulToken(rest)
+		if !ok || !strings.EqualFold(product, "CounterStrikeSharp") {
+			continue
+		}
 		return true
 	}
-	units := utf16.Encode([]rune(text))
-	needle := make([]byte, 0, len(units)*2)
-	for _, u := range units {
-		needle = append(needle, byte(u), byte(u>>8))
+}
+
+func nextNulToken(data []byte) (string, []byte, bool) {
+	end := bytes.IndexByte(data, 0)
+	if end < 0 {
+		return "", nil, false
 	}
-	return bytes.Contains(data, needle)
+	return string(data[:end]), data[end+1:], true
 }

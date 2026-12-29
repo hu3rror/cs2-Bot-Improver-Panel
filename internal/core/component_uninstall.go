@@ -273,8 +273,8 @@ func removeCreatedDirectories(csgo string, dirs []string, targetSet map[string]b
 			if info.IsDir() {
 				return nil
 			}
-			residualSet[relSlash] = true
 			if !targetSet[strings.ToLower(relSlash)] {
+				residualSet[relSlash] = true
 				skippedSet[relSlash] = true
 			}
 			return nil

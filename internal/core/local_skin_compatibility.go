@@ -224,50 +224,6 @@ func LocalSkinCompatibilityDescriptorForPlatform(platform string) (LocalSkinComp
 	return LocalSkinCompatibilityDescriptor{}, false, nil
 }
 
-func localSkinRuntimeVersionBoundary(data, needle []byte, unit, at int) bool {
-	if unit == 2 && at%2 != 0 {
-		return false
-	}
-	if at >= unit {
-		prev := data[at-unit]
-		if (prev >= '0' && prev <= '9') || prev == '.' {
-			return false
-		}
-	}
-	next := at + len(needle)
-	if next < len(data) {
-		after := data[next]
-		if (after >= '0' && after <= '9') || after == '.' {
-			return false
-		}
-	}
-	return true
-}
-
-func localSkinRuntimeHasVersion(data []byte, version string) bool {
-	for _, unit := range []int{1, 2} {
-		needle := make([]byte, 0, len(version)*unit)
-		for i := 0; i < len(version); i++ {
-			needle = append(needle, version[i])
-			for pad := 1; pad < unit; pad++ {
-				needle = append(needle, 0)
-			}
-		}
-		for start := 0; start+len(needle) <= len(data); {
-			offset := bytes.Index(data[start:], needle)
-			if offset < 0 {
-				break
-			}
-			at := start + offset
-			if localSkinRuntimeVersionBoundary(data, needle, unit, at) {
-				return true
-			}
-			start = at + 1
-		}
-	}
-	return false
-}
-
 func localSkinManifestPlatformMatches(manifest ComponentManifest, platform string) bool {
 	manifestPlatform, err := NormalizePlatform(manifest.Platform)
 	return err == nil && manifestPlatform == platform

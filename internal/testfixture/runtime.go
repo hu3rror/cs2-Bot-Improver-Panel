@@ -148,16 +148,18 @@ func WindowsRuntime(product, version string) []byte {
 }
 
 func LinuxRuntime(product, version string) []byte {
-	sectionTable := 64
-	sectionEntrySize := 64
-	codeOffset := 0x100
-	rodataOffset := 0x110
-	rodata := append([]byte(product), 0)
-	rodata = append(rodata, []byte(version)...)
-	rodata = append(rodata, 0)
-	data := make([]byte, rodataOffset+len(rodata))
+	const sectionTable = 64
+	const sectionEntrySize = 64
+	const sectionCount = 4
+	const codeOffset = 0x180
+	const rodataOffset = 0x190
+	rodata := []byte("GNU GPLv3\x00v" + version + " @ 832d389\x00Nov 24 2026 09:32:02\x00CSSHARP\x00Roflmuffin\x00" + product + "\x00")
+	shstrtabOffset := align4(rodataOffset + len(rodata))
+	shstrtab := []byte("\x00.text\x00.rodata\x00.shstrtab\x00")
+	data := make([]byte, shstrtabOffset+len(shstrtab))
 	copy(data[codeOffset:], []byte{0xC3, 0x90, 0x90, 0x90})
 	copy(data[rodataOffset:], rodata)
+	copy(data[shstrtabOffset:], shstrtab)
 	copy(data[0:4], []byte{0x7f, 'E', 'L', 'F'})
 	data[4] = 2
 	data[5] = 1
@@ -168,15 +170,19 @@ func LinuxRuntime(product, version string) []byte {
 	binary.LittleEndian.PutUint64(data[40:48], uint64(sectionTable))
 	binary.LittleEndian.PutUint16(data[52:54], 64)
 	binary.LittleEndian.PutUint16(data[58:60], uint16(sectionEntrySize))
-	binary.LittleEndian.PutUint16(data[60:62], 2)
-	writeSection := func(off int, secType uint32, flags uint64, offset uint64, size uint64) {
+	binary.LittleEndian.PutUint16(data[60:62], uint16(sectionCount))
+	binary.LittleEndian.PutUint16(data[62:64], 3)
+	writeSection := func(off int, name uint32, secType uint32, flags uint64, offset uint64, size uint64) {
+		binary.LittleEndian.PutUint32(data[off:off+4], name)
 		binary.LittleEndian.PutUint32(data[off+4:off+8], secType)
 		binary.LittleEndian.PutUint64(data[off+8:off+16], flags)
 		binary.LittleEndian.PutUint64(data[off+24:off+32], offset)
 		binary.LittleEndian.PutUint64(data[off+32:off+40], size)
 		binary.LittleEndian.PutUint64(data[off+48:off+56], 1)
 	}
-	writeSection(sectionTable, 1, 0x6, uint64(codeOffset), 4)
-	writeSection(sectionTable+sectionEntrySize, 1, 0x2, uint64(rodataOffset), uint64(len(rodata)))
+	writeSection(sectionTable, 0, 0, 0, 0, 0)
+	writeSection(sectionTable+sectionEntrySize, 1, 1, 0x6, codeOffset, 4)
+	writeSection(sectionTable+2*sectionEntrySize, 7, 1, 0x2, rodataOffset, uint64(len(rodata)))
+	writeSection(sectionTable+3*sectionEntrySize, 15, 3, 0, uint64(shstrtabOffset), uint64(len(shstrtab)))
 	return data
 }

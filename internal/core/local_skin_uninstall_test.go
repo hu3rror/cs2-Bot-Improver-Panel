@@ -171,6 +171,44 @@ func TestLocalSkinUninstallResidualFailsClosedAndRetryConverges(t *testing.T) {
 	assertSentinelsUnchanged(t, csgo, sentinels)
 }
 
+func TestLocalSkinUninstallAfterOutdatedUpgradeRestoresModifiedConfigWithoutResidual(t *testing.T) {
+	csgo, stateDir, sentinels, _, _ := installLocalSkinForUninstall(t)
+	manifest, found, err := LoadComponentManifest(stateDir, LocalSkinPluginComponentID)
+	if err != nil || !found {
+		t.Fatalf("load manifest found=%v err=%v", found, err)
+	}
+	manifest.Version = "3.8.3"
+	manifest.Tag = "3.8.3"
+	manifest.PayloadSHA256 = strings.Repeat("c", 64)
+	if err := SaveComponentManifest(stateDir, manifest); err != nil {
+		t.Fatalf("save outdated manifest: %v", err)
+	}
+	modifiedConfig := []byte("{\"user\":true}\n")
+	configPath := filepath.Join(csgo, filepath.FromSlash(LocalSkinPluginConfigRelPath))
+	if err := os.WriteFile(configPath, modifiedConfig, 0o644); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := InstallLocalSkinPlugin(context.Background(), LocalSkinPluginInstallRequest{CSGO: csgo, StateDir: stateDir}, nil); err != nil {
+		t.Fatalf("upgrade local skin plugin: %v", err)
+	}
+	result, err := UninstallLocalSkinPlugin(context.Background(), LocalSkinPluginUninstallRequest{CSGO: csgo, StateDir: stateDir}, nil)
+	if err != nil || result.Incomplete || len(result.Residuals) != 0 {
+		t.Fatalf("uninstall result=%+v err=%v", result, err)
+	}
+	if _, err := os.Stat(ComponentManifestPath(stateDir, LocalSkinPluginComponentID)); !errors.Is(err, os.ErrNotExist) {
+		t.Fatalf("manifest left after uninstall: %v", err)
+	}
+	gotConfig, err := os.ReadFile(configPath)
+	if err != nil || !bytes.Equal(gotConfig, modifiedConfig) {
+		t.Fatalf("restored config = %q err=%v", gotConfig, err)
+	}
+	retry, err := UninstallLocalSkinPlugin(context.Background(), LocalSkinPluginUninstallRequest{CSGO: csgo, StateDir: stateDir}, nil)
+	if err != nil || retry.Incomplete || len(retry.Residuals) != 0 || len(retry.Removed) != 0 {
+		t.Fatalf("retry result=%+v err=%v", retry, err)
+	}
+	assertSentinelsUnchanged(t, csgo, sentinels)
+}
+
 func TestLocalSkinUninstallRollsBackOnFailure(t *testing.T) {
 	csgo, stateDir, sentinels, upstreamManifest, skinStore := installLocalSkinForUninstall(t)
 	pluginRel := "addons/counterstrikesharp/plugins/InventorySimulator/InventorySimulator.dll"

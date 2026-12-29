@@ -71,3 +71,7 @@ _Avoid_: Stale plugin, old plugin version
 **Legacy adoption**:
 The transient compatibility flow that snapshots legacy **Upstream patch** files, writes an adopted component manifest with `LegacyAdopted=true`, and immediately uninstalls the legacy patch. The panel does not expose a persistent `adopted` lifecycle state or UI state because the adopted manifest is removed before the operation returns.
 _Avoid_: Adopted patch state, migrated patch
+
+**Runtime verification fingerprint**:
+The SHA-256 of the official CounterStrikeSharp `1.0.381` runtime binaries: Windows `dba4ff1ac77816873dff4a17c9f1c4fd35cf08c9df4104cd3e7c73208bc12bb8` and Linux `0834ef4bf2f50c22b5bbe7501cc8c31d2e1893af7cc39c218f4942b6e8ee9a15` from the official `counterstrikesharp-linux-1.0.381.zip` release asset. Linux binaries without a trusted fingerprint must contain the release metadata block in `.rodata`: `GNU GPLv3\0v1.0.381 @ 832d389\0Nov 24 2026 09:32:02\0CSSHARP\0Roflmuffin\0CounterStrikeSharp\0`.
+_Avoid_: Runtime marker, version string check

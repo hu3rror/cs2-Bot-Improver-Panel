@@ -2,6 +2,7 @@ package core
 
 import (
 	"context"
+	"encoding/binary"
 	"os"
 	"path/filepath"
 	"strings"
@@ -353,6 +354,58 @@ func TestLocalSkinCompatibilityRejectsRuntimeMarkerWithoutMetadata(t *testing.T)
 	}
 }
 
+func makeLooseELFRodataRuntime(t *testing.T, content string) []byte {
+	t.Helper()
+	const sectionTable = 64
+	const codeOffset = 0x100
+	const rodataOffset = 0x110
+	rodata := append([]byte(content), 0)
+	data := make([]byte, rodataOffset+len(rodata))
+	copy(data[codeOffset:], []byte{0xC3, 0x90, 0x90, 0x90})
+	copy(data[rodataOffset:], rodata)
+	copy(data[0:4], []byte{0x7f, 'E', 'L', 'F'})
+	data[4] = 2
+	data[5] = 1
+	data[6] = 1
+	binary.LittleEndian.PutUint16(data[16:18], 3)
+	binary.LittleEndian.PutUint16(data[18:20], 0x3e)
+	binary.LittleEndian.PutUint32(data[20:24], 1)
+	binary.LittleEndian.PutUint64(data[40:48], sectionTable)
+	binary.LittleEndian.PutUint16(data[52:54], 64)
+	binary.LittleEndian.PutUint16(data[58:60], 64)
+	binary.LittleEndian.PutUint16(data[60:62], 2)
+	writeSection := func(off int, secType uint32, flags uint64, offset uint64, size uint64) {
+		binary.LittleEndian.PutUint32(data[off+4:off+8], secType)
+		binary.LittleEndian.PutUint64(data[off+8:off+16], flags)
+		binary.LittleEndian.PutUint64(data[off+24:off+32], offset)
+		binary.LittleEndian.PutUint64(data[off+32:off+40], size)
+		binary.LittleEndian.PutUint64(data[off+48:off+56], 1)
+	}
+	writeSection(sectionTable, 1, 0x6, codeOffset, 4)
+	writeSection(sectionTable+64, 1, 0x2, rodataOffset, uint64(len(rodata)))
+	return data
+}
+
+func TestLocalSkinCompatibilityRejectsLooseELFRodataMarker(t *testing.T) {
+	for name, content := range map[string]string{
+		"space-separated": "CounterStrikeSharp 1.0.381",
+		"nul-separated":   "CounterStrikeSharp\x001.0.381\x00",
+		"build-tokens":    "v1.0.381 @ 832d389\x00Nov 24 2026 09:32:02\x00CSSHARP\x00Roflmuffin\x00CounterStrikeSharp\x00",
+	} {
+		t.Run(name, func(t *testing.T) {
+			csgo, stateDir, descriptor := localSkinCompatibilityFixture(t, PlatformLinux)
+			runtimePath := filepath.Join(csgo, filepath.FromSlash(descriptor.RuntimeDependency.Path))
+			if err := os.WriteFile(runtimePath, makeLooseELFRodataRuntime(t, content), 0o644); err != nil {
+				t.Fatal(err)
+			}
+			result := InspectLocalSkinCompatibility(csgo, stateDir)
+			if result.Compatible || result.Dependencies.RuntimeInstalled || !hasLocalSkinReason(result, LocalSkinCompatibilityReasonRuntimeIncompatible) {
+				t.Fatalf("loose ELF marker accepted: %+v", result)
+			}
+		})
+	}
+}
+
 func TestLocalSkinCompatibilityRejectsWrongRuntimeMetadata(t *testing.T) {
 	for _, platform := range []string{PlatformWindows, PlatformLinux} {
 		t.Run(platform, func(t *testing.T) {
@@ -370,6 +423,30 @@ func TestLocalSkinCompatibilityRejectsWrongRuntimeMetadata(t *testing.T) {
 			result := InspectLocalSkinCompatibility(csgo, stateDir)
 			if result.Compatible || result.Dependencies.RuntimeInstalled || !hasLocalSkinReason(result, LocalSkinCompatibilityReasonRuntimeIncompatible) {
 				t.Fatalf("wrong runtime metadata accepted: %+v", result)
+			}
+		})
+	}
+}
+
+func TestLocalSkinCompatibilityRejectsLinuxRuntimeWithUnverifiedReleaseMetadata(t *testing.T) {
+	for name, replace := range map[string][2]string{
+		"wrong-commit": {"832d389", "deadbee"},
+		"wrong-date":   {"Nov 24 2026 09:32:02", "Nov 25 2026 09:32:02"},
+	} {
+		t.Run(name, func(t *testing.T) {
+			csgo, stateDir, descriptor := localSkinCompatibilityFixture(t, PlatformLinux)
+			runtimePath := filepath.Join(csgo, filepath.FromSlash(descriptor.RuntimeDependency.Path))
+			data := testfixture.LinuxRuntime(LocalSkinRequiredRuntimeName, LocalSkinRequiredRuntimeVersion)
+			if !strings.Contains(string(data), replace[0]) {
+				t.Fatalf("fixture missing %q", replace[0])
+			}
+			data = []byte(strings.Replace(string(data), replace[0], replace[1], 1))
+			if err := os.WriteFile(runtimePath, data, 0o644); err != nil {
+				t.Fatal(err)
+			}
+			result := InspectLocalSkinCompatibility(csgo, stateDir)
+			if result.Compatible || result.Dependencies.RuntimeInstalled || !hasLocalSkinReason(result, LocalSkinCompatibilityReasonRuntimeIncompatible) {
+				t.Fatalf("unverified Linux release metadata accepted: %+v", result)
 			}
 		})
 	}
