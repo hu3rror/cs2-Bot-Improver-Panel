@@ -302,6 +302,17 @@ func TestComponentManifestRejectsUnsafeAndOverlappingPaths(t *testing.T) {
 	if err := ValidateComponentManifest(valid); err != nil {
 		t.Fatalf("valid manifest rejected: %v", err)
 	}
+	withModifiedBackup := valid
+	withModifiedBackup.Backups = append(withModifiedBackup.Backups, ManifestBackup{
+		Path:   "GAMEINFO.GI",
+		Backup: "backups/gameinfo.gi.modified",
+		Size:   1,
+		SHA256: strings.Repeat("d", 64),
+		Kind:   ManifestBackupKindModifiedOwned,
+	})
+	if err := ValidateComponentManifest(withModifiedBackup); err != nil {
+		t.Fatalf("valid original plus modified-owned backup rejected: %v", err)
+	}
 	cases := map[string]func(*ComponentManifest){
 		"schema":           func(m *ComponentManifest) { m.SchemaVersion = 0 },
 		"component":        func(m *ComponentManifest) { m.Component = "a/b" },
@@ -326,6 +337,7 @@ func TestComponentManifestRejectsUnsafeAndOverlappingPaths(t *testing.T) {
 		"backup duplicate": func(m *ComponentManifest) {
 			m.Backups = append(m.Backups, ManifestBackup{Path: "GAMEINFO.GI", Backup: "backups/other"})
 		},
+		"backup kind":       func(m *ComponentManifest) { m.Backups[0].Kind = "foreign" },
 		"dependency self":   func(m *ComponentManifest) { m.Dependencies = []string{UpstreamPatchComponentID} },
 		"dependency unsafe": func(m *ComponentManifest) { m.Dependencies = []string{"../other"} },
 		"dependency dup":    func(m *ComponentManifest) { m.Dependencies = []string{"a", "a"} },

@@ -47,8 +47,8 @@ func TestModeToggleSwitchesGameInfoAndPersistsConfig(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if !strings.Contains(string(body), "-novid -insecure") {
-		t.Fatalf("startup changed launch options: %s", body)
+	if strings.Contains(string(body), "-insecure") || !strings.Contains(string(body), "-novid") {
+		t.Fatalf("startup did not clean stale insecure: %s", body)
 	}
 	tt := ui.NewTester(a.view, 980, 700)
 	tt.Frame()

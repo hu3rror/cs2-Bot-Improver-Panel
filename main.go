@@ -360,6 +360,7 @@ func (a *App) dirValid(path string) bool {
 func (a *App) refresh(full bool) {
 	csgo := a.csgoPath()
 	hadSelection := csgo != ""
+	var modeSynced bool
 	if full {
 		d := core.Detect(a.cfg.CustomPaths)
 		a.dir.Set(d)
@@ -376,7 +377,7 @@ func (a *App) refresh(full bool) {
 				_, _ = core.CleanupBackups(csgo)
 			}
 		}
-		a.syncActualMode(csgo)
+		modeSynced = a.syncActualMode(csgo)
 		a.applyPendingModeTransition(csgo)
 	} else {
 		if csgo != "" && !core.IsCSGO(csgo) {
@@ -388,7 +389,7 @@ func (a *App) refresh(full bool) {
 		if !hadSelection && d.Valid {
 			csgo = a.adoptDetectedDirectory(d)
 		}
-		a.syncActualMode(csgo)
+		modeSynced = a.syncActualMode(csgo)
 		a.applyPendingModeTransition(csgo)
 		a.reapplyLaunchOptions(csgo)
 	}
@@ -470,7 +471,7 @@ func (a *App) refresh(full bool) {
 		a.molotovText.Set(strconv.FormatFloat(rules.MolotovMultiplier, 'f', -1, 64))
 	}
 	pendingCleared := a.clearPending(mode, diff, presets, items, rules, knives)
-	if skinsSynced || pendingCleared || reconcileErr != nil {
+	if modeSynced || skinsSynced || pendingCleared || reconcileErr != nil {
 		a.saveConfig()
 	}
 	if reconcileErr != nil {
@@ -505,14 +506,24 @@ func (a *App) currentMode() string {
 	return mode
 }
 
-func (a *App) syncActualMode(csgo string) {
+func (a *App) syncActualMode(csgo string) bool {
 	if csgo == "" {
-		return
+		return false
 	}
 	actual := core.ReadMode(csgo, "")
-	if actual.Current == "online" || actual.Current == "bots" {
+	if actual.Current != "online" && actual.Current != "bots" {
+		return false
+	}
+	changed := a.cfg.Mode != actual.Current
+	if changed {
 		a.cfg.SetMode(actual.Current)
 	}
+	if actual.Current == "online" {
+		if _, err := a.syncLaunchOptions(csgo); err != nil {
+			log.Printf("startup launch options cleanup: %v", err)
+		}
+	}
+	return changed
 }
 
 func (a *App) resetPendingMode() bool {
@@ -892,12 +903,14 @@ func (a *App) applyModeSwitch(csgo string, i int, mode string) error {
 		a.launchOptionsReapply = wasReapply
 	}
 	launchOptionsReadErr := func(err error) error {
-		log.Printf("launch options preflight: %v", err)
+		log.Printf("launch options snapshot: %v", err)
 		refreshWithoutLaunchReapply()
 		return fmt.Errorf("%ssteam launch options could not be read", core.LaunchOptionsErrorPrefix)
 	}
 	if err := core.PreflightLaunchOptions(csgo); err != nil {
-		return launchOptionsReadErr(err)
+		log.Printf("launch options preflight: %v", err)
+		refreshWithoutLaunchReapply()
+		return fmt.Errorf("%s%w", core.LaunchOptionsErrorPrefix, err)
 	}
 	launchSnapshot, err := core.SnapshotLaunchOptions(csgo)
 	if err != nil {

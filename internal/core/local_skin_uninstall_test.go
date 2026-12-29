@@ -171,7 +171,7 @@ func TestLocalSkinUninstallResidualFailsClosedAndRetryConverges(t *testing.T) {
 	assertSentinelsUnchanged(t, csgo, sentinels)
 }
 
-func TestLocalSkinUninstallAfterOutdatedUpgradeRestoresModifiedConfigWithoutResidual(t *testing.T) {
+func TestLocalSkinUninstallAfterOutdatedUpgradeArchivesModifiedConfigWithoutResidual(t *testing.T) {
 	csgo, stateDir, sentinels, _, _ := installLocalSkinForUninstall(t)
 	manifest, found, err := LoadComponentManifest(stateDir, LocalSkinPluginComponentID)
 	if err != nil || !found {
@@ -198,9 +198,23 @@ func TestLocalSkinUninstallAfterOutdatedUpgradeRestoresModifiedConfigWithoutResi
 	if _, err := os.Stat(ComponentManifestPath(stateDir, LocalSkinPluginComponentID)); !errors.Is(err, os.ErrNotExist) {
 		t.Fatalf("manifest left after uninstall: %v", err)
 	}
-	gotConfig, err := os.ReadFile(configPath)
-	if err != nil || !bytes.Equal(gotConfig, modifiedConfig) {
-		t.Fatalf("restored config = %q err=%v", gotConfig, err)
+	if _, err := os.Stat(configPath); !errors.Is(err, os.ErrNotExist) {
+		t.Fatalf("owned config left after uninstall: %v", err)
+	}
+	if _, err := os.Stat(filepath.Dir(configPath)); !errors.Is(err, os.ErrNotExist) {
+		t.Fatalf("created config directory left after uninstall: %v", err)
+	}
+	foundBackedUp := false
+	for _, rel := range result.BackedUp {
+		if strings.EqualFold(rel, LocalSkinPluginConfigRelPath) {
+			foundBackedUp = true
+		}
+	}
+	if !foundBackedUp || result.BackupArchive == "" {
+		t.Fatalf("modified config not archived: %+v", result)
+	}
+	if archived, ok := zipEntryData(t, result.BackupArchive, LocalSkinPluginConfigRelPath); !ok || archived != string(modifiedConfig) {
+		t.Fatalf("archived config = %q ok=%v", archived, ok)
 	}
 	retry, err := UninstallLocalSkinPlugin(context.Background(), LocalSkinPluginUninstallRequest{CSGO: csgo, StateDir: stateDir}, nil)
 	if err != nil || retry.Incomplete || len(retry.Residuals) != 0 || len(retry.Removed) != 0 {

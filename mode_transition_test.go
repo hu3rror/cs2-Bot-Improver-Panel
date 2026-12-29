@@ -503,7 +503,8 @@ func TestInitialModeRadioFollowsGameInfoOverStaleConfig(t *testing.T) {
 	cfg.Language = "english"
 	cfg.CSGOPath = csgo
 	cfg.SetMode("bots")
-	a := newApp(filepath.Join(t.TempDir(), "config.json"), cfg)
+	cfgPath := filepath.Join(t.TempDir(), "config.json")
+	a := newApp(cfgPath, cfg)
 	svc := &fakeUpstreamService{}
 	enableCalls := 0
 	enabled := false
@@ -527,6 +528,10 @@ func TestInitialModeRadioFollowsGameInfoOverStaleConfig(t *testing.T) {
 	a.refresh(true)
 	if a.cfg.Mode != "online" || a.modeIdx.Get() != 0 || a.mode.Peek().Current != "online" {
 		t.Fatalf("fresh mode cfg=%q idx=%d mode=%+v", a.cfg.Mode, a.modeIdx.Get(), a.mode.Peek())
+	}
+	savedCfg, err := core.LoadConfig(cfgPath)
+	if err != nil || savedCfg.Mode != "online" {
+		t.Fatalf("saved mode did not follow gameinfo: cfg=%+v err=%v", savedCfg, err)
 	}
 	gotInfo, err := os.ReadFile(gameinfo)
 	if err != nil || string(gotInfo) != modeTransitionOnlineGameInfo {

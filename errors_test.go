@@ -124,6 +124,13 @@ func TestModeSwitchLaunchOptionsFailureShowsE1014AndLocalizedMessage(t *testing.
 		t.Fatalf("click bot mode: %v", err)
 	}
 	assertLaunchOptionsModal(t, a, tt)
+	if err := tt.Click(a.T("err.copyCode")); err != nil {
+		t.Fatalf("copy error: %v", err)
+	}
+	clip := tt.Clipboard()
+	if !strings.Contains(clip, "not a regular file") || strings.Contains(clip, "could not be read") {
+		t.Fatalf("preflight detail not actionable: %q", clip)
+	}
 }
 
 func TestDeferredLaunchOptionsFailureShowsE1014AndLocalizedMessage(t *testing.T) {

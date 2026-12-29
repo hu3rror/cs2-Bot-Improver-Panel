@@ -216,36 +216,36 @@ func PreflightLaunchOptions(csgo string) error {
 	for _, path := range launchOptionPaths(csgo) {
 		info, err := os.Stat(path)
 		if err != nil {
-			return err
+			return errors.New("steam launch options target unavailable")
 		}
 		if !info.Mode().IsRegular() {
-			return fmt.Errorf("%s: not a regular file", path)
+			return errors.New("steam launch options target is not a regular file")
 		}
 		readProbe, err := os.Open(path)
 		if err != nil {
-			return fmt.Errorf("%s: not readable: %w", path, err)
+			return errors.New("steam launch options file is not readable")
 		}
 		if err := readProbe.Close(); err != nil {
-			return fmt.Errorf("%s: close read probe: %w", path, err)
+			return errors.New("steam launch options preflight failed")
 		}
 		writeProbe, err := os.OpenFile(path, os.O_WRONLY, 0)
 		if err != nil {
-			return fmt.Errorf("%s: not writable: %w", path, err)
+			return errors.New("steam launch options file is not writable")
 		}
 		if err := writeProbe.Close(); err != nil {
-			return fmt.Errorf("%s: close write probe: %w", path, err)
+			return errors.New("steam launch options preflight failed")
 		}
 		tmp, err := os.CreateTemp(filepath.Dir(path), ".preflight-*")
 		if err != nil {
-			return fmt.Errorf("%s: directory not writable: %w", path, err)
+			return errors.New("steam launch options directory is not writable")
 		}
 		tmpName := tmp.Name()
 		if err := tmp.Close(); err != nil {
 			_ = os.Remove(tmpName)
-			return fmt.Errorf("%s: close directory probe: %w", path, err)
+			return errors.New("steam launch options preflight failed")
 		}
 		if err := os.Remove(tmpName); err != nil {
-			return fmt.Errorf("%s: remove directory probe: %w", path, err)
+			return errors.New("steam launch options preflight failed")
 		}
 	}
 	return nil

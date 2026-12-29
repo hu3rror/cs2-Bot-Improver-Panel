@@ -14,8 +14,9 @@ import (
 )
 
 const (
-	ComponentManifestVersion = 1
-	UpstreamPatchComponentID = "upstream-patch"
+	ComponentManifestVersion        = 1
+	UpstreamPatchComponentID        = "upstream-patch"
+	ManifestBackupKindModifiedOwned = "modified-owned"
 )
 
 var (
@@ -35,6 +36,7 @@ type ManifestBackup struct {
 	Backup string `json:"backup"`
 	Size   int64  `json:"size"`
 	SHA256 string `json:"sha256"`
+	Kind   string `json:"kind,omitempty"`
 }
 
 type ComponentManifest struct {
@@ -110,7 +112,10 @@ func ValidateComponentManifest(m ComponentManifest) error {
 		if err := ValidateRelativePath(b.Backup); err != nil {
 			return fmt.Errorf("%w: unsafe backup path %q: %v", ErrInvalidComponentManifest, b.Backup, err)
 		}
-		pathKey := strings.ToLower(b.Path)
+		if b.Kind != "" && b.Kind != ManifestBackupKindModifiedOwned {
+			return fmt.Errorf("%w: invalid backup kind %q for %q", ErrInvalidComponentManifest, b.Kind, b.Path)
+		}
+		pathKey := strings.ToLower(b.Path) + "\x00" + b.Kind
 		if seenPaths[pathKey] {
 			return fmt.Errorf("%w: duplicate backup target %q", ErrInvalidComponentManifest, b.Path)
 		}

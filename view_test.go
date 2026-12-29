@@ -336,6 +336,7 @@ func TestSkinsUnavailableCoreJSONDisablesAndPreservesPreference(t *testing.T) {
 			cfg.FirstRunDone = true
 			cfg.CSGOPath = csgo
 			cfg.BotItems.Skins = false
+			cfg.SetMode("online")
 			if err := core.SaveConfig(cfgPath, cfg); err != nil {
 				t.Fatal(err)
 			}

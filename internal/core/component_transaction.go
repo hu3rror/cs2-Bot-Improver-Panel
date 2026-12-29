@@ -59,23 +59,26 @@ func beginComponentTransaction(stateDir, component, csgo string, relList []strin
 
 func (tx *componentTransaction) snapshotExistingFiles(csgo string, relList []string) error {
 	usedBackupPaths := map[string]bool{}
-	priorBackups := map[string]bool{}
+	priorOwned := map[string]ManifestFile{}
+	priorOriginal := map[string]int{}
+	priorModified := map[string]int{}
 	for _, b := range tx.prior.Backups {
 		usedBackupPaths[strings.ToLower(b.Backup)] = true
-		priorBackups[strings.ToLower(b.Path)] = true
+		key := strings.ToLower(b.Path)
+		idx := len(tx.backups)
 		tx.backups = append(tx.backups, b)
+		if b.Kind == ManifestBackupKindModifiedOwned {
+			priorModified[key] = idx
+		} else {
+			priorOriginal[key] = idx
+		}
 	}
-	priorOwned := map[string]ManifestFile{}
-	priorBackupIndex := map[string]int{}
 	if tx.hasPrior {
 		for _, f := range tx.prior.OwnedFiles {
 			priorOwned[strings.ToLower(f.Path)] = f
 		}
 		for _, f := range tx.prior.GeneratedFiles {
 			priorOwned[strings.ToLower(f.Path)] = f
-		}
-		for i, b := range tx.prior.Backups {
-			priorBackupIndex[strings.ToLower(b.Path)] = i
 		}
 	}
 	for i, entry := range tx.snap.entries {
@@ -94,25 +97,19 @@ func (tx *componentTransaction) snapshotExistingFiles(csgo string, relList []str
 				continue
 			}
 		}
-		if idx, hasPriorBackup := priorBackupIndex[key]; hasPriorBackup {
-			if !isPriorOwned {
+		modifiedOwned := isPriorOwned && tx.hasPrior
+		if !modifiedOwned {
+			if _, exists := priorOriginal[key]; exists {
 				continue
 			}
-			backupRel := tx.uniqueBackupPath(rel, usedBackupPaths)
-			if err := mkdirAllTracked(tx.compDir, path.Dir(backupRel), tx.createdBackupDirs); err != nil {
-				return err
+		}
+		kind := ""
+		replaceIdx := -1
+		if modifiedOwned {
+			kind = ManifestBackupKindModifiedOwned
+			if idx, exists := priorModified[key]; exists {
+				replaceIdx = idx
 			}
-			backupAbs := filepath.Join(tx.compDir, filepath.FromSlash(backupRel))
-			if err := CopyFileAtomic(entry.target, backupAbs); err != nil {
-				return err
-			}
-			tx.createdBackupFile = append(tx.createdBackupFile, backupAbs)
-			size, sum, err := fileChecksum(backupAbs)
-			if err != nil {
-				return err
-			}
-			tx.backups[idx] = ManifestBackup{Path: tx.backups[idx].Path, Backup: backupRel, Size: size, SHA256: sum}
-			continue
 		}
 		backupRel := tx.uniqueBackupPath(rel, usedBackupPaths)
 		if err := mkdirAllTracked(tx.compDir, path.Dir(backupRel), tx.createdBackupDirs); err != nil {
@@ -127,10 +124,19 @@ func (tx *componentTransaction) snapshotExistingFiles(csgo string, relList []str
 		if err != nil {
 			return err
 		}
-		tx.backups = append(tx.backups, ManifestBackup{Path: rel, Backup: backupRel, Size: size, SHA256: sum})
+		b := ManifestBackup{Path: rel, Backup: backupRel, Size: size, SHA256: sum, Kind: kind}
+		if replaceIdx >= 0 {
+			b.Path = tx.backups[replaceIdx].Path
+			tx.backups[replaceIdx] = b
+		} else {
+			tx.backups = append(tx.backups, b)
+		}
 	}
 	sort.Slice(tx.backups, func(i, j int) bool {
-		return tx.backups[i].Path < tx.backups[j].Path
+		if tx.backups[i].Path != tx.backups[j].Path {
+			return tx.backups[i].Path < tx.backups[j].Path
+		}
+		return tx.backups[i].Kind < tx.backups[j].Kind
 	})
 	return nil
 }

@@ -429,9 +429,15 @@ func uninstallComponentWithProgress(ctx context.Context, csgo, stateDir string, 
 		result.Residuals = residualTargets
 		return result, fmt.Errorf("%w: %s", opts.incompleteErr, strings.Join(residualTargets, ", "))
 	}
-	backupByRel := map[string]ManifestBackup{}
+	originalBackupByRel := map[string]ManifestBackup{}
+	modifiedBackupByRel := map[string]ManifestBackup{}
 	for _, b := range m.Backups {
-		backupByRel[strings.ToLower(b.Path)] = b
+		key := strings.ToLower(b.Path)
+		if b.Kind == ManifestBackupKindModifiedOwned {
+			modifiedBackupByRel[key] = b
+		} else {
+			originalBackupByRel[key] = b
+		}
 	}
 	expectedHash := map[string]ManifestFile{}
 	for _, f := range m.OwnedFiles {
@@ -483,14 +489,18 @@ func uninstallComponentWithProgress(ctx context.Context, csgo, stateDir string, 
 	}
 
 	type uninstallAction struct {
-		rel       string
-		target    string
-		exists    bool
-		hasBackup bool
-		backup    ManifestBackup
+		rel      string
+		target   string
+		exists   bool
+		original *ManifestBackup
+		modified *ManifestBackup
 	}
 	actions := make([]uninstallAction, 0, len(rels))
-	modifiedFiles := make([]preInstallFileBackupFile, 0)
+	modifiedByKey := map[string]preInstallFileBackupFile{}
+	addModified := func(rel string, data []byte) {
+		size, sum := fileContentSum(data)
+		modifiedByKey[strings.ToLower(rel)] = preInstallFileBackupFile{path: rel, data: data, size: size, sha256: sum}
+	}
 	for _, rel := range rels {
 		key := strings.ToLower(rel)
 		target := filepath.Join(csgo, filepath.FromSlash(rel))
@@ -505,38 +515,90 @@ func uninstallComponentWithProgress(ctx context.Context, csgo, stateDir string, 
 			return result, rollback(statErr)
 		}
 		action := uninstallAction{rel: rel, target: target, exists: exists}
-		if b, has := backupByRel[key]; has {
-			action.hasBackup = true
-			action.backup = b
+		if b, has := originalBackupByRel[key]; has {
+			backup := b
+			action.original = &backup
 		}
-		if exists && key != "gameinfo.gi" {
-			data, readErr := os.ReadFile(target)
-			if readErr != nil {
-				return result, rollback(readErr)
+		if b, has := modifiedBackupByRel[key]; has {
+			backup := b
+			action.modified = &backup
+		}
+		if key != "gameinfo.gi" {
+			var currentData []byte
+			var currentSize int64
+			var currentSum string
+			if exists {
+				data, readErr := os.ReadFile(target)
+				if readErr != nil {
+					return result, rollback(readErr)
+				}
+				currentData = data
+				currentSize, currentSum = fileContentSum(data)
 			}
-			size, sum := fileContentSum(data)
-			if action.hasBackup {
-				backupData, backupErr := readVerifiedBackup(stateDir, opts.componentID, action.backup)
+			if action.modified != nil {
+				backupData, backupErr := readVerifiedBackup(stateDir, opts.componentID, *action.modified)
 				if backupErr != nil {
 					return result, rollback(backupErr)
 				}
 				bSize, bSum := fileContentSum(backupData)
-				if size != bSize || sum != bSum {
-					modified := true
+				useCurrent := false
+				if exists {
 					if expected, hasExpected := expectedHash[key]; hasExpected {
-						modified = expected.Size != size || expected.SHA256 != sum
-					}
-					if modified {
-						modifiedFiles = append(modifiedFiles, preInstallFileBackupFile{path: rel, data: data, size: size, sha256: sum})
+						useCurrent = expected.Size != currentSize || expected.SHA256 != currentSum
+					} else {
+						useCurrent = currentSize != bSize || currentSum != bSum
 					}
 				}
-			} else if expected, hasExpected := expectedHash[key]; !hasExpected || expected.Size != size || expected.SHA256 != sum {
-				modifiedFiles = append(modifiedFiles, preInstallFileBackupFile{path: rel, data: data, size: size, sha256: sum})
+				if useCurrent {
+					addModified(rel, currentData)
+				} else {
+					addModified(rel, backupData)
+				}
+			}
+			if exists && action.original != nil {
+				backupData, backupErr := readVerifiedBackup(stateDir, opts.componentID, *action.original)
+				if backupErr != nil {
+					return result, rollback(backupErr)
+				}
+				bSize, bSum := fileContentSum(backupData)
+				if currentSize != bSize || currentSum != bSum {
+					modified := true
+					if expected, hasExpected := expectedHash[key]; hasExpected {
+						modified = expected.Size != currentSize || expected.SHA256 != currentSum
+					}
+					if modified && action.modified == nil {
+						addModified(rel, currentData)
+					}
+				}
+			} else if exists && action.original == nil && action.modified == nil {
+				if expected, hasExpected := expectedHash[key]; !hasExpected || expected.Size != currentSize || expected.SHA256 != currentSum {
+					addModified(rel, currentData)
+				}
 			}
 		}
 		actions = append(actions, action)
 	}
-	if gameInfoBackup, hasGameInfoBackup := backupByRel[strings.ToLower("gameinfo.gi")]; hasGameInfoBackup {
+	if gameInfoModified, hasModified := modifiedBackupByRel[strings.ToLower("gameinfo.gi")]; hasModified {
+		target := filepath.Join(csgo, "gameinfo.gi")
+		data, readErr := os.ReadFile(target)
+		backupData, backupErr := readVerifiedBackup(stateDir, opts.componentID, gameInfoModified)
+		if backupErr != nil {
+			return result, rollback(backupErr)
+		}
+		if readErr == nil {
+			size, sum := fileContentSum(data)
+			if expected, hasExpected := expectedHash[strings.ToLower("gameinfo.gi")]; hasExpected && (expected.Size != size || expected.SHA256 != sum) {
+				addModified("gameinfo.gi", data)
+			} else {
+				addModified("gameinfo.gi", backupData)
+			}
+		} else if errors.Is(readErr, os.ErrNotExist) {
+			addModified("gameinfo.gi", backupData)
+		} else {
+			return result, rollback(readErr)
+		}
+	}
+	if gameInfoBackup, hasGameInfoBackup := originalBackupByRel[strings.ToLower("gameinfo.gi")]; hasGameInfoBackup {
 		target := filepath.Join(csgo, "gameinfo.gi")
 		data, readErr := os.ReadFile(target)
 		if readErr == nil {
@@ -551,14 +613,19 @@ func uninstallComponentWithProgress(ctx context.Context, csgo, stateDir string, 
 				if expected, hasExpected := expectedHash[strings.ToLower("gameinfo.gi")]; hasExpected {
 					modified = expected.Size != size || expected.SHA256 != sum
 				}
-				if modified {
-					modifiedFiles = append(modifiedFiles, preInstallFileBackupFile{path: "gameinfo.gi", data: data, size: size, sha256: sum})
+				if modified && modifiedBackupByRel[strings.ToLower("gameinfo.gi")].Kind == "" {
+					addModified("gameinfo.gi", data)
 				}
 			}
 		} else if !errors.Is(readErr, os.ErrNotExist) {
 			return result, rollback(readErr)
 		}
 	}
+	modifiedFiles := make([]preInstallFileBackupFile, 0, len(modifiedByKey))
+	for _, f := range modifiedByKey {
+		modifiedFiles = append(modifiedFiles, f)
+	}
+	sort.Slice(modifiedFiles, func(i, j int) bool { return modifiedFiles[i].path < modifiedFiles[j].path })
 	if len(modifiedFiles) > 0 {
 		archive, dir, backupErr := writeUninstallFileBackup(modifiedFiles, m.Tag)
 		if backupErr != nil {
@@ -567,7 +634,6 @@ func uninstallComponentWithProgress(ctx context.Context, csgo, stateDir string, 
 		backupArchive = archive
 		result.BackupArchive = archive
 		result.BackupDir = dir
-		sort.Slice(modifiedFiles, func(i, j int) bool { return modifiedFiles[i].path < modifiedFiles[j].path })
 		for _, f := range modifiedFiles {
 			result.BackedUp = append(result.BackedUp, f.path)
 		}
@@ -584,11 +650,12 @@ func uninstallComponentWithProgress(ctx context.Context, csgo, stateDir string, 
 			progress(done, total)
 		}
 	}
+	restoredBackupRel := map[string]bool{}
 	for _, action := range actions {
 		key := strings.ToLower(action.rel)
 		if key == "gameinfo.gi" {
-			if action.hasBackup {
-				backupData, backupErr := readVerifiedBackup(stateDir, opts.componentID, action.backup)
+			if action.original != nil {
+				backupData, backupErr := readVerifiedBackup(stateDir, opts.componentID, *action.original)
 				if backupErr != nil {
 					return result, rollback(backupErr)
 				}
@@ -605,6 +672,7 @@ func uninstallComponentWithProgress(ctx context.Context, csgo, stateDir string, 
 				if hookErr := callUninstallHook("restored", action.rel); hookErr != nil {
 					return result, rollback(hookErr)
 				}
+				restoredBackupRel[key] = true
 				result.Restored = append(result.Restored, action.rel)
 			} else if action.exists {
 				data, readErr := os.ReadFile(action.target)
@@ -618,8 +686,8 @@ func uninstallComponentWithProgress(ctx context.Context, csgo, stateDir string, 
 			reportProgress()
 			continue
 		}
-		if action.hasBackup {
-			backupData, backupErr := readVerifiedBackup(stateDir, opts.componentID, action.backup)
+		if action.original != nil {
+			backupData, backupErr := readVerifiedBackup(stateDir, opts.componentID, *action.original)
 			if backupErr != nil {
 				return result, rollback(backupErr)
 			}
@@ -629,6 +697,7 @@ func uninstallComponentWithProgress(ctx context.Context, csgo, stateDir string, 
 			if hookErr := callUninstallHook("restored", action.rel); hookErr != nil {
 				return result, rollback(hookErr)
 			}
+			restoredBackupRel[key] = true
 			result.Restored = append(result.Restored, action.rel)
 			reportProgress()
 			continue
@@ -653,7 +722,7 @@ func uninstallComponentWithProgress(ctx context.Context, csgo, stateDir string, 
 		if strings.EqualFold(rel, "gameinfo.gi") {
 			continue
 		}
-		if _, hasBackup := backupByRel[strings.ToLower(rel)]; hasBackup {
+		if restoredBackupRel[strings.ToLower(rel)] {
 			continue
 		}
 		if _, statErr := os.Lstat(filepath.Join(csgo, filepath.FromSlash(rel))); statErr == nil {

@@ -66,10 +66,16 @@ node_id() {
 
 press_node() {
 	local role=$1 label=$2 id
-	snapshot_state
-	id=$(node_id "$role" "$label")
-	[[ -n $id ]] || fail "$CUR_ID: no $role named $label"
-	auto press "id=$id" >/dev/null
+	for _ in 1 2 3; do
+		snapshot_state
+		id=$(node_id "$role" "$label")
+		[[ -n $id ]] || fail "$CUR_ID: no $role named $label"
+		if auto press "id=$id" >/dev/null; then
+			return 0
+		fi
+		sleep 0.2
+	done
+	fail "$CUR_ID: could not press $role named $label"
 }
 
 fill_field() {
@@ -287,6 +293,59 @@ components_flow() {
 	local skins_hash
 	skins_hash=$(sha_file "$SKINS")
 	save_state "components-record-saved"
+
+	local upstream_backup_dir="$INSTANCE/config/com.cs2botimprover.panel/backups/upstream"
+	jq '.version = "3.8.3" | .tag = "3.8.3" | .payload_sha256 = ("c" * 64)' "$plugin_manifest" >"$plugin_manifest.tmp"
+	mv "$plugin_manifest.tmp" "$plugin_manifest"
+	press_node button "Uninstall"
+	wait_text "Uninstall local skin plugin"
+	press_node button "Cancel"
+	press_node treeItem "Overview"
+	press_node treeItem "Local skins"
+	wait_text "Outdated"
+	assert_text "The installed Local skin plugin is outdated. Enable it to update to the bundled version."
+	save_state "components-outdated-upgrade"
+	jq '.user_marker = true' "$config_path" >"$config_path.tmp"
+	mv "$config_path.tmp" "$config_path"
+	press_node button "Uninstall"
+	wait_text "Uninstall local skin plugin"
+	press_node button "Cancel"
+	press_node treeItem "Overview"
+	press_node treeItem "Local skins"
+	assert_text "Repair or reinstall the Local skin plugin."
+	save_state "components-repair-needed"
+	press_node checkBox "Enable local skin plugin"
+	wait_text "Local skin plugin installed and enabled."
+	assert_text "Enabled"
+	jq -e '.enabled == true and .version == "3.8.4" and .tag == "3.8.4"' "$plugin_manifest" >/dev/null ||
+		fail "outdated upgrade did not update manifest version"
+	jq -e '.user_marker == null and .invsim_url == "http://127.0.0.1:9"' "$config_path" >/dev/null ||
+		fail "repair did not regenerate dedicated config"
+	save_state "components-repaired"
+
+	press_node button "Uninstall"
+	wait_text "Uninstall local skin plugin"
+	press_node button "Uninstall plugin"
+	wait_text "Local skin plugin uninstalled."
+	press_node button "Got it"
+	assert_text "Not installed"
+	assert_absent "$plugin_manifest"
+	assert_absent "$config_path"
+	assert_absent "$(dirname "$config_path")"
+	assert_absent "$runtime_inventory"
+	local upgrade_archive
+	upgrade_archive=$(find "$upstream_backup_dir" -name 'uninstall-file-backup-*.zip' -print 2>/dev/null | sort | tail -n1)
+	[[ -n $upgrade_archive && -f $upgrade_archive ]] || fail "modified config backup archive missing after repair uninstall"
+	bsdtar -xOf "$upgrade_archive" "addons/counterstrikesharp/configs/plugins/InventorySimulator/InventorySimulator.json" 2>/dev/null | grep -q '"user_marker": true' ||
+		fail "modified config content missing from uninstall backup archive"
+	assert_file "$SKINS"
+	[[ $(sha_file "$SKINS") == "$skins_hash" ]] || fail "repair uninstall changed skins.json"
+	assert_file "$CSGO/addons/counterstrikesharp/bin/win64/counterstrikesharp.dll"
+	assert_file "$STATE_DIR/components/upstream-patch/manifest.json"
+	save_state "components-repair-uninstall-complete"
+	press_node checkBox "Enable local skin plugin"
+	wait_text "Local skin plugin installed and enabled."
+	assert_file "$plugin_manifest"
 
 	press_node button "Uninstall"
 	wait_text "Uninstall local skin plugin"
