@@ -30,9 +30,8 @@ func sentinelLocalSkinFiles(t *testing.T, csgo string) map[string][]byte {
 	files := map[string][]byte{
 		"gameinfo.gi": []byte("Game\tcsgo\n"),
 		"core.json":   []byte("{}\n"),
-		"addons/metamod/bin/linuxsteamrt64/metamod.2.cs2.so":                            []byte("metamod"),
-		"addons/counterstrikesharp/plugins/BotAI/BotAI.dll":                             []byte("bot plugin"),
-		"addons/counterstrikesharp/configs/plugins/InventorySimulator/inventories.json": []byte("legacy sentinel"),
+		"addons/metamod/bin/linuxsteamrt64/metamod.2.cs2.so": []byte("metamod"),
+		"addons/counterstrikesharp/plugins/BotAI/BotAI.dll":  []byte("bot plugin"),
 	}
 	for rel, data := range files {
 		target := filepath.Join(csgo, filepath.FromSlash(rel))
@@ -291,6 +290,33 @@ func TestLocalSkinPluginInstallRollbackRemovesResidue(t *testing.T) {
 	assertSentinelsUnchanged(t, csgo, sentinels)
 }
 
+func TestLocalSkinPluginEnableBlockedByLegacyRelativeInventory(t *testing.T) {
+	csgo, stateDir := localSkinInstallFixture(t)
+	legacyRel := "addons/counterstrikesharp/configs/plugins/InventorySimulator/inventories.json"
+	legacyPath := filepath.Join(csgo, filepath.FromSlash(legacyRel))
+	if err := os.MkdirAll(filepath.Dir(legacyPath), 0o755); err != nil {
+		t.Fatal(err)
+	}
+	if err := os.WriteFile(legacyPath, []byte("legacy sentinel"), 0o644); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := InstallLocalSkinPlugin(context.Background(), LocalSkinPluginInstallRequest{CSGO: csgo, StateDir: stateDir}, nil); !errors.Is(err, ErrLocalSkinPluginBlocked) {
+		t.Fatalf("install err = %v", err)
+	}
+	if got, err := os.ReadFile(legacyPath); err != nil || string(got) != "legacy sentinel" {
+		t.Fatalf("legacy file changed = %q err=%v", got, err)
+	}
+	if _, found, err := LoadComponentManifest(stateDir, LocalSkinPluginComponentID); err != nil || found {
+		t.Fatalf("manifest created despite legacy gate: found=%v err=%v", found, err)
+	}
+	if err := os.Remove(legacyPath); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := InstallLocalSkinPlugin(context.Background(), LocalSkinPluginInstallRequest{CSGO: csgo, StateDir: stateDir}, nil); err != nil {
+		t.Fatalf("install after removing legacy: %v", err)
+	}
+}
+
 func TestLocalSkinRuntimeInventoryRegeneratesOnStoreSaveWhenInstalled(t *testing.T) {
 	csgo, stateDir := localSkinInstallFixture(t)
 	if _, err := InstallLocalSkinPlugin(context.Background(), LocalSkinPluginInstallRequest{CSGO: csgo, StateDir: stateDir}, nil); err != nil {
@@ -339,6 +365,10 @@ func TestLocalSkinPluginInstallMakesNoNetworkRequests(t *testing.T) {
 	http.DefaultTransport = spy
 	t.Cleanup(func() { http.DefaultTransport = prev })
 	if _, err := InstallLocalSkinPlugin(context.Background(), LocalSkinPluginInstallRequest{CSGO: csgo, StateDir: stateDir}, nil); err != nil {
+		t.Fatal(err)
+	}
+	_ = InspectLocalSkins(csgo, stateDir)
+	if _, err := UninstallLocalSkinPlugin(context.Background(), LocalSkinPluginUninstallRequest{CSGO: csgo, StateDir: stateDir}, nil); err != nil {
 		t.Fatal(err)
 	}
 	if spy.calls.Load() != 0 {

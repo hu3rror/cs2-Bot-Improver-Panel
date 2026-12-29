@@ -246,8 +246,11 @@ func TestAdoptLegacyUpstreamPatchSnapshotsRestoresAndUninstalls(t *testing.T) {
 	if got, err := os.ReadFile(filepath.Join(csgo, "cfg", "bot_buy.cfg")); err != nil || string(got) != string(originalBotBuy) {
 		t.Fatalf("bot_buy restored = %q err=%v", got, err)
 	}
-	if _, err := os.Stat(filepath.Join(csgo, "cfg", "my_bot_rush_config.cfg")); !errors.Is(err, os.ErrNotExist) {
-		t.Fatalf("rush not removed: %v", err)
+	if got, err := os.ReadFile(filepath.Join(csgo, "cfg", "my_bot_rush_config.cfg")); err != nil || string(got) != "local rush edit" {
+		t.Fatalf("rush preserved = %q err=%v", got, err)
+	}
+	if !containsString(result.Uninstall.Restored, "cfg/my_bot_rush_config.cfg") {
+		t.Fatalf("uninstall restored = %+v", result.Uninstall.Restored)
 	}
 	if _, ok, err := LoadComponentManifest(stateDir, UpstreamPatchComponentID); err != nil || ok {
 		t.Fatalf("manifest after adoption uninstall: ok=%v err=%v", ok, err)

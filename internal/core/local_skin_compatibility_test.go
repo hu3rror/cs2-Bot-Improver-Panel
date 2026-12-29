@@ -1,6 +1,7 @@
 package core
 
 import (
+	"context"
 	"os"
 	"path/filepath"
 	"strings"
@@ -87,7 +88,7 @@ func writeLocalSkinRuntime(t *testing.T, csgo, platform string) {
 	if err := os.MkdirAll(filepath.Dir(runtimePath), 0o755); err != nil {
 		t.Fatal(err)
 	}
-	if err := os.WriteFile(runtimePath, []byte("runtime"), 0o644); err != nil {
+	if err := os.WriteFile(runtimePath, []byte("CounterStrikeSharp 1.0.381\n"), 0o644); err != nil {
 		t.Fatal(err)
 	}
 }
@@ -284,6 +285,115 @@ func TestLocalSkinCompatibilityBlocksEachGateOnBothPlatforms(t *testing.T) {
 	}
 }
 
+func TestLocalSkinCompatibilityRejectsArbitraryAndWrongRuntimeVersion(t *testing.T) {
+	for _, platform := range []string{PlatformWindows, PlatformLinux} {
+		for name, content := range map[string]string{
+			"arbitrary":     "runtime",
+			"wrong-version": "CounterStrikeSharp 1.0.380\n",
+			"wrong-prefix":  "CounterStrikeSharp 11.0.381\n",
+			"wrong-suffix":  "CounterStrikeSharp 1.0.3810\n",
+			"wrong-dotted":  "CounterStrikeSharp 1.0.381.2\n",
+		} {
+			t.Run(platform+"/"+name, func(t *testing.T) {
+				csgo, stateDir, descriptor := localSkinCompatibilityFixture(t, platform)
+				runtimePath := filepath.Join(csgo, filepath.FromSlash(descriptor.RuntimeDependency.Path))
+				if err := os.WriteFile(runtimePath, []byte(content), 0o644); err != nil {
+					t.Fatal(err)
+				}
+				result := InspectLocalSkinCompatibility(csgo, stateDir)
+				if result.Compatible || result.Dependencies.RuntimeInstalled {
+					t.Fatalf("unverified runtime accepted: %+v", result)
+				}
+				if !hasLocalSkinReason(result, LocalSkinCompatibilityReasonRuntimeIncompatible) {
+					t.Fatalf("missing runtime_incompatible: %+v", result.BlockingReasons)
+				}
+				for _, reason := range result.BlockingReasons {
+					if strings.Contains(reason.Message, "1.0.381") && strings.Contains(reason.Message, "Install") {
+						return
+					}
+				}
+				t.Fatalf("runtime reason not actionable: %+v", result.BlockingReasons)
+			})
+		}
+	}
+}
+
+func TestInspectLocalSkinsReportsTamperedAndMissingFilesBroken(t *testing.T) {
+	csgo, stateDir := localSkinInstallFixture(t)
+	if _, err := InstallLocalSkinPlugin(context.Background(), LocalSkinPluginInstallRequest{CSGO: csgo, StateDir: stateDir}, nil); err != nil {
+		t.Fatalf("install: %v", err)
+	}
+	manifest, found, err := LoadComponentManifest(stateDir, LocalSkinPluginComponentID)
+	if err != nil || !found || len(manifest.OwnedFiles) == 0 || len(manifest.GeneratedFiles) == 0 {
+		t.Fatalf("manifest = %+v found=%v err=%v", manifest, found, err)
+	}
+	ownedPath := filepath.Join(csgo, filepath.FromSlash(manifest.OwnedFiles[0].Path))
+	if err := os.WriteFile(ownedPath, []byte("tampered"), 0o644); err != nil {
+		t.Fatal(err)
+	}
+	inspection := InspectLocalSkins(csgo, stateDir)
+	if inspection.Plugin.State != LocalSkinPluginStateBroken || inspection.Plugin.Enabled || !inspection.Plugin.Installed {
+		t.Fatalf("tampered status = %+v", inspection.Plugin)
+	}
+	if !strings.Contains(inspection.Plugin.Detail, manifest.OwnedFiles[0].Path) || !strings.Contains(inspection.Plugin.Detail, "Repair or reinstall") {
+		t.Fatalf("tampered detail = %q", inspection.Plugin.Detail)
+	}
+	if inspection.Compatibility.Compatible || !hasLocalSkinReason(inspection.Compatibility, LocalSkinCompatibilityReasonPluginStateInvalid) {
+		t.Fatalf("tampered compatibility = %+v", inspection.Compatibility)
+	}
+	generatedPath := filepath.Join(csgo, filepath.FromSlash(manifest.GeneratedFiles[0].Path))
+	if err := os.Remove(generatedPath); err != nil {
+		t.Fatal(err)
+	}
+	inspection = InspectLocalSkins(csgo, stateDir)
+	if inspection.Plugin.State != LocalSkinPluginStateBroken || !strings.Contains(inspection.Plugin.Detail, manifest.GeneratedFiles[0].Path) {
+		t.Fatalf("missing generated status = %+v", inspection.Plugin)
+	}
+}
+
+func TestLocalSkinRepairBacksUpModifiedOwnedFile(t *testing.T) {
+	csgo, stateDir := localSkinInstallFixture(t)
+	if _, err := InstallLocalSkinPlugin(context.Background(), LocalSkinPluginInstallRequest{CSGO: csgo, StateDir: stateDir}, nil); err != nil {
+		t.Fatalf("install: %v", err)
+	}
+	before, found, err := LoadComponentManifest(stateDir, LocalSkinPluginComponentID)
+	if err != nil || !found || len(before.OwnedFiles) == 0 {
+		t.Fatalf("manifest = %+v found=%v err=%v", before, found, err)
+	}
+	targetRel := before.OwnedFiles[0].Path
+	targetPath := filepath.Join(csgo, filepath.FromSlash(targetRel))
+	if err := os.WriteFile(targetPath, []byte("user modified"), 0o644); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := InstallLocalSkinPlugin(context.Background(), LocalSkinPluginInstallRequest{CSGO: csgo, StateDir: stateDir}, nil); err != nil {
+		t.Fatalf("repair: %v", err)
+	}
+	after, found, err := LoadComponentManifest(stateDir, LocalSkinPluginComponentID)
+	if err != nil || !found {
+		t.Fatalf("manifest after repair found=%v err=%v", found, err)
+	}
+	var backup *ManifestBackup
+	for i := range after.Backups {
+		if strings.EqualFold(after.Backups[i].Path, targetRel) {
+			backup = &after.Backups[i]
+			break
+		}
+	}
+	if backup == nil {
+		t.Fatalf("repair did not record backup: %+v", after.Backups)
+	}
+	data, err := os.ReadFile(filepath.Join(ComponentDir(stateDir, LocalSkinPluginComponentID), filepath.FromSlash(backup.Backup)))
+	if err != nil || string(data) != "user modified" {
+		t.Fatalf("repair backup content = %q err=%v", data, err)
+	}
+	data, err = os.ReadFile(targetPath)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if string(data) == "user modified" {
+		t.Fatal("repair did not restore owned file")
+	}
+}
 func TestInspectLocalSkinsIncludesCompatibility(t *testing.T) {
 	csgo, stateDir, _ := localSkinCompatibilityFixture(t, PlatformLinux)
 	inspection := InspectLocalSkins(csgo, stateDir)

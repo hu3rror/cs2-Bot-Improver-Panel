@@ -281,6 +281,10 @@ func TestOnlineModeTransitionIncompleteUninstallAbortsAndReportsResiduals(t *tes
 	if !tt.HasText(want) {
 		t.Fatalf("incomplete notice missing: %v", tt.Texts())
 	}
+	modal := a.errorMessage()
+	if strings.Contains(modal, a.T("errcat.io")) || !strings.Contains(modal, residual) {
+		t.Fatalf("incomplete modal = %q, want residual without generic write failure", modal)
+	}
 }
 
 func TestOnlineModeTransitionWithoutPluginSkipsUninstall(t *testing.T) {
@@ -311,5 +315,131 @@ func TestOnlineModeTransitionWithoutPluginSkipsUninstall(t *testing.T) {
 	}
 	if string(gotInfo) != modeTransitionOnlineGameInfo {
 		t.Fatalf("gameinfo not restored: %q", gotInfo)
+	}
+}
+
+func TestOnlineTransitionSetModeFailureKeepsSavedAndRuntimeModeConsistent(t *testing.T) {
+	a, _, _, gameinfo, _ := newModeTransitionApp(t, "bots")
+	beforeInfo, err := os.ReadFile(gameinfo)
+	if err != nil {
+		t.Fatal(err)
+	}
+	prev := setGameMode
+	t.Cleanup(func() { setGameMode = prev })
+	setGameMode = func(string, string) error { return errors.New("set mode failed") }
+	tt := ui.NewTester(a.view, 980, 700)
+	tt.Frame()
+	if err := tt.Click("Online play"); err != nil {
+		t.Fatalf("click Online Mode: %v", err)
+	}
+	tt.Frame()
+	if a.cfg.Mode != "bots" || a.modeIdx.Get() != 1 || a.mode.Peek().Current != "bots" {
+		t.Fatalf("mode after failure cfg=%q idx=%d peek=%+v", a.cfg.Mode, a.modeIdx.Get(), a.mode.Peek())
+	}
+	if !a.errOpen.Peek() {
+		t.Fatal("mode switch failure not surfaced")
+	}
+	afterInfo, err := os.ReadFile(gameinfo)
+	if err != nil || !bytes.Equal(beforeInfo, afterInfo) {
+		t.Fatalf("gameinfo changed on failure err=%v", err)
+	}
+	saved, err := core.LoadConfig(a.cfgPath)
+	if err != nil || saved.Mode != "bots" {
+		t.Fatalf("saved config = %+v err=%v", saved, err)
+	}
+}
+
+func TestDeferredOnlineTransitionSetModeFailureKeepsSavedAndRuntimeModeConsistent(t *testing.T) {
+	a, _, csgo, gameinfo, _ := newModeTransitionApp(t, "bots")
+	beforeInfo, err := os.ReadFile(gameinfo)
+	if err != nil {
+		t.Fatal(err)
+	}
+	prev := setGameMode
+	t.Cleanup(func() { setGameMode = prev })
+	setGameMode = func(string, string) error { return errors.New("set mode failed") }
+	a.pendingMode.Set(true)
+	a.pendingModeTarget = "online"
+	a.modeIdx.Set(1)
+	a.applyPendingModeTransition(csgo)
+	if a.cfg.Mode != "bots" || a.modeIdx.Get() != 1 || a.pendingMode.Peek() {
+		t.Fatalf("mode after deferred failure cfg=%q idx=%d pending=%v", a.cfg.Mode, a.modeIdx.Get(), a.pendingMode.Peek())
+	}
+	if !a.errOpen.Peek() {
+		t.Fatal("deferred mode switch failure not surfaced")
+	}
+	afterInfo, err := os.ReadFile(gameinfo)
+	if err != nil || !bytes.Equal(beforeInfo, afterInfo) {
+		t.Fatalf("gameinfo changed on deferred failure err=%v", err)
+	}
+	saved, err := core.LoadConfig(a.cfgPath)
+	if err != nil || saved.Mode != "bots" {
+		t.Fatalf("saved config = %+v err=%v", saved, err)
+	}
+}
+
+func TestOnlineTransitionLaunchOptionsFailureKeepsSavedAndRuntimeModeConsistent(t *testing.T) {
+	a, _, _, _, _ := newModeTransitionApp(t, "bots")
+	prev := syncAppLaunchOptions
+	t.Cleanup(func() { syncAppLaunchOptions = prev })
+	syncAppLaunchOptions = func(*App, string) (int, error) { return 0, errors.New("launch options failed") }
+	tt := ui.NewTester(a.view, 980, 700)
+	tt.Frame()
+	if err := tt.Click("Online play"); err != nil {
+		t.Fatalf("click Online Mode: %v", err)
+	}
+	tt.Frame()
+	if !a.errOpen.Peek() || a.notice.Peek() == "" {
+		t.Fatalf("launch option failure not surfaced errOpen=%v notice=%q", a.errOpen.Peek(), a.notice.Peek())
+	}
+	if a.cfg.Mode != "online" || a.mode.Peek().Current != "online" || a.modeIdx.Get() != 0 {
+		t.Fatalf("inconsistent mode cfg=%q peek=%+v idx=%d", a.cfg.Mode, a.mode.Peek(), a.modeIdx.Get())
+	}
+	saved, err := core.LoadConfig(a.cfgPath)
+	if err != nil || saved.Mode != "online" {
+		t.Fatalf("saved config = %+v err=%v", saved, err)
+	}
+}
+
+func TestDeferredOnlineTransitionLaunchOptionsFailureKeepsSavedAndRuntimeModeConsistent(t *testing.T) {
+	a, _, csgo, _, _ := newModeTransitionApp(t, "bots")
+	prev := syncAppLaunchOptions
+	t.Cleanup(func() { syncAppLaunchOptions = prev })
+	syncAppLaunchOptions = func(*App, string) (int, error) { return 0, errors.New("launch options failed") }
+	a.pendingMode.Set(true)
+	a.pendingModeTarget = "online"
+	a.modeIdx.Set(1)
+	a.applyPendingModeTransition(csgo)
+	if !a.errOpen.Peek() || a.notice.Peek() == "" {
+		t.Fatalf("deferred launch option failure not surfaced errOpen=%v notice=%q", a.errOpen.Peek(), a.notice.Peek())
+	}
+	if a.cfg.Mode != "online" || a.mode.Peek().Current != "online" || a.modeIdx.Get() != 0 {
+		t.Fatalf("inconsistent mode cfg=%q peek=%+v idx=%d", a.cfg.Mode, a.mode.Peek(), a.modeIdx.Get())
+	}
+	saved, err := core.LoadConfig(a.cfgPath)
+	if err != nil || saved.Mode != "online" {
+		t.Fatalf("saved config = %+v err=%v", saved, err)
+	}
+}
+
+func TestInitialModeRadioMatchesSavedConfigAgainstStaleGameInfo(t *testing.T) {
+	requireIsolatedSteam(t)
+	root := t.TempDir()
+	csgo := filepath.Join(root, "steamapps", "common", "Counter-Strike Global Offensive", "game", "csgo")
+	if err := os.MkdirAll(csgo, 0o755); err != nil {
+		t.Fatal(err)
+	}
+	if err := os.WriteFile(filepath.Join(csgo, "gameinfo.gi"), []byte(modeTransitionOnlineGameInfo), 0o644); err != nil {
+		t.Fatal(err)
+	}
+	cfg := core.DefaultConfig()
+	cfg.FirstRunDone = true
+	cfg.Language = "english"
+	cfg.CSGOPath = csgo
+	cfg.SetMode("bots")
+	a := newApp(filepath.Join(t.TempDir(), "config.json"), cfg)
+	a.refresh(true)
+	if a.cfg.Mode != "bots" || a.modeIdx.Get() != 1 {
+		t.Fatalf("initial radio/config mismatch cfg=%q idx=%d mode=%+v", a.cfg.Mode, a.modeIdx.Get(), a.mode.Peek())
 	}
 }

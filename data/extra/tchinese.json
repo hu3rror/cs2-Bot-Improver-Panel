@@ -346,6 +346,7 @@
   "skins.preset.pet-chicken": "Pet | Chicken",
   "skins.preset.t-ak47-redline": "AK-47 | Redline",
   "skins.preset.t-glock-fade": "Glock-18 | Fade",
+  "skins.vacNotice": "第三方本地面板外掛與庫存工具可能被 VAC 或遊戲伺服器偵測。在 Counter-Strike 2 中使用前，請手動驗證每個外掛與庫存來源；本面板無法保證帳號安全。",
   "skins.compatibility": "Compatibility",
   "skins.compatibilityCompatible": "Compatible",
   "skins.compatibilityBlocked": "Blocked",
@@ -399,5 +400,8 @@
   "skins.legacyErrorRead": "無法讀取舊版庫存檔案。原始檔案與備份均已保留。",
   "skins.legacyErrorBackup": "無法備份舊版庫存檔案。未進行任何更改。",
   "skins.legacyErrorRemove": "舊版庫存記錄已匯入，但無法從遊戲目錄移除檔案。備份已保留。",
-  "skins.legacyErrorFailed": "無法遷移舊版庫存檔案。原始檔案與備份均已保留。"
+  "skins.legacyErrorFailed": "無法遷移舊版庫存檔案。原始檔案與備份均已保留。",
+  "skins.pluginBrokenDetail": "已安裝的本機面板外掛檔案遺失或被修改：{paths}。請修復或重新安裝本機面板外掛。",
+  "skins.pluginBroken": "已安裝的本機面板外掛檔案遺失或被修改。請修復或重新安裝本機面板外掛。",
+  "skins.errorLegacyInventories": "存在舊的相對路徑 inventories.json 檔案。上游外掛會優先使用它們，而不是面板的執行階段庫存。請先遷移或移除這些檔案，再啟用本機面板外掛。"
 }

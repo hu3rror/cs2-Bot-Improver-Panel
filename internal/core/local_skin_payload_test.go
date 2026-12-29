@@ -12,7 +12,8 @@ import (
 func TestBundledLocalSkinPluginPayloadVerifiesAndInspects(t *testing.T) {
 	status := BundledLocalSkinPluginPayload()
 	if status.Version != "3.8.4" ||
-		status.SourceCommit != "22d6c4272e13f6ea5e64e492b5ffe37f64089b0e" ||
+		status.SourceCommit != "0fa7549f2bb84c9bc07d0762eb2e23c2f8425df6" ||
+		status.EvaluatedCommit != "22d6c4272e13f6ea5e64e492b5ffe37f64089b0e" ||
 		status.ArchiveName != "InventorySimulator-v3.8.4.zip" ||
 		status.ArchiveSize != 84979 ||
 		status.SHA256 != "3529cf1d032d710e051a5cd21afbaed436d3eb6aee47dd1d0dbaa5dca30c10ca" ||
@@ -73,6 +74,8 @@ func TestThirdPartyNoticesIncludeLocalSkinPluginLicense(t *testing.T) {
 		"Inventory Simulator",
 		LocalSkinPluginVersion,
 		LocalSkinPluginSourceCommit,
+		LocalSkinPluginEvaluatedCommit,
+		"releases/download/3.8.4/InventorySimulator-v3.8.4.zip",
 		LocalSkinPluginArchiveSHA256,
 		strings.TrimSpace(license),
 	} {

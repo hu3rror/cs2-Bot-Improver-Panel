@@ -613,8 +613,20 @@ func (a *App) localSkinsFieldValue(label string) *ui.Signal[string] {
 	return nil
 }
 
+func (a *App) localSkinsPluginDetailText() string {
+	plugin := a.localSkins.Get().Plugin
+	if plugin.State != core.LocalSkinPluginStateBroken {
+		return plugin.Detail
+	}
+	if len(plugin.BrokenPaths) > 0 {
+		return a.Tf("skins.pluginBrokenDetail", map[string]string{"paths": strings.Join(plugin.BrokenPaths, ", ")})
+	}
+	return a.T("skins.pluginBroken")
+}
+
 func (a *App) localSkinsPage() {
 	ui.Column().Style(sectionStyle()).Children(func() {
+		ui.Text(a.T("skins.vacNotice")).Style(s.Of(smallStyle(), s.TextColor(s.Palette.TextMuted)))
 		a.localSkinsPluginCard()
 		a.localSkinsAccountCard()
 		a.localSkinsEquipmentCard()
@@ -699,8 +711,11 @@ func (a *App) localSkinsPluginCard() {
 		ui.Show(func() bool { return a.localSkins.Get().Plugin.DefaultDisabled }, func() {
 			ui.Text(a.T("skins.defaultDisabled")).Style(s.Of(smallStyle(), s.TextColor(s.Palette.TextMuted)))
 		})
-		ui.Show(func() bool { return a.localSkins.Get().Plugin.Detail != "" }, func() {
-			ui.Text(func() string { return a.localSkins.Get().Plugin.Detail }).Style(s.Of(tinyStyle(), s.TextColor(s.Palette.Danger)))
+		ui.Show(func() bool {
+			plugin := a.localSkins.Get().Plugin
+			return plugin.Detail != "" || plugin.State == core.LocalSkinPluginStateBroken
+		}, func() {
+			ui.Text(func() string { return a.localSkinsPluginDetailText() }).Style(s.Of(tinyStyle(), s.TextColor(s.Palette.Danger)))
 		})
 		ui.Show(func() bool { return a.mode.Get().Current != "" }, func() {
 			ui.Row().Style(s.Gap(currentTheme().Space(2)), s.Align(s.Center)).Children(func() {

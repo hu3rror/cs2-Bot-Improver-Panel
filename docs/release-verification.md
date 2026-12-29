@@ -1,4 +1,4 @@
-# Release verification record — issue #44
+# Release verification record — issue #45
 
 Last automated run: 2026-12-29 on branch `feat/local-skin-plugin`, executing:
 
@@ -11,8 +11,8 @@ Last automated run: 2026-12-29 on branch `feat/local-skin-plugin`, executing:
 Command: `go test ./... -count=1 -v`
 
 - Exit code: `0`
-- Top-level tests: `pass=366`, `fail=0`, `skip=0`
-- Subtests: `subtest_pass=238`, `subtest_fail=0`, `subtest_skip=0`
+- Top-level tests: `pass=379`, `fail=0`, `skip=0`
+- Subtests: `subtest_pass=248`, `subtest_fail=0`, `subtest_skip=0`
 
 The run also passed `go vet ./...`, `go build ./...`, and `go build -tags e2e ./...`. Evidence: `/tmp/cs2bi-verify/release-evidence/test-summary.txt`, `go-test.log`, and `go-checks.log`.
 
@@ -20,7 +20,7 @@ The run also passed `go vet ./...`, `go build ./...`, and `go build -tags e2e ./
 
 `go tool mygo build` produced both `linux/amd64` and `windows/amd64` packages with version from `mygo.json` (`0.8.0`). For both packages:
 
-- `THIRD_PARTY_NOTICES.md` matches the repository copy byte-for-byte (SHA-256 `57a9797cac76d9a51e91471569f765e85aa6c1463c5c654dfd8ccba5a22f070e`) and contains the Valve Corporation notice plus Inventory Simulator MIT license and copyright notice.
+- `THIRD_PARTY_NOTICES.md` matches the repository copy byte-for-byte (SHA-256 `6d3c5d274489fa4521487e3919cc1ca7698b6108c0c4775218fb2eb1381779ce`) and contains the Valve Corporation notice plus Inventory Simulator MIT license and copyright notice.
 - `License.txt` matches `internal/core/local_skin_plugin/License.txt` byte-for-byte (SHA-256 `6a86b76d8990a9ea81a839d4426971831e34a4413ce9aa50ad052b1c21e638c8`) and contains the MIT license and copyright notice.
 - Each package contains its executable.
 

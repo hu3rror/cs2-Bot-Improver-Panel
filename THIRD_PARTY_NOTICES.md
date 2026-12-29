@@ -31,9 +31,10 @@ The images were verified against the official Steam CDN base weapon image URLs. 
 
 ## Inventory Simulator (Local skin plugin)
 
-The Panel bundles the unmodified Inventory Simulator v3.8.4 release archive from https://github.com/ianlucas/cs2-css-inventory-simulator/releases/download/v3.8.4/InventorySimulator-v3.8.4.zip.
+The Panel bundles the unmodified Inventory Simulator v3.8.4 release archive from https://github.com/ianlucas/cs2-css-inventory-simulator/releases/download/3.8.4/InventorySimulator-v3.8.4.zip.
 
 - Version: 3.8.4
+- Release source commit: 0fa7549f2bb84c9bc07d0762eb2e23c2f8425df6
 - Evaluated source commit: 22d6c4272e13f6ea5e64e492b5ffe37f64089b0e
 - Archive: `InventorySimulator-v3.8.4.zip` (84979 bytes)
 - SHA-256: `3529cf1d032d710e051a5cd21afbaed436d3eb6aee47dd1d0dbaa5dca30c10ca`

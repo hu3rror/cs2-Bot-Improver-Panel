@@ -39,7 +39,11 @@ type componentLifecycleService struct {
 }
 
 func NewComponentLifecycleService() ComponentLifecycleService {
-	source, err := NewTrustedCatalogSource()
+	return NewComponentLifecycleServiceWithSource(NewTrustedCatalogSource)
+}
+
+func NewComponentLifecycleServiceWithSource(loadSource func() (TrustedCatalogSource, error)) ComponentLifecycleService {
+	source, err := loadSource()
 	if err != nil {
 		seed, seedErr := SeedCatalog()
 		loadErr := err

@@ -226,21 +226,70 @@ func LocalSkinCompatibilityDescriptorForPlatform(platform string) (LocalSkinComp
 	return LocalSkinCompatibilityDescriptor{}, false, nil
 }
 
-func localSkinRuntimeCheck(csgo, runtimePath string) (bool, string) {
+func localSkinRuntimeCheck(csgo, runtimePath, version string) (bool, string) {
 	if csgo == "" {
 		return false, "missing"
 	}
-	info, err := os.Stat(filepath.Join(csgo, filepath.FromSlash(runtimePath)))
+	fullPath := filepath.Join(csgo, filepath.FromSlash(runtimePath))
+	info, err := os.Stat(fullPath)
 	if os.IsNotExist(err) {
 		return false, "missing"
 	}
 	if err != nil {
 		return false, "incompatible"
 	}
-	if !info.Mode().IsRegular() || info.Size() <= 0 {
+	if !info.Mode().IsRegular() || info.Size() <= 0 || info.Size() > 64<<20 {
+		return false, "incompatible"
+	}
+	data, err := os.ReadFile(fullPath)
+	if err != nil || !localSkinRuntimeHasVersion(data, version) {
 		return false, "incompatible"
 	}
 	return true, ""
+}
+
+func localSkinRuntimeVersionBoundary(data, needle []byte, unit, at int) bool {
+	if unit == 2 && at%2 != 0 {
+		return false
+	}
+	if at >= unit {
+		prev := data[at-unit]
+		if (prev >= '0' && prev <= '9') || prev == '.' {
+			return false
+		}
+	}
+	next := at + len(needle)
+	if next < len(data) {
+		after := data[next]
+		if (after >= '0' && after <= '9') || after == '.' {
+			return false
+		}
+	}
+	return true
+}
+
+func localSkinRuntimeHasVersion(data []byte, version string) bool {
+	for _, unit := range []int{1, 2} {
+		needle := make([]byte, 0, len(version)*unit)
+		for i := 0; i < len(version); i++ {
+			needle = append(needle, version[i])
+			for pad := 1; pad < unit; pad++ {
+				needle = append(needle, 0)
+			}
+		}
+		for start := 0; start+len(needle) <= len(data); {
+			offset := bytes.Index(data[start:], needle)
+			if offset < 0 {
+				break
+			}
+			at := start + offset
+			if localSkinRuntimeVersionBoundary(data, needle, unit, at) {
+				return true
+			}
+			start = at + 1
+		}
+	}
+	return false
 }
 
 func localSkinManifestPlatformMatches(manifest ComponentManifest, platform string) bool {
@@ -294,19 +343,24 @@ func InspectLocalSkinCompatibility(csgo, stateDir string) LocalSkinCompatibility
 		result.Dependencies.UpstreamPatchInstalled = true
 	}
 
-	runtimeInstalled, runtimeIssue := localSkinRuntimeCheck(csgo, descriptor.RuntimeDependency.Path)
+	runtimeInstalled, runtimeIssue := localSkinRuntimeCheck(csgo, descriptor.RuntimeDependency.Path, descriptor.RuntimeDependency.Version)
 	result.Dependencies.RuntimeInstalled = runtimeInstalled
 	switch runtimeIssue {
 	case "missing":
 		addReason(LocalSkinCompatibilityReasonMissingRuntime, fmt.Sprintf("The Upstream CounterStrikeSharp runtime is missing (%s). Reinstall or repair the Upstream patch.", descriptor.RuntimeDependency.Path))
 	case "incompatible":
-		addReason(LocalSkinCompatibilityReasonRuntimeIncompatible, fmt.Sprintf("The Upstream CounterStrikeSharp runtime is incomplete or incompatible (%s). Reinstall or repair the Upstream patch.", descriptor.RuntimeDependency.Path))
+		addReason(LocalSkinCompatibilityReasonRuntimeIncompatible, fmt.Sprintf("The Upstream CounterStrikeSharp runtime (%s) is missing the verified version %s marker and is blocked. Install CounterStrikeSharp %s via the verified Upstream patch before enabling Local skins.", descriptor.RuntimeDependency.Path, descriptor.RuntimeDependency.Version, descriptor.RuntimeDependency.Version))
 	}
 
 	pluginManifest, pluginFound, pluginErr := LoadComponentManifest(stateDir, LocalSkinPluginComponentID)
 	pluginValid := pluginErr == nil
 	if pluginErr != nil {
 		addReason(LocalSkinCompatibilityReasonPluginStateInvalid, "The installed Local skin plugin state could not be read. Reinstall the plugin.")
+	} else if pluginFound {
+		if problems := localSkinManifestFileProblems(csgo, pluginManifest); len(problems) > 0 {
+			pluginValid = false
+			addReason(LocalSkinCompatibilityReasonPluginStateInvalid, fmt.Sprintf("The installed Local skin plugin files are missing or modified: %s. Repair or reinstall the plugin.", strings.Join(problems, ", ")))
+		}
 	}
 	if upstreamErr == nil && upstreamFound && upstreamManifest.Enabled && !localSkinManifestPlatformMatches(upstreamManifest, platform) {
 		result.PlatformMatch = false

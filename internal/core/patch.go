@@ -572,30 +572,7 @@ type PatchInstallResult struct {
 }
 
 func InstallUpstreamPatch(ctx context.Context, csgo string, entry CatalogEntry, installedEntry *CatalogEntry, progress func(int64, int64)) (PatchInstallResult, error) {
-	var result PatchInstallResult
-	if err := validateCatalogEntry(entry); err != nil {
-		return result, err
-	}
-	if err := preflightInstall(csgo, entry); err != nil {
-		return result, err
-	}
-	totalFiles := sumCatalogSizes(entry.Files)
-	total := entry.Asset.Size + 2*totalFiles
-	download := func(done, _ int64) {
-		if progress != nil {
-			progress(done, total)
-		}
-	}
-	zipPath, err := DownloadPatchArchive(ctx, entry, download)
-	if err != nil {
-		return result, err
-	}
-	defer os.Remove(zipPath)
-	return installPatchArchiveCore(csgo, entry, installedEntry, zipPath, "", "", func(done int64) {
-		if progress != nil {
-			progress(entry.Asset.Size+done, total)
-		}
-	})
+	return InstallUpstreamPatchWithCustom(ctx, csgo, entry, installedEntry, progress, "", "")
 }
 
 func InstallUpstreamPatchWithCustom(ctx context.Context, csgo string, entry CatalogEntry, installedEntry *CatalogEntry, progress func(int64, int64), stateDir, recorded string) (PatchInstallResult, error) {
@@ -629,19 +606,7 @@ func InstallUpstreamPatchWithCustom(ctx context.Context, csgo string, entry Cata
 }
 
 func InstallPatchArchive(csgo string, entry CatalogEntry, installedEntry *CatalogEntry, archivePath string, progress func(int64, int64)) (PatchInstallResult, error) {
-	var result PatchInstallResult
-	if err := validateCatalogEntry(entry); err != nil {
-		return result, err
-	}
-	if err := preflightInstall(csgo, entry); err != nil {
-		return result, err
-	}
-	total := 2 * sumCatalogSizes(entry.Files)
-	return installPatchArchiveCore(csgo, entry, installedEntry, archivePath, "", "", func(done int64) {
-		if progress != nil {
-			progress(done, total)
-		}
-	})
+	return InstallPatchArchiveWithCustom(csgo, entry, installedEntry, archivePath, progress, "", "")
 }
 
 func InstallPatchArchiveWithCustom(csgo string, entry CatalogEntry, installedEntry *CatalogEntry, archivePath string, progress func(int64, int64), stateDir, recorded string) (PatchInstallResult, error) {

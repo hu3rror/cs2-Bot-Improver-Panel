@@ -276,3 +276,22 @@ func TestUpstreamUninstallErrorTextMapsKnownErrors(t *testing.T) {
 		t.Fatalf("dependent error = %q", got)
 	}
 }
+
+func TestManifestOwnedUninstallCopyMatchesOwnedStateWithoutCatalogMatch(t *testing.T) {
+	csgo := writeUpstreamTestCS2Tree(t, "27459479")
+	svc := &fakeUpstreamService{}
+	svc.inspectUninstallFn = func(string, string) core.UpstreamPatchUninstallInspection {
+		return core.UpstreamPatchUninstallInspection{ManifestOwned: true, Tag: "v1.4.10", Online: false}
+	}
+	a, tt := upstreamTestApp(t, &fakeUpdateService{}, svc, csgo)
+	showSettingsPage(t, a, tt)
+	if _, ok := tt.AccessByRole(ui.RoleButton, a.T("upstream.uninstall")); !ok {
+		t.Fatalf("uninstall button missing: %v", tt.AccessAll())
+	}
+	if !tt.HasText(a.Tf("upstream.installed", map[string]string{"tag": "v1.4.10"})) {
+		t.Fatalf("manifest-owned installed label missing: %v", tt.Texts())
+	}
+	if tt.HasText(a.T("upstream.unknownInstalled")) || tt.HasText(a.T("upstream.noVerified")) {
+		t.Fatalf("catalog-mismatch copy shown for manifest-owned state: %v", tt.Texts())
+	}
+}

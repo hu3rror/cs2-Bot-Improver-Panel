@@ -423,3 +423,36 @@ func TestLocalSkinsUninstallFailureIsLocalizedAndRetryable(t *testing.T) {
 		t.Fatalf("success missing after retry: %v", tt.Texts())
 	}
 }
+
+func TestLocalSkinsPageShowsVACAndThirdPartyNotice(t *testing.T) {
+	a, tt, _, _, _ := localSkinsPluginTestFixture(t, "bots")
+	if !tt.HasText(a.T("skins.vacNotice")) {
+		t.Fatalf("VAC notice missing: %v", tt.Texts())
+	}
+}
+
+func TestLocalSkinsBrokenStatusShowsLocalizedActionableDetail(t *testing.T) {
+	a, tt, svc, _, _ := localSkinsPluginTestFixture(t, "bots")
+	svc.inspectLocalSkinsFn = func(string, string) core.LocalSkinsInspection {
+		return core.LocalSkinsInspection{
+			Plugin: core.LocalSkinPluginStatus{
+				Component:       core.LocalSkinPluginComponentID,
+				State:           core.LocalSkinPluginStateBroken,
+				Installed:       true,
+				DefaultDisabled: true,
+				BrokenPaths:     []string{"addons/counterstrikesharp/gamedata/inventory-simulator.json (modified)"},
+			},
+			Payload: core.LocalSkinPluginPayloadStatus{Version: core.LocalSkinPluginVersion, ChecksumStatus: core.LocalSkinPluginChecksumVerified},
+			Compatibility: core.LocalSkinCompatibilityStatus{
+				Compatible:   true,
+				Dependencies: core.LocalSkinDependencyStatus{UpstreamPatchInstalled: true, RuntimeInstalled: true},
+			},
+		}
+	}
+	a.refreshLocalSkins(false)
+	tt.Frame()
+	want := a.Tf("skins.pluginBrokenDetail", map[string]string{"paths": "addons/counterstrikesharp/gamedata/inventory-simulator.json (modified)"})
+	if !tt.HasText(want) {
+		t.Fatalf("localized broken detail missing: %v", tt.Texts())
+	}
+}

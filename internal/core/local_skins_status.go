@@ -1,5 +1,13 @@
 package core
 
+import (
+	"fmt"
+	"os"
+	"path/filepath"
+	"sort"
+	"strings"
+)
+
 const (
 	LocalSkinPluginStateNotInstalled = "not_installed"
 	LocalSkinPluginStateDisabled     = "disabled"
@@ -8,12 +16,13 @@ const (
 )
 
 type LocalSkinPluginStatus struct {
-	Component       string `json:"component"`
-	State           string `json:"state"`
-	Installed       bool   `json:"installed"`
-	Enabled         bool   `json:"enabled"`
-	DefaultDisabled bool   `json:"default_disabled"`
-	Detail          string `json:"detail,omitempty"`
+	Component       string   `json:"component"`
+	State           string   `json:"state"`
+	Installed       bool     `json:"installed"`
+	Enabled         bool     `json:"enabled"`
+	DefaultDisabled bool     `json:"default_disabled"`
+	Detail          string   `json:"detail,omitempty"`
+	BrokenPaths     []string `json:"broken_paths,omitempty"`
 }
 
 type LocalSkinsInspection struct {
@@ -24,6 +33,41 @@ type LocalSkinsInspection struct {
 	SteamIDs      SteamIDDetection             `json:"steam_ids"`
 	CS2Running    bool                         `json:"cs2_running"`
 	StorePath     string                       `json:"store_path,omitempty"`
+}
+
+func localSkinManifestFileProblems(csgo string, manifest ComponentManifest) []string {
+	problems := make([]string, 0)
+	files := make([]ManifestFile, 0, len(manifest.OwnedFiles)+len(manifest.GeneratedFiles))
+	files = append(files, manifest.OwnedFiles...)
+	files = append(files, manifest.GeneratedFiles...)
+	sort.Slice(files, func(i, j int) bool { return files[i].Path < files[j].Path })
+	seen := map[string]bool{}
+	for _, f := range files {
+		key := strings.ToLower(f.Path)
+		if seen[key] {
+			continue
+		}
+		seen[key] = true
+		target := filepath.Join(csgo, filepath.FromSlash(f.Path))
+		info, err := os.Lstat(target)
+		if err != nil {
+			problems = append(problems, fmt.Sprintf("%s (missing)", f.Path))
+			continue
+		}
+		if !info.Mode().IsRegular() {
+			problems = append(problems, fmt.Sprintf("%s (not a regular file)", f.Path))
+			continue
+		}
+		size, sum, err := fileChecksum(target)
+		if err != nil {
+			problems = append(problems, fmt.Sprintf("%s (unreadable)", f.Path))
+			continue
+		}
+		if (f.Size > 0 && size != f.Size) || (f.SHA256 != "" && !strings.EqualFold(sum, f.SHA256)) {
+			problems = append(problems, fmt.Sprintf("%s (modified)", f.Path))
+		}
+	}
+	return problems
 }
 
 func InspectLocalSkins(csgo, stateDir string) LocalSkinsInspection {
@@ -40,7 +84,12 @@ func InspectLocalSkins(csgo, stateDir string) LocalSkinsInspection {
 	case found:
 		status.Installed = true
 		status.Enabled = manifest.Enabled
-		if manifest.Enabled {
+		if problems := localSkinManifestFileProblems(csgo, manifest); len(problems) > 0 {
+			status.Enabled = false
+			status.State = LocalSkinPluginStateBroken
+			status.BrokenPaths = problems
+			status.Detail = fmt.Sprintf("Installed Local skin plugin files are missing or modified: %s. Repair or reinstall the Local skin plugin.", strings.Join(problems, ", "))
+		} else if manifest.Enabled {
 			status.State = LocalSkinPluginStateEnabled
 		} else {
 			status.State = LocalSkinPluginStateDisabled

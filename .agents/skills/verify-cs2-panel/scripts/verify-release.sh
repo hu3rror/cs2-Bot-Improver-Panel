@@ -245,6 +245,9 @@ components_flow() {
 	press_node button "Dismiss"
 
 	press_node treeItem "Overview"
+	press_node radio "Online play"
+	wait_text "Mode changed"
+	jq -e '.mode == "online"' "$STATE_DIR/config.json" >/dev/null || fail "mode did not switch to online"
 	press_node radio "Play against bots"
 	wait_text "Mode changed"
 	jq -e '.mode == "bots"' "$STATE_DIR/config.json" >/dev/null || fail "mode did not switch to bots"
@@ -349,7 +352,7 @@ legacy_flow() {
 	wait_text "Adopt legacy Upstream patch v1.4.11-fixture?"
 	assert_text "Legacy Upstream patch v1.4.11-fixture detected without a component manifest."
 	assert_text "Matching"
-	assert_text "Original pre-install files are unavailable for 1 files"
+	assert_text "Original pre-install files are unavailable for 7 files"
 	assert_text "Back up current files"
 	save_state "legacy-adopt-dialog"
 
@@ -357,7 +360,11 @@ legacy_flow() {
 	wait_text "Legacy Upstream patch v1.4.11-fixture adopted and uninstalled."
 	assert_absent "$CSGO/addons/counterstrikesharp/plugins/VerifyFixture/VerifyFixture.dll"
 	assert_absent "$STATE_DIR/components/upstream-patch/manifest.json"
-	assert_absent "$CSGO/addons/counterstrikesharp/configs/core.json"
+	assert_file "$CSGO/addons/counterstrikesharp/configs/core.json"
+	grep -q "FollowCS2ServerGuidelines" "$CSGO/addons/counterstrikesharp/configs/core.json" || fail "pre-existing core.json was not preserved"
+	assert_file "$CSGO/cfg/my_bot_rush_config.cfg"
+	grep -q "bot_aim head" "$CSGO/cfg/my_bot_rush_config.cfg" || fail "pre-existing bot config was not preserved"
+	assert_file "$CSGO/overrides/botprofile.vpk"
 	assert_file "$CSGO/gameinfo.gi"
 	local snapshot_archive
 	snapshot_archive=$(find "$INSTANCE/config/com.cs2botimprover.panel/backups/upstream" -name 'uninstall-file-backup-*-v1.4.11-fixture.zip' -print -quit)

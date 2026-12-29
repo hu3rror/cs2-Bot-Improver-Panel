@@ -258,24 +258,31 @@ func preflightLocalSkinPluginInstall(csgo, stateDir string, archive []byte) ([]l
 	if upstreamCS2Running() {
 		return nil, nil, ErrLocalSkinCS2Running
 	}
+	if legacy := inspectLegacyLocalSkinInventories(csgo); legacy.Detected {
+		return nil, nil, fmt.Errorf("%w: %w (%s): legacy relative inventories.json files exist; upstream prefers them over the Panel absolute invsim_file. Migrate or remove the legacy files before enabling Local skins.", ErrLocalSkinPluginBlocked, ErrLegacyLocalSkinInventories, strings.Join(legacy.Files, ", "))
+	}
 	payload := InspectLocalSkinPluginPayload(archive)
 	if payload.ChecksumStatus != LocalSkinPluginChecksumVerified {
 		return nil, nil, ErrLocalSkinPluginChecksum
 	}
 	compatibility := InspectLocalSkinCompatibility(csgo, stateDir)
-	if !compatibility.Compatible {
-		reasons := make([]string, 0, len(compatibility.BlockingReasons))
-		for _, reason := range compatibility.BlockingReasons {
-			if strings.TrimSpace(reason.Message) != "" {
-				reasons = append(reasons, reason.Message)
-				continue
-			}
-			reasons = append(reasons, reason.Code)
+	blocking := make([]string, 0, len(compatibility.BlockingReasons))
+	_, priorFound, priorErr := LoadComponentManifest(stateDir, LocalSkinPluginComponentID)
+	for _, reason := range compatibility.BlockingReasons {
+		if reason.Code == LocalSkinCompatibilityReasonPluginStateInvalid && priorFound && priorErr == nil {
+			continue
 		}
-		if len(reasons) == 0 {
-			reasons = append(reasons, "local skin compatibility checks failed")
+		if strings.TrimSpace(reason.Message) != "" {
+			blocking = append(blocking, reason.Message)
+			continue
 		}
-		return nil, nil, fmt.Errorf("%w: %s", ErrLocalSkinPluginBlocked, strings.Join(reasons, "; "))
+		blocking = append(blocking, reason.Code)
+	}
+	if !compatibility.Compatible && len(blocking) > 0 {
+		return nil, nil, fmt.Errorf("%w: %s", ErrLocalSkinPluginBlocked, strings.Join(blocking, "; "))
+	}
+	if !compatibility.Compatible && len(compatibility.BlockingReasons) == 0 {
+		return nil, nil, fmt.Errorf("%w: local skin compatibility checks failed", ErrLocalSkinPluginBlocked)
 	}
 	files, err := readLocalSkinBundle(archive)
 	if err != nil {

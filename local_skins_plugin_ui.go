@@ -83,6 +83,8 @@ func (a *App) localSkinsInstallErrorText(err error) string {
 		return a.T("skins.errorCs2Running")
 	case errors.Is(err, core.ErrLocalSkinPluginChecksum):
 		return a.T("skins.errorChecksum")
+	case errors.Is(err, core.ErrLegacyLocalSkinInventories):
+		return a.T("skins.errorLegacyInventories")
 	case errors.Is(err, core.ErrLocalSkinPluginBlocked):
 		return a.T("skins.errorBlocked")
 	case errors.Is(err, core.ErrComponentLocked):

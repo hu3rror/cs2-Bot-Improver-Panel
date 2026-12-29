@@ -212,10 +212,15 @@ func inspectLegacyAdoption(csgo, stateDir string, catalog Catalog) (LegacyAdopti
 	inspection.Tag = entry.Tag
 	originals := loadLegacyOriginals(entry.Tag)
 	missingOriginals := make([]string, 0)
+	expectedByKey := map[string]ManifestFile{}
 	for _, cf := range entry.Files {
-		rel := cf.Path
+		expectedByKey[strings.ToLower(cf.Path)] = ManifestFile{Path: cf.Path, Size: cf.Size, SHA256: cf.SHA256}
+	}
+	for _, rel := range legacyManagedPaths(entry) {
+		key := strings.ToLower(rel)
 		file := LegacyAdoptionFile{Path: rel}
-		if _, has := originals[strings.ToLower(rel)]; has {
+		orig, hasOrig := originals[key]
+		if hasOrig {
 			file.OriginalBackupAvailable = true
 		} else {
 			missingOriginals = append(missingOriginals, rel)
@@ -233,7 +238,13 @@ func inspectLegacyAdoption(csgo, stateDir string, catalog Catalog) (LegacyAdopti
 				file.State = LegacyAdoptionFileModified
 				break
 			}
-			if size == cf.Size && sum == cf.SHA256 {
+			if cf, hasExpected := expectedByKey[key]; hasExpected {
+				if size == cf.Size && strings.EqualFold(sum, cf.SHA256) {
+					file.State = LegacyAdoptionFileMatching
+				} else {
+					file.State = LegacyAdoptionFileModified
+				}
+			} else if hasOrig && size == orig.size && strings.EqualFold(sum, orig.sha256) {
 				file.State = LegacyAdoptionFileMatching
 			} else {
 				file.State = LegacyAdoptionFileModified
@@ -361,19 +372,40 @@ func buildLegacyAdoptedManifest(stateDir, csgo string, entry CatalogEntry, origi
 		return ComponentManifest{}, nil, err
 	}
 	created = append(created, compDir, backupDir)
-	catalogPaths := map[string]bool{}
+	managedKeys := map[string]bool{}
 	for _, rel := range legacyManagedPaths(entry) {
-		catalogPaths[strings.ToLower(rel)] = true
+		managedKeys[strings.ToLower(rel)] = true
 	}
-	backupRels := make([]string, 0)
-	for key := range originals {
-		if catalogPaths[key] {
-			backupRels = append(backupRels, key)
+	type preservedBackup struct {
+		path   string
+		data   []byte
+		size   int64
+		sha256 string
+	}
+	preserved := map[string]preservedBackup{}
+	for key, orig := range originals {
+		if managedKeys[key] {
+			preserved[key] = preservedBackup{path: orig.path, data: orig.data, size: orig.size, sha256: orig.sha256}
 		}
+	}
+	for _, f := range generated {
+		key := strings.ToLower(f.Path)
+		if _, has := preserved[key]; has || !managedKeys[key] {
+			continue
+		}
+		data, err := os.ReadFile(filepath.Join(csgo, filepath.FromSlash(f.Path)))
+		if err != nil {
+			return ComponentManifest{}, created, err
+		}
+		preserved[key] = preservedBackup{path: f.Path, data: data, size: f.Size, sha256: f.SHA256}
+	}
+	backupRels := make([]string, 0, len(preserved))
+	for key := range preserved {
+		backupRels = append(backupRels, key)
 	}
 	sort.Strings(backupRels)
 	for _, key := range backupRels {
-		orig := originals[key]
+		orig := preserved[key]
 		backupRel := path.Join("backups", orig.path)
 		if err := WriteFileAtomic(filepath.Join(compDir, filepath.FromSlash(backupRel)), orig.data, 0o644); err != nil {
 			return ComponentManifest{}, created, err

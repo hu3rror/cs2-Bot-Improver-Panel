@@ -333,6 +333,10 @@ func (a *App) upstreamActionLabel() string {
 
 func (a *App) upstreamInstalledLabel() string {
 	installed := a.upstreamInstalled.Get()
+	uninstall := a.upstreamUninstallCheck.Peek()
+	if installed.State != core.InstalledStateInstalled && uninstall.ManifestOwned && uninstall.Tag != "" {
+		return a.Tf("upstream.installed", map[string]string{"tag": uninstall.Tag})
+	}
 	switch installed.State {
 	case core.InstalledStateInstalled:
 		return a.Tf("upstream.installed", map[string]string{"tag": installed.Tag})
@@ -346,6 +350,9 @@ func (a *App) upstreamInstalledLabel() string {
 func (a *App) upstreamVerifiedLabel() string {
 	entry := a.upstreamVerified.Get()
 	if entry == nil {
+		if uninstall := a.upstreamUninstallCheck.Peek(); uninstall.ManifestOwned && uninstall.Tag != "" {
+			return ""
+		}
 		return a.T("upstream.noVerified")
 	}
 	return a.Tf("upstream.verified", map[string]string{"tag": entry.Tag})

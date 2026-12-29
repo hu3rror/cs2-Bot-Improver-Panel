@@ -46,9 +46,18 @@ func TestPackagedResourcesIncludeThirdPartyNotices(t *testing.T) {
 			}
 		}
 	}
-	for _, want := range []string{"Valve Corporation", "Inventory Simulator"} {
+	for _, want := range []string{
+		"Valve Corporation",
+		"Inventory Simulator",
+		"https://github.com/ianlucas/cs2-css-inventory-simulator/releases/download/3.8.4/InventorySimulator-v3.8.4.zip",
+		"Release source commit: 0fa7549f2bb84c9bc07d0762eb2e23c2f8425df6",
+		"Evaluated source commit: 22d6c4272e13f6ea5e64e492b5ffe37f64089b0e",
+	} {
 		if !strings.Contains(string(noticeBytes), want) {
 			t.Fatalf("THIRD_PARTY_NOTICES.md missing %q", want)
 		}
+	}
+	if strings.Contains(string(noticeBytes), "releases/download/v3.8.4") {
+		t.Fatal("THIRD_PARTY_NOTICES.md has invalid release URL")
 	}
 }

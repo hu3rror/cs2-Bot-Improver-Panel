@@ -18,6 +18,7 @@ var (
 	ErrLegacyLocalSkinBackup               = errors.New("legacy skin inventory backup")
 	ErrLegacyLocalSkinRemove               = errors.New("legacy skin inventory remove")
 	ErrLegacyLocalSkinPath                 = errors.New("legacy skin inventory path")
+	ErrLegacyLocalSkinInventories          = errors.New("legacy relative Local skin inventories present")
 )
 
 type LocalSkinLegacyInspection struct {

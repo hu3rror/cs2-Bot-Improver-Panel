@@ -174,12 +174,14 @@ func equalValue[T any](a, b T) bool {
 	return reflect.DeepEqual(a, b)
 }
 
+var newComponentLifecycleService = core.NewComponentLifecycleService
+
 func newApp(cfgPath string, cfg core.Config) *App {
 	lang := cfg.Language
 	if lang == "" {
 		lang = "english"
 	}
-	components := core.NewComponentLifecycleService()
+	components := newComponentLifecycleService()
 	seedCatalog := components.SeedCatalog()
 	editor := core.DefaultCustomRecipe()
 	applied := core.DefaultCustomRecipe()
@@ -436,6 +438,8 @@ func (a *App) refresh(full bool) {
 	modeSel := mode.Current
 	if a.pendingMode.Peek() && (a.pendingModeTarget == "online" || a.pendingModeTarget == "bots") {
 		modeSel = a.pendingModeTarget
+	} else if a.cfg.Mode == "online" || a.cfg.Mode == "bots" {
+		modeSel = a.cfg.Mode
 	} else if modeSel != "online" && modeSel != "bots" {
 		modeSel = a.cfg.Mode
 	}
@@ -645,7 +649,8 @@ func (a *App) clearError() {
 
 func (a *App) errorMessage() string {
 	e := a.errValue.Get()
-	if strings.HasPrefix(e.Detail, core.LaunchOptionsErrorPrefix) {
+	switch e.Code {
+	case "E1014", "E1048", "E1070", "E1075":
 		return a.errTextMsg(e.Detail)
 	}
 	if e.CustomOutcome != "" {
@@ -839,15 +844,20 @@ func (a *App) applyMode(i int) {
 
 func (a *App) runModeTransition(from, to, csgo string) {
 	i := indexOf([]string{"online", "bots"}, to)
-	result, err := a.transitionMode(from, to, csgo, func() {
-		a.applyModeSwitch(csgo, i, to)
+	result, err := a.transitionMode(from, to, csgo, func() error {
+		return a.applyModeSwitch(csgo, i, to)
 	})
 	if err != nil {
 		log.Printf("mode transition: %v", err)
 		if text, incomplete := a.localSkinsUninstallIncompleteText(result, err); incomplete {
 			a.notice.Set(text)
-		} else {
+		} else if strings.HasPrefix(err.Error(), core.LaunchOptionsErrorPrefix) {
+			detail := strings.TrimPrefix(err.Error(), core.LaunchOptionsErrorPrefix)
+			a.notice.Set(a.Tf("notice.launchOptionsFailed", map[string]string{"err": a.errTextMsg(detail)}))
+		} else if errors.Is(err, core.ErrLocalSkinUninstallCS2Running) || errors.Is(err, core.ErrComponentLocked) {
 			a.notice.Set(a.localSkinsUninstallErrorText(err))
+		} else {
+			a.notice.Set(a.errText(err))
 		}
 		a.fail(err)
 		modeSel := a.mode.Peek().Current
@@ -860,29 +870,33 @@ func (a *App) runModeTransition(from, to, csgo string) {
 	}
 }
 
-func (a *App) applyModeSwitch(csgo string, i int, mode string) {
-	if err := core.SetMode(csgo, mode); err != nil {
-		a.fail(err)
+var setGameMode = core.SetMode
+var syncAppLaunchOptions = func(a *App, csgo string) (int, error) {
+	return a.syncLaunchOptions(csgo)
+}
+
+func (a *App) applyModeSwitch(csgo string, i int, mode string) error {
+	if err := setGameMode(csgo, mode); err != nil {
 		a.refresh(false)
-		return
+		return err
 	}
 	a.modeIdx.Set(i)
 	a.cfg.SetMode(mode)
-	launchErr := false
-	if _, err := a.syncLaunchOptions(csgo); err != nil {
-		a.reportLaunchOptionsFailure(err)
-		launchErr = true
+	launchErr := error(nil)
+	if _, err := syncAppLaunchOptions(a, csgo); err != nil {
+		launchErr = fmt.Errorf("%s%w", core.LaunchOptionsErrorPrefix, err)
 	}
 	if core.CS2Running() {
 		a.pendingMode.Set(true)
-	} else if !launchErr {
+	} else if launchErr == nil {
 		a.toast(a.T("toast.modeChanged"))
 	}
-	if !launchErr && a.launchOptionsReapply && core.SteamRunning() {
+	if launchErr == nil && a.launchOptionsReapply && core.SteamRunning() {
 		a.notice.Set(a.T("notice.steamRunningLaunchOptions"))
 	}
 	a.refresh(false)
 	a.saveConfig()
+	return launchErr
 }
 
 func (a *App) applyDifficulty(i int) {

@@ -2,24 +2,28 @@ package main
 
 import (
 	"context"
+	"fmt"
+	"strings"
 
 	"github.com/hu3rror/cs2-Bot-Improver-Panel/internal/core"
 )
 
-func (a *App) transitionMode(from, to, csgo string, switchMode func()) (core.LocalSkinPluginUninstallResult, error) {
+func (a *App) transitionMode(from, to, csgo string, switchMode func() error) (core.LocalSkinPluginUninstallResult, error) {
 	if to != "online" || from == "online" {
-		switchMode()
-		return core.LocalSkinPluginUninstallResult{}, nil
+		return core.LocalSkinPluginUninstallResult{}, switchMode()
 	}
 	result, err := a.uninstallLocalSkinForOnlineMode(csgo)
 	if result.Incomplete && err == nil {
-		err = core.ErrLocalSkinUninstallIncomplete
+		if len(result.Residuals) > 0 {
+			err = fmt.Errorf("%w: %s", core.ErrLocalSkinUninstallIncomplete, strings.Join(result.Residuals, ", "))
+		} else {
+			err = core.ErrLocalSkinUninstallIncomplete
+		}
 	}
 	if err != nil {
 		return result, err
 	}
-	switchMode()
-	return result, nil
+	return result, switchMode()
 }
 
 func (a *App) applyPendingModeTransition(csgo string) {

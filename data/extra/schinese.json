@@ -346,6 +346,7 @@
   "skins.preset.pet-chicken": "Pet | Chicken",
   "skins.preset.t-ak47-redline": "AK-47 | Redline",
   "skins.preset.t-glock-fade": "Glock-18 | Fade",
+  "skins.vacNotice": "第三方本地皮肤插件与库存工具可能被 VAC 或游戏服务器检测。在 Counter-Strike 2 中使用前，请手动验证每个插件与库存来源；本面板无法保证账号安全。",
   "skins.compatibility": "Compatibility",
   "skins.compatibilityCompatible": "Compatible",
   "skins.compatibilityBlocked": "Blocked",
@@ -399,5 +400,8 @@
   "skins.legacyErrorRead": "无法读取旧版库存文件。原始文件和备份均已保留。",
   "skins.legacyErrorBackup": "无法备份旧版库存文件。未进行任何更改。",
   "skins.legacyErrorRemove": "旧版库存记录已导入，但无法从游戏目录移除文件。备份已保留。",
-  "skins.legacyErrorFailed": "无法迁移旧版库存文件。原始文件和备份均已保留。"
+  "skins.legacyErrorFailed": "无法迁移旧版库存文件。原始文件和备份均已保留。",
+  "skins.pluginBrokenDetail": "已安装的本地皮肤插件文件缺失或被修改：{paths}。请修复或重新安装本地皮肤插件。",
+  "skins.pluginBroken": "已安装的本地皮肤插件文件缺失或被修改。请修复或重新安装本地皮肤插件。",
+  "skins.errorLegacyInventories": "存在旧的相对路径 inventories.json 文件。上游插件会优先使用它们，而不是面板的运行时库存。请先迁移或移除这些文件，再启用本地皮肤。"
 }

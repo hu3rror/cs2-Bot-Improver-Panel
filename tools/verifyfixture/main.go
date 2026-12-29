@@ -66,7 +66,7 @@ func seed(instance, csgo, profile string) error {
 		return err
 	}
 	runtimePath := filepath.Join(csgo, filepath.FromSlash(descriptor.RuntimeDependency.Path))
-	if err := writeFile(runtimePath, []byte("runtime")); err != nil {
+	if err := writeFile(runtimePath, []byte("CounterStrikeSharp "+core.LocalSkinRequiredRuntimeVersion+"\n")); err != nil {
 		return err
 	}
 	stateDir := filepath.Join(instance, "config", "CS2 Bot Improver Panel")

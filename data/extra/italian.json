@@ -346,6 +346,7 @@
   "skins.preset.pet-chicken": "Pet | Chicken",
   "skins.preset.t-ak47-redline": "AK-47 | Redline",
   "skins.preset.t-glock-fade": "Glock-18 | Fade",
+  "skins.vacNotice": "Third-party local skin plugins and inventory tools can be detected by VAC or game servers. Validate every plugin and inventory source manually before use in Counter-Strike 2; this panel cannot guarantee account safety.",
   "skins.compatibility": "Compatibility",
   "skins.compatibilityCompatible": "Compatible",
   "skins.compatibilityBlocked": "Blocked",
@@ -399,5 +400,8 @@
   "skins.legacyErrorRead": "The legacy inventories file could not be read. The original file and its backup were kept.",
   "skins.legacyErrorBackup": "Could not back up the legacy inventories file. Nothing was changed.",
   "skins.legacyErrorRemove": "The legacy inventories file records were imported, but the game-directory file could not be removed. The backup was kept.",
-  "skins.legacyErrorFailed": "Could not migrate the legacy inventories file. The original file and its backup were kept."
+  "skins.legacyErrorFailed": "Could not migrate the legacy inventories file. The original file and its backup were kept.",
+  "skins.pluginBrokenDetail": "Installed Local skin plugin files are missing or modified: {paths}. Repair or reinstall the Local skin plugin.",
+  "skins.pluginBroken": "Installed Local skin plugin files are missing or modified. Repair or reinstall the Local skin plugin.",
+  "skins.errorLegacyInventories": "Legacy relative inventories.json files exist. The Upstream plugin prefers them over the Panel runtime inventory. Migrate or remove those files before enabling Local skins."
 }
