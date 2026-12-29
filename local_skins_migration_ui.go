@@ -35,7 +35,7 @@ func (a *App) localSkinsLegacySummary(legacy core.LocalSkinLegacyInspection) {
 	ui.Text(a.T("skins.legacyBody")).Style(muted)
 	ui.Text(a.T("skins.legacyFiles")).Style(s.Of(smallStyle(), s.FontWeight(s.Semibold)))
 	for _, file := range legacy.Files {
-		ui.Text(file).Style(muted)
+		ui.Text(file).Style(s.Of(muted, s.BreakAll(true)))
 	}
 }
 
@@ -98,17 +98,21 @@ func (a *App) localSkinsLegacyResultView() {
 	if result == nil {
 		return
 	}
-	ui.Text(a.T("skins.legacySuccess"))
-	a.upstreamResultList("skins.legacyResultImported", result.Imported)
-	a.upstreamResultList("skins.legacyResultRemoved", result.Removed)
-	a.upstreamResultList("skins.legacyResultBackedUp", result.BackedUp)
+	ui.ScrollView().Style(s.Height(360), s.Width(s.Fill), s.MinWidth(0)).Children(func() {
+		ui.Column().Style(s.Gap(currentTheme().Space(1.5)), s.Width(s.Fill), s.MinWidth(0)).Children(func() {
+			ui.Text(a.T("skins.legacySuccess"))
+			a.upstreamResultList("skins.legacyResultImported", result.Imported)
+			a.upstreamResultList("skins.legacyResultRemoved", result.Removed)
+			a.upstreamResultList("skins.legacyResultBackedUp", result.BackedUp)
+		})
+	})
 }
 
 func (a *App) localSkinsLegacyDialog() {
 	ui.Dialog(a.localSkinsLegacyOpen, func(panel ui.Element) {
 		muted := s.Of(smallStyle(), s.TextColor(s.Palette.TextMuted))
 		danger := s.Of(smallStyle(), s.TextColor(s.Palette.Danger))
-		ui.Column().Style(s.Gap(currentTheme().Space(3)), s.Width(560)).Children(func() {
+		dialogColumn(panel, 560, currentTheme().Space(3)).Children(func() {
 			ui.Text(a.T("skins.legacyDialogTitle")).Style(titleStyle())
 			ui.Show(a.localSkinsMigrating, func() {
 				ui.Text(a.T("skins.legacyProgress"))
@@ -127,9 +131,13 @@ func (a *App) localSkinsLegacyDialog() {
 					if legacy.Detected {
 						ui.Text(a.T("skins.legacyBody")).Style(muted)
 						ui.Text(a.T("skins.legacyFiles")).Style(s.Of(smallStyle(), s.FontWeight(s.Semibold)))
-						for _, file := range legacy.Files {
-							ui.Text(file).Style(muted)
-						}
+						ui.ScrollView().Style(s.Height(180), s.Width(s.Fill), s.MinWidth(0)).Children(func() {
+							ui.Column().Style(s.Gap(currentTheme().Space(0.5)), s.Width(s.Fill), s.MinWidth(0)).Children(func() {
+								for _, file := range legacy.Files {
+									ui.Text(file).Style(s.Of(muted, s.BreakAll(true)))
+								}
+							})
+						})
 						ui.Text(a.T("skins.legacyConfirm")).Style(muted)
 					}
 					if errText := a.localSkinsLegacyError.Get(); errText != "" {

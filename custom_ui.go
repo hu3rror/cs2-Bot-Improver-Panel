@@ -308,7 +308,7 @@ func (a *App) handleCustomDifficultyError(err error) {
 
 func (a *App) customGuardDialog() {
 	ui.Dialog(a.customGuardOpen, func(panel ui.Element) {
-		ui.Column().Style(s.Gap(currentTheme().Space(3)), s.Width(440)).Children(func() {
+		dialogColumn(panel, 440, currentTheme().Space(3)).Children(func() {
 			ui.Text(a.T("custom.guardTitle")).Style(titleStyle())
 			ui.Text(a.T("custom.guardBody"))
 			ui.Row().Style(s.Align(s.Center)).Children(func() {

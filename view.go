@@ -159,9 +159,9 @@ func (a *App) sidebar() {
 
 func (a *App) firstRunDialog() {
 	ui.Dialog(a.firstRun, func(panel ui.Element) {
-		ui.Column().Style(s.Gap(currentTheme().Space(3)), s.Width(560)).Children(func() {
+		dialogColumn(panel, 560, currentTheme().Space(3)).Children(func() {
 			ui.Text(a.T("first.title")).Style(titleStyle())
-			ui.ScrollView().Style(s.Height(360)).Children(func() {
+			ui.ScrollView().Style(s.Height(360), s.Width(s.Fill), s.MinWidth(0)).Children(func() {
 				ui.Row().Style(s.Wrap(true), s.Gap(currentTheme().Space(2))).Children(func() {
 					for _, language := range Languages {
 						language := language
@@ -178,7 +178,7 @@ func (a *App) firstRunDialog() {
 
 func (a *App) errorDialog() {
 	ui.Dialog(a.errOpen, func(panel ui.Element) {
-		ui.Column().Style(s.Gap(currentTheme().Space(3.5)), s.Width(460)).Children(func() {
+		dialogColumn(panel, 460, currentTheme().Space(3.5)).Children(func() {
 			ui.Text(a.T("err.title")).Style(titleStyle())
 			ui.Text(func() string { return a.errorMessage() })
 			ui.Button(func() string { return a.errValue.Get().Code }).
@@ -293,21 +293,21 @@ func (a *App) statusBar() {
 
 func (a *App) missingDialog() {
 	ui.Dialog(a.missingOpen, func(panel ui.Element) {
-		ui.Column().Style(s.Gap(currentTheme().Space(3)), s.Width(540)).Children(func() {
+		dialogColumn(panel, 540, currentTheme().Space(3)).Children(func() {
 			ui.Text(func() string {
 				return fmt.Sprintf("%s (%d)", a.T("err.missingFiles"), len(a.files.Get().Missing))
 			}).Style(s.Of(s.FontSize(currentTheme().Rem(1.3)), s.FontWeight(s.Bold)))
-			ui.ScrollView().Style(s.Height(280)).Children(func() {
+			ui.ScrollView().Style(s.Height(280), s.Width(s.Fill), s.MinWidth(0)).Children(func() {
 				ui.Dynamic(func() {
 					f := a.files.Get()
 					if len(f.Misplaced) > 0 {
 						ui.Text(a.T("st.wrongLocation")).Style(s.Of(smallStyle(), s.FontWeight(s.Semibold), s.TextColor(s.Palette.Warning)))
 						for _, p := range f.Misplaced {
-							ui.Text(p).Style(s.Of(tinyStyle(), s.TextColor(s.Palette.Warning)))
+							ui.Text(p).Style(s.Of(tinyStyle(), s.TextColor(s.Palette.Warning), s.BreakAll(true)))
 						}
 					}
 					for _, p := range f.Missing {
-						ui.Text(p).Style(s.Of(tinyStyle(), s.TextColor(s.Palette.Danger)))
+						ui.Text(p).Style(s.Of(tinyStyle(), s.TextColor(s.Palette.Danger), s.BreakAll(true)))
 					}
 				})
 			})

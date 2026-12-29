@@ -96,7 +96,7 @@ func (a *App) localSkinsInstallErrorText(err error) string {
 
 func (a *App) localSkinsPlanADialog() {
 	ui.Dialog(a.localSkinsPlanAOpen, func(panel ui.Element) {
-		ui.Column().Style(s.Gap(currentTheme().Space(3)), s.Width(440)).Children(func() {
+		dialogColumn(panel, 440, currentTheme().Space(3)).Children(func() {
 			ui.Text(a.T("skins.planATitle")).Style(titleStyle())
 			ui.Text(a.T("skins.planABody"))
 			ui.Row().Style(s.Align(s.Center)).Children(func() {
@@ -189,25 +189,29 @@ func (a *App) localSkinsUninstallResultView() {
 	}
 	muted := s.Of(smallStyle(), s.TextColor(s.Palette.TextMuted))
 	danger := s.Of(smallStyle(), s.TextColor(s.Palette.Danger))
-	if result.Incomplete {
-		ui.Text(a.Tf("skins.uninstallIncomplete", map[string]string{"paths": strings.Join(result.Residuals, ", ")})).Style(danger)
-	} else {
-		ui.Text(a.T("skins.uninstallSuccess"))
-	}
-	a.upstreamResultList("upstream.uninstallResultResiduals", result.Residuals)
-	a.upstreamResultList("upstream.uninstallResultRemoved", result.Removed)
-	a.upstreamResultList("upstream.uninstallResultRestored", result.Restored)
-	a.upstreamResultList("upstream.uninstallResultBackedUp", result.BackedUp)
-	a.upstreamResultList("upstream.uninstallResultSkipped", result.SkippedUnowned)
-	if result.BackupArchive != "" {
-		ui.Text(a.Tf("upstream.uninstallBackupArchive", map[string]string{"path": result.BackupArchive})).Style(muted)
-	}
+	ui.ScrollView().Style(s.Height(360), s.Width(s.Fill), s.MinWidth(0)).Children(func() {
+		ui.Column().Style(s.Gap(currentTheme().Space(1.5)), s.Width(s.Fill), s.MinWidth(0)).Children(func() {
+			if result.Incomplete {
+				ui.Text(a.Tf("skins.uninstallIncomplete", map[string]string{"paths": strings.Join(result.Residuals, ", ")})).Style(s.Of(danger, s.BreakAll(true)))
+			} else {
+				ui.Text(a.T("skins.uninstallSuccess"))
+			}
+			a.upstreamResultList("upstream.uninstallResultResiduals", result.Residuals)
+			a.upstreamResultList("upstream.uninstallResultRemoved", result.Removed)
+			a.upstreamResultList("upstream.uninstallResultRestored", result.Restored)
+			a.upstreamResultList("upstream.uninstallResultBackedUp", result.BackedUp)
+			a.upstreamResultList("upstream.uninstallResultSkipped", result.SkippedUnowned)
+			if result.BackupArchive != "" {
+				ui.Text(a.Tf("upstream.uninstallBackupArchive", map[string]string{"path": result.BackupArchive})).Style(s.Of(muted, s.BreakAll(true)))
+			}
+		})
+	})
 }
 
 func (a *App) localSkinsUninstallDialog() {
 	ui.Dialog(a.localSkinsUninstallOpen, func(panel ui.Element) {
 		danger := s.Of(smallStyle(), s.TextColor(s.Palette.Danger))
-		ui.Column().Style(s.Gap(currentTheme().Space(3)), s.Width(520)).Children(func() {
+		dialogColumn(panel, 520, currentTheme().Space(3)).Children(func() {
 			ui.Text(a.T("skins.uninstallTitle")).Style(titleStyle())
 			ui.Show(a.localSkinsUninstalling, func() {
 				ui.Text(a.T("skins.uninstallProgress"))
@@ -245,7 +249,7 @@ func (a *App) localSkinsUninstallDialog() {
 				})
 			})
 			ui.Show(func() bool { return a.localSkinsUninstallResult.Get() != nil }, func() {
-				ui.Column().Style(s.Gap(currentTheme().Space(2))).Children(func() {
+				ui.Column().Style(s.Gap(currentTheme().Space(2)), s.Width(s.Fill), s.MinWidth(0)).Children(func() {
 					ui.Dynamic(func() { a.localSkinsUninstallResultView() })
 					ui.Row().Style(s.Align(s.Center)).Children(func() {
 						ui.Box().Style(s.Grow(1))

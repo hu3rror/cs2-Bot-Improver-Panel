@@ -215,7 +215,7 @@ func (a *App) updateDialog() {
 		if up == nil {
 			return
 		}
-		ui.Column().Style(s.Gap(currentTheme().Space(3)), s.Width(460)).Children(func() {
+		dialogColumn(panel, 460, currentTheme().Space(3)).Children(func() {
 			ui.Text(a.T("updates.confirmTitle")).Style(titleStyle())
 			ui.Text(a.Tf("settings.version", map[string]string{"v": up.Version}))
 			if up.Notes != "" {
@@ -479,7 +479,7 @@ func (a *App) upstreamDialog() {
 		if entry == nil {
 			return
 		}
-		ui.Column().Style(s.Gap(currentTheme().Space(3)), s.Width(460)).Children(func() {
+		dialogColumn(panel, 460, currentTheme().Space(3)).Children(func() {
 			ui.Text(a.upstreamConfirmTitle(*entry)).Style(titleStyle())
 			ui.Text(a.T("upstream.confirmRequirement"))
 			ui.Show(func() bool { return a.upstreamPlatformLabel() != "" }, func() {
@@ -594,11 +594,11 @@ func (a *App) upstreamResultList(titleKey string, paths []string) {
 		return
 	}
 	muted := s.Of(smallStyle(), s.TextColor(s.Palette.TextMuted))
-	ui.Text(a.T(titleKey)).Style(s.Of(smallStyle(), s.FontWeight(s.Semibold)))
-	ui.ScrollView().Style(s.Height(72)).Children(func() {
-		ui.Column().Style(s.Gap(currentTheme().Space(0.5))).Children(func() {
+	ui.Text(a.T(titleKey)).Style(s.Of(smallStyle(), s.FontWeight(s.Semibold), s.BreakAll(true)))
+	ui.ScrollView().Style(s.Height(72), s.Width(s.Fill), s.MinWidth(0)).Children(func() {
+		ui.Column().Style(s.Gap(currentTheme().Space(0.5)), s.Width(s.Fill), s.MinWidth(0)).Children(func() {
 			for _, p := range paths {
-				ui.Text(p).Style(muted)
+				ui.Text(p).Style(s.Of(muted, s.BreakAll(true)))
 			}
 		})
 	})
@@ -611,26 +611,30 @@ func (a *App) upstreamUninstallResultView() {
 	}
 	muted := s.Of(smallStyle(), s.TextColor(s.Palette.TextMuted))
 	danger := s.Of(smallStyle(), s.TextColor(s.Palette.Danger))
-	if result.Incomplete {
-		ui.Text(a.Tf("upstream.uninstallIncomplete", map[string]string{"paths": strings.Join(result.Residuals, ", ")})).Style(danger)
-	} else {
-		ui.Text(a.Tf("upstream.uninstallSuccess", map[string]string{"tag": result.Tag}))
-	}
-	a.upstreamResultList("upstream.uninstallResultResiduals", result.Residuals)
-	a.upstreamResultList("upstream.uninstallResultRemoved", result.Removed)
-	a.upstreamResultList("upstream.uninstallResultRestored", result.Restored)
-	a.upstreamResultList("upstream.uninstallResultBackedUp", result.BackedUp)
-	a.upstreamResultList("upstream.uninstallResultSkipped", result.SkippedUnowned)
-	if result.BackupArchive != "" {
-		ui.Text(a.Tf("upstream.uninstallBackupArchive", map[string]string{"path": result.BackupArchive})).Style(muted)
-	}
+	ui.ScrollView().Style(s.Height(360), s.Width(s.Fill), s.MinWidth(0)).Children(func() {
+		ui.Column().Style(s.Gap(currentTheme().Space(1.5)), s.Width(s.Fill), s.MinWidth(0)).Children(func() {
+			if result.Incomplete {
+				ui.Text(a.Tf("upstream.uninstallIncomplete", map[string]string{"paths": strings.Join(result.Residuals, ", ")})).Style(s.Of(danger, s.BreakAll(true)))
+			} else {
+				ui.Text(a.Tf("upstream.uninstallSuccess", map[string]string{"tag": result.Tag}))
+			}
+			a.upstreamResultList("upstream.uninstallResultResiduals", result.Residuals)
+			a.upstreamResultList("upstream.uninstallResultRemoved", result.Removed)
+			a.upstreamResultList("upstream.uninstallResultRestored", result.Restored)
+			a.upstreamResultList("upstream.uninstallResultBackedUp", result.BackedUp)
+			a.upstreamResultList("upstream.uninstallResultSkipped", result.SkippedUnowned)
+			if result.BackupArchive != "" {
+				ui.Text(a.Tf("upstream.uninstallBackupArchive", map[string]string{"path": result.BackupArchive})).Style(s.Of(muted, s.BreakAll(true)))
+			}
+		})
+	})
 }
 
 func (a *App) upstreamUninstallDialog() {
 	ui.Dialog(a.upstreamUninstallOpen, func(panel ui.Element) {
 		muted := s.Of(smallStyle(), s.TextColor(s.Palette.TextMuted))
 		danger := s.Of(smallStyle(), s.TextColor(s.Palette.Danger))
-		ui.Column().Style(s.Gap(currentTheme().Space(3)), s.Width(520)).Children(func() {
+		dialogColumn(panel, 520, currentTheme().Space(3)).Children(func() {
 			ui.Text(a.T("upstream.uninstallTitle")).Style(titleStyle())
 			ui.Show(a.uninstallingUpstream, func() {
 				ui.Text(a.T("upstream.uninstallProgress"))
@@ -816,32 +820,36 @@ func (a *App) upstreamAdoptionResultView() {
 	}
 	muted := s.Of(smallStyle(), s.TextColor(s.Palette.TextMuted))
 	danger := s.Of(smallStyle(), s.TextColor(s.Palette.Danger))
-	if result.Uninstall.Incomplete {
-		ui.Text(a.Tf("upstream.uninstallIncomplete", map[string]string{"paths": strings.Join(result.Uninstall.Residuals, ", ")})).Style(danger)
-	} else {
-		ui.Text(a.Tf("upstream.adoptSuccess", map[string]string{"tag": result.Tag}))
-	}
-	if result.SnapshotArchive != "" {
-		ui.Text(a.Tf("upstream.adoptSnapshotArchive", map[string]string{"path": result.SnapshotArchive})).Style(muted)
-	}
-	if result.ManifestPath != "" {
-		ui.Text(a.Tf("upstream.adoptManifestPath", map[string]string{"path": result.ManifestPath})).Style(muted)
-	}
-	a.upstreamResultList("upstream.uninstallResultResiduals", result.Uninstall.Residuals)
-	a.upstreamResultList("upstream.uninstallResultRemoved", result.Uninstall.Removed)
-	a.upstreamResultList("upstream.uninstallResultRestored", result.Uninstall.Restored)
-	a.upstreamResultList("upstream.uninstallResultBackedUp", result.Uninstall.BackedUp)
-	a.upstreamResultList("upstream.uninstallResultSkipped", result.Uninstall.SkippedUnowned)
-	if result.Uninstall.BackupArchive != "" {
-		ui.Text(a.Tf("upstream.uninstallBackupArchive", map[string]string{"path": result.Uninstall.BackupArchive})).Style(muted)
-	}
+	ui.ScrollView().Style(s.Height(360), s.Width(s.Fill), s.MinWidth(0)).Children(func() {
+		ui.Column().Style(s.Gap(currentTheme().Space(1.5)), s.Width(s.Fill), s.MinWidth(0)).Children(func() {
+			if result.Uninstall.Incomplete {
+				ui.Text(a.Tf("upstream.uninstallIncomplete", map[string]string{"paths": strings.Join(result.Uninstall.Residuals, ", ")})).Style(s.Of(danger, s.BreakAll(true)))
+			} else {
+				ui.Text(a.Tf("upstream.adoptSuccess", map[string]string{"tag": result.Tag})).Style(s.BreakAll(true))
+			}
+			if result.SnapshotArchive != "" {
+				ui.Text(a.Tf("upstream.adoptSnapshotArchive", map[string]string{"path": result.SnapshotArchive})).Style(s.Of(muted, s.BreakAll(true)))
+			}
+			if result.ManifestPath != "" {
+				ui.Text(a.Tf("upstream.adoptManifestPath", map[string]string{"path": result.ManifestPath})).Style(s.Of(muted, s.BreakAll(true)))
+			}
+			a.upstreamResultList("upstream.uninstallResultResiduals", result.Uninstall.Residuals)
+			a.upstreamResultList("upstream.uninstallResultRemoved", result.Uninstall.Removed)
+			a.upstreamResultList("upstream.uninstallResultRestored", result.Uninstall.Restored)
+			a.upstreamResultList("upstream.uninstallResultBackedUp", result.Uninstall.BackedUp)
+			a.upstreamResultList("upstream.uninstallResultSkipped", result.Uninstall.SkippedUnowned)
+			if result.Uninstall.BackupArchive != "" {
+				ui.Text(a.Tf("upstream.uninstallBackupArchive", map[string]string{"path": result.Uninstall.BackupArchive})).Style(s.Of(muted, s.BreakAll(true)))
+			}
+		})
+	})
 }
 
 func (a *App) upstreamAdoptionDialog() {
 	ui.Dialog(a.upstreamAdoptionOpen, func(panel ui.Element) {
 		muted := s.Of(smallStyle(), s.TextColor(s.Palette.TextMuted))
 		danger := s.Of(smallStyle(), s.TextColor(s.Palette.Danger))
-		ui.Column().Style(s.Gap(currentTheme().Space(3)), s.Width(560)).Children(func() {
+		dialogColumn(panel, 560, currentTheme().Space(3)).Children(func() {
 			ui.Text(a.T("upstream.adoptTitle")).Style(titleStyle())
 			ui.Show(a.adoptingUpstream, func() {
 				ui.Text(func() string {
@@ -861,26 +869,30 @@ func (a *App) upstreamAdoptionDialog() {
 					eligible := inspection.Eligible
 					if inspection.LegacyDetected {
 						ui.Text(a.Tf("upstream.adoptLegacyDetected", map[string]string{"tag": inspection.Tag}))
-						ui.Text(a.T("upstream.adoptFilesTitle")).Style(s.Of(smallStyle(), s.FontWeight(s.Semibold)))
-						for _, f := range inspection.Files {
-							stateKey := "upstream.adoptFileMatching"
-							switch f.State {
-							case core.LegacyAdoptionFileModified:
-								stateKey = "upstream.adoptFileModified"
-							case core.LegacyAdoptionFileMissing:
-								stateKey = "upstream.adoptFileMissing"
-							}
-							ui.Text(a.Tf("upstream.adoptFileLine", map[string]string{"state": a.T(stateKey), "path": f.Path})).Style(muted)
-						}
-						if len(inspection.MissingOriginalBackups) > 0 {
-							ui.Text(a.Tf("upstream.adoptMissingOriginals", map[string]string{"count": strconv.Itoa(len(inspection.MissingOriginalBackups))})).Style(danger)
-							for _, p := range inspection.MissingOriginalBackups {
-								ui.Text(p).Style(muted)
-							}
-						}
-						if snapshot := a.upstreamAdoptionSnapshot.Get(); snapshot != "" {
-							ui.Text(a.Tf("upstream.adoptSnapshotArchive", map[string]string{"path": snapshot})).Style(muted)
-						}
+						ui.ScrollView().Style(s.Height(180), s.Width(s.Fill), s.MinWidth(0)).Children(func() {
+							ui.Column().Style(s.Gap(currentTheme().Space(0.5)), s.Width(s.Fill)).Children(func() {
+								ui.Text(a.T("upstream.adoptFilesTitle")).Style(s.Of(smallStyle(), s.FontWeight(s.Semibold)))
+								for _, f := range inspection.Files {
+									stateKey := "upstream.adoptFileMatching"
+									switch f.State {
+									case core.LegacyAdoptionFileModified:
+										stateKey = "upstream.adoptFileModified"
+									case core.LegacyAdoptionFileMissing:
+										stateKey = "upstream.adoptFileMissing"
+									}
+									ui.Text(a.Tf("upstream.adoptFileLine", map[string]string{"state": a.T(stateKey), "path": f.Path})).Style(s.Of(muted, s.BreakAll(true)))
+								}
+								if len(inspection.MissingOriginalBackups) > 0 {
+									ui.Text(a.Tf("upstream.adoptMissingOriginals", map[string]string{"count": strconv.Itoa(len(inspection.MissingOriginalBackups))})).Style(s.Of(danger, s.BreakAll(true)))
+									for _, p := range inspection.MissingOriginalBackups {
+										ui.Text(p).Style(s.Of(muted, s.BreakAll(true)))
+									}
+								}
+								if snapshot := a.upstreamAdoptionSnapshot.Get(); snapshot != "" {
+									ui.Text(a.Tf("upstream.adoptSnapshotArchive", map[string]string{"path": snapshot})).Style(s.Of(muted, s.BreakAll(true)))
+								}
+							})
+						})
 					}
 					if inspection.CS2Running {
 						ui.Text(a.T("upstream.uninstallCs2Running")).Style(danger)
@@ -974,7 +986,7 @@ func (a *App) patchDetailsDialog() {
 	ui.Dialog(a.patchOpen, func(panel ui.Element) {
 		check := a.upstreamPatchCheck.Peek()
 		muted := s.Of(smallStyle(), s.TextColor(s.Palette.TextMuted))
-		ui.Column().Style(s.Gap(currentTheme().Space(3)), s.Width(520)).Children(func() {
+		dialogColumn(panel, 520, currentTheme().Space(3)).Children(func() {
 			ui.Text(a.T("patch.title")).Style(titleStyle())
 			ui.Text(func() string { return a.patchInstalledDetail() })
 			ui.Text(a.Tf("patch.buildID", map[string]string{"buildID": func() string {
@@ -1009,13 +1021,13 @@ func (a *App) patchDetailsDialog() {
 			}))
 			if failed > 0 {
 				ui.Text(a.T("patch.failed")).Style(s.Of(smallStyle(), s.FontWeight(s.Semibold), s.TextColor(s.Palette.Danger)))
-				ui.ScrollView().Style(s.Height(180)).Children(func() {
-					ui.Column().Style(s.Gap(currentTheme().Space(1.5))).Children(func() {
+				ui.ScrollView().Style(s.Height(180), s.Width(s.Fill), s.MinWidth(0)).Children(func() {
+					ui.Column().Style(s.Gap(currentTheme().Space(1.5)), s.Width(s.Fill), s.MinWidth(0)).Children(func() {
 						for _, module := range check.Compatibility.Modules {
 							if module.Supported {
 								continue
 							}
-							ui.Text(module.Name).Style(s.Of(smallStyle(), s.FontWeight(s.Semibold)))
+							ui.Text(module.Name).Style(s.Of(smallStyle(), s.FontWeight(s.Semibold), s.BreakAll(true)))
 							if module.Detail != "" {
 								ui.Text(module.Detail).Style(s.Of(tinyStyle(), s.TextColor(s.Palette.Danger)))
 							}
@@ -1024,7 +1036,7 @@ func (a *App) patchDetailsDialog() {
 							if probe.Supported {
 								continue
 							}
-							ui.Text(probe.Name).Style(s.Of(smallStyle(), s.FontWeight(s.Semibold)))
+							ui.Text(probe.Name).Style(s.Of(smallStyle(), s.FontWeight(s.Semibold), s.BreakAll(true)))
 							if probe.Detail != "" {
 								ui.Text(probe.Detail).Style(s.Of(tinyStyle(), s.TextColor(s.Palette.Danger)))
 							}
