@@ -58,8 +58,6 @@
     "play.checkTitle": "Before you start",
     "play.ready": "Everything needed for bot mode is ready",
     "play.notReady": "Setup needs attention",
-    "play.readyHint": "The Upstream patch and game files are verified.",
-    "play.notReadyHint": "Check the Upstream patch and missing files before starting a bot match. Settings below can still be changed.",
     "play.openSettings": "Open Settings",
     "gameplay.rules": "Rules",
     "gameplay.knives": "Drop knives",
@@ -113,11 +111,7 @@
     "cmd.aimHint": "Preset shortcuts. Change the saved aim style on Play.",
     "cmd.nadeHint": "Preset shortcuts. Change the saved grenade style on Play.",
     "cmd.copyButton": "Copy {cmd}",
-    "cmd.copied": "Copied. In CS2, press ~ to open the console, then Ctrl+V and Enter.",
-    "play.patchCheck": "Patch",
-    "play.fileCheck": "Game files",
-    "play.patchDetails": "View patch details",
-    "play.viewMissing": "View missing files"
+    "cmd.copied": "Copied. In CS2, press ~ to open the console, then Ctrl+V and Enter."
   },
   "schinese": {
     "tb.minimize": "最小化窗口",
@@ -178,8 +172,6 @@
     "play.checkTitle": "启动前检查",
     "play.ready": "机器人模式已就绪",
     "play.notReady": "启动前需要处理",
-    "play.readyHint": "Upstream 补丁与游戏文件均已验证。",
-    "play.notReadyHint": "启动机器人对局前，请检查 Upstream 补丁和缺失文件。下方设置仍可修改。",
     "play.openSettings": "打开偏好设置",
     "gameplay.rules": "游戏规则",
     "gameplay.knives": "刀具掉落",
@@ -233,11 +225,7 @@
     "cmd.aimHint": "预设快捷指令。瞄准预设请在「开始游戏」页面修改。",
     "cmd.nadeHint": "预设快捷指令。投掷物预设请在「开始游戏」页面修改。",
     "cmd.copyButton": "复制 {cmd}",
-    "cmd.copied": "已复制。进入 CS2 后按 ~ 打开控制台，再按 Ctrl+V 粘贴并按 Enter。",
-    "play.patchCheck": "补丁",
-    "play.fileCheck": "游戏文件",
-    "play.patchDetails": "查看补丁详情",
-    "play.viewMissing": "查看缺失文件"
+    "cmd.copied": "已复制。进入 CS2 后按 ~ 打开控制台，再按 Ctrl+V 粘贴并按 Enter。"
   },
   "tchinese": {
     "tb.minimize": "最小化視窗",
@@ -298,8 +286,6 @@
     "play.checkTitle": "啟動前檢查",
     "play.ready": "電腦人模式已就緒",
     "play.notReady": "啟動前需要處理",
-    "play.readyHint": "Upstream 補丁與遊戲檔案均已驗證。",
-    "play.notReadyHint": "啟動電腦人對局前，請檢查 Upstream 補丁和缺少的檔案。下方設定仍可修改。",
     "play.openSettings": "開啟偏好設定",
     "gameplay.rules": "遊戲規則",
     "gameplay.knives": "刀具掉落",
@@ -353,11 +339,7 @@
     "cmd.aimHint": "預設快捷指令。瞄準預設請在「開始遊戲」頁面修改。",
     "cmd.nadeHint": "預設快捷指令。投擲物預設請在「開始遊戲」頁面修改。",
     "cmd.copyButton": "複製 {cmd}",
-    "cmd.copied": "已複製。進入 CS2 後按 ~ 開啟主控台，再按 Ctrl+V 貼上並按 Enter。",
-    "play.patchCheck": "補丁",
-    "play.fileCheck": "遊戲檔案",
-    "play.patchDetails": "查看補丁詳情",
-    "play.viewMissing": "查看缺少的檔案"
+    "cmd.copied": "已複製。進入 CS2 後按 ~ 開啟主控台，再按 Ctrl+V 貼上並按 Enter。"
   },
   "japanese": {
     "tb.minimize": "ウィンドウを最小化",
@@ -418,8 +400,6 @@
     "play.checkTitle": "起動前の確認",
     "play.ready": "ボットプレイの準備が整いました",
     "play.notReady": "起動前に確認が必要です",
-    "play.readyHint": "Upstream パッチとゲームファイルは確認済みです。",
-    "play.notReadyHint": "ボット戦を開始する前に Upstream パッチと不足ファイルを確認してください。下の設定は変更できます。",
     "play.openSettings": "設定を開く",
     "gameplay.rules": "ルール",
     "gameplay.knives": "ナイフドロップ",
@@ -473,11 +453,7 @@
     "cmd.aimHint": "プリセットのショートカットです。エイム設定はプレイのページで変更します。",
     "cmd.nadeHint": "プリセットのショートカットです。グレネード設定はプレイのページで変更します。",
     "cmd.copyButton": "{cmd} をコピー",
-    "cmd.copied": "コピーしました。CS2 で ~ を押してコンソールを開き、Ctrl+V で貼り付けて Enter を押します。",
-    "play.patchCheck": "パッチ",
-    "play.fileCheck": "ゲームファイル",
-    "play.patchDetails": "パッチ詳細を表示",
-    "play.viewMissing": "不足ファイルを表示"
+    "cmd.copied": "コピーしました。CS2 で ~ を押してコンソールを開き、Ctrl+V で貼り付けて Enter を押します。"
   },
   "koreana": {
     "tb.minimize": "창 최소화",

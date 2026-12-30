@@ -6,47 +6,26 @@ import (
 )
 
 func (a *App) playReadinessCard() {
-	muted := s.Of(smallStyle(), s.TextColor(s.Palette.TextMuted))
 	ui.Column().Style(cardStyle()).Children(func() {
 		ui.Text(a.T("play.checkTitle")).Style(headingStyle())
 		ui.Dynamic(func() {
 			ready := a.csgo.Get() != "" && a.filesStatus() == "green" && a.patchStatus() == "green"
 			title := a.T("play.notReady")
-			hint := a.T("play.notReadyHint")
 			status := func() string { return "yellow" }
 			if ready {
 				title = a.T("play.ready")
-				hint = a.T("play.readyHint")
 				status = func() string { return "green" }
 			}
 			ui.Row().Style(s.Gap(currentTheme().Space(2.5)), s.Align(s.Center)).Children(func() {
 				statusDot(status)
-				ui.Column().Style(s.Gap(currentTheme().Space(0.5))).Children(func() {
-					ui.Text(title).Style(s.FontWeight(s.Semibold))
-					ui.Text(hint).Style(muted)
-				})
+				ui.Text(title).Style(s.FontWeight(s.Semibold))
+				ui.Box().Style(s.Grow(1))
+				ui.Button(a.T("play.openSettings")).OnClick(func() { a.page.Set(pageSettings) })
 			})
-		})
-		ui.Row().Style(s.Gap(currentTheme().Space(2.5)), s.Wrap(true), s.Align(s.Center)).Children(func() {
-			ui.Row().Style(s.Gap(currentTheme().Space(1.5)), s.Align(s.Center)).Children(func() {
-				statusDot(a.patchStatus)
-				ui.Text(a.T("play.patchCheck")).Style(muted)
-				ui.Text(func() string { return a.patchHint() })
-			})
-			ui.Row().Style(s.Gap(currentTheme().Space(1.5)), s.Align(s.Center)).Children(func() {
-				statusDot(a.filesStatus)
-				ui.Text(a.T("play.fileCheck")).Style(muted)
-				ui.Text(func() string { return a.filesHint() })
-			})
-			ui.Box().Style(s.Grow(1))
-			ui.Button(a.T("play.patchDetails")).OnClick(func() { a.patchOpen.Set(true) })
-			ui.Show(func() bool { return a.filesStatus() == "red" }, func() {
-				ui.Button(a.T("play.viewMissing")).OnClick(func() { a.missingOpen.Set(true) })
-			})
-			ui.Button(a.T("play.openSettings")).OnClick(func() { a.page.Set(pageSettings) })
 		})
 		ui.Show(func() bool { return a.upstreamActionEntry() != nil }, func() {
 			ui.Row().Style(s.Gap(currentTheme().Space(2)), s.Align(s.Center)).Children(func() {
+				ui.Box().Style(s.Grow(1))
 				ui.PrimaryButton(func() string { return a.upstreamActionLabel() }).OnClick(func() { a.openUpstreamInstall(a.upstreamActionEntry()) })
 			})
 		})
