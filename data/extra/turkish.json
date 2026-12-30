@@ -417,5 +417,7 @@
   "skins.overviewCs2Hint": "Yerel kaplama yüklemesini değiştirmek için Counter-Strike 2'yi kapatın.",
   "skins.openLocalSkins": "Yerel kaplamaları aç",
   "skins.uninstallFeatureAction": "Yerel kaplamalar özelliğini devre dışı bırakmak yerel kaplama eklentisini de kaldırır ve Bot yükleme tercihini kapatır. Kaplama kayıtları, Upstream yaması, paylaşılan çalışma zamanı ve sahipsiz dosyalar korunur.",
-  "skins.uninstallPreferenceAction": "Bot yükleme tercihini kapatmak yerel kaplama eklentisini kaldırırken Yerel kaplamalar özelliğini etkin tutar. Kaplama kayıtları, Upstream yaması, paylaşılan çalışma zamanı ve sahipsiz dosyalar korunur."
+  "skins.uninstallPreferenceAction": "Bot yükleme tercihini kapatmak yerel kaplama eklentisini kaldırırken Yerel kaplamalar özelliğini etkin tutar. Kaplama kayıtları, Upstream yaması, paylaşılan çalışma zamanı ve sahipsiz dosyalar korunur.",
+  "knives.info": "Bir veya daha fazla bıçak seçin, bir tetik tuşu belirleyin ve seçilen bıçağı bırakmak için oyunda bu tuşa basın. Değişiklikler hemen panele ve üç bot yapılandırmasına kaydedilir; bağlama subclass_create komutlarını kullanır ve mp_drop_knife_enable yazar.",
+  "skins.featureInfo": "Yerel kaplamalar özelliği kapalı. Yerel kaplama eklentisini yüklemeden önce açın. Kaplama kayıtları düzenlenebilir olmaya devam eder."
 }

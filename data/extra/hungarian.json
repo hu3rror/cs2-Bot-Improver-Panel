@@ -417,5 +417,7 @@
   "skins.overviewCs2Hint": "Zárja be a Counter-Strike 2-t a helyi skinek betöltésének módosításához.",
   "skins.openLocalSkins": "Helyi skinek megnyitása",
   "skins.uninstallFeatureAction": "A Helyi skinek funkció kikapcsolása eltávolítja a helyi skin beépülőt és kikapcsolja a Bot betöltési beállítást. A skin rekordok, az Upstream patch, a megosztott futtatókörnyezet és a nem kezelt fájlok megmaradnak.",
-  "skins.uninstallPreferenceAction": "A Bot betöltési beállítás kikapcsolása eltávolítja a helyi skin beépülőt, miközben a Helyi skinek funkció bekapcsolva marad. A skin rekordok, az Upstream patch, a megosztott futtatókörnyezet és a nem kezelt fájlok megmaradnak."
+  "skins.uninstallPreferenceAction": "A Bot betöltési beállítás kikapcsolása eltávolítja a helyi skin beépülőt, miközben a Helyi skinek funkció bekapcsolva marad. A skin rekordok, az Upstream patch, a megosztott futtatókörnyezet és a nem kezelt fájlok megmaradnak.",
+  "knives.info": "Válasszon egy vagy több kést, állítson be egy kiváltó gombot, majd a játékban nyomja meg a kiválasztott kés eldobásához. A módosítások azonnal mentődnek a panelbe és mindhárom botkonfigurációba; a kötés subclass_create parancsokat használ, és beírja az mp_drop_knife_enable értéket.",
+  "skins.featureInfo": "A Helyi skinek funkció ki van kapcsolva. Kapcsolja be a helyi skin beépülő telepítése előtt. A skin rekordok szerkeszthetők maradnak."
 }

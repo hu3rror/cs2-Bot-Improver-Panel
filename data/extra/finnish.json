@@ -417,5 +417,7 @@
   "skins.overviewCs2Hint": "Sulje Counter-Strike 2 muuttaaksesi paikallisten skinien latausta.",
   "skins.openLocalSkins": "Avaa Paikalliset skinit",
   "skins.uninstallFeatureAction": "Paikalliset skinit -ominaisuuden poistaminen käytöstä poistaa myös paikallisen skini-liitännäisen ja poistaa Bot-latausasetuksen käytöstä. Skin-tietueet, Upstream-korjaus, jaettu runtime ja hallitsemattomat tiedostot säilyvät.",
-  "skins.uninstallPreferenceAction": "Bot-latausasetuksen poistaminen käytöstä poistaa paikallisen skini-liitännäisen, mutta Paikalliset skinit -ominaisuus jää käyttöön. Skin-tietueet, Upstream-korjaus, jaettu runtime ja hallitsemattomat tiedostot säilyvät."
+  "skins.uninstallPreferenceAction": "Bot-latausasetuksen poistaminen käytöstä poistaa paikallisen skini-liitännäisen, mutta Paikalliset skinit -ominaisuus jää käyttöön. Skin-tietueet, Upstream-korjaus, jaettu runtime ja hallitsemattomat tiedostot säilyvät.",
+  "knives.info": "Valitse yksi tai useampi veitsi, valitse liipaisinnäppäin ja paina sitä pelissä pudottaaksesi valitun veitsen. Muutokset tallennetaan heti paneeliin ja kaikkiin kolmeen bottiasetukseen; sidonta käyttää subclass_create-komentoja ja kirjoittaa mp_drop_knife_enable.",
+  "skins.featureInfo": "Paikalliset skinit -ominaisuus on pois päältä. Ota se käyttöön ennen paikallisen skini-liitännäisen asentamista. Skin-tietueet pysyvät muokattavina."
 }

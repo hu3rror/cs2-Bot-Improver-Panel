@@ -117,9 +117,7 @@
     "play.patchCheck": "Patch",
     "play.fileCheck": "Game files",
     "play.patchDetails": "View patch details",
-    "play.viewMissing": "View missing files",
-    "knives.info": "Select one or more knives and choose a trigger key, then press it in game to drop the selected knife. Changes save immediately to the panel and all three bot configs; the bind uses subclass_create commands and writes mp_drop_knife_enable.",
-    "skins.featureInfo": "The Local skins feature is off. Turn it on before installing the local skin plugin. Skin records remain editable."
+    "play.viewMissing": "View missing files"
   },
   "schinese": {
     "tb.minimize": "最小化窗口",
@@ -239,9 +237,7 @@
     "play.patchCheck": "补丁",
     "play.fileCheck": "游戏文件",
     "play.patchDetails": "查看补丁详情",
-    "play.viewMissing": "查看缺失文件",
-    "knives.info": "选择一个或多个刀具并设置触发键，进入游戏后按该键即可掉落所选刀具。更改会立即保存到面板和三份机器人配置；绑定使用 subclass_create 命令，并写入 mp_drop_knife_enable。",
-    "skins.featureInfo": "本地皮肤功能已关闭。请先开启功能，再安装本地皮肤插件。皮肤记录仍可编辑。"
+    "play.viewMissing": "查看缺失文件"
   },
   "tchinese": {
     "tb.minimize": "最小化視窗",
@@ -361,9 +357,7 @@
     "play.patchCheck": "補丁",
     "play.fileCheck": "遊戲檔案",
     "play.patchDetails": "查看補丁詳情",
-    "play.viewMissing": "查看缺少的檔案",
-    "knives.info": "選擇一個或多個刀具並設定觸發鍵，進入遊戲後按該鍵即可掉落所選刀具。變更會立即儲存到面板和三份電腦人設定檔；綁定使用 subclass_create 命令，並寫入 mp_drop_knife_enable。",
-    "skins.featureInfo": "本機皮膚功能已關閉。請先開啟功能，再安裝本機皮膚外掛。皮膚記錄仍可編輯。"
+    "play.viewMissing": "查看缺少的檔案"
   },
   "japanese": {
     "tb.minimize": "ウィンドウを最小化",
@@ -483,9 +477,7 @@
     "play.patchCheck": "パッチ",
     "play.fileCheck": "ゲームファイル",
     "play.patchDetails": "パッチ詳細を表示",
-    "play.viewMissing": "不足ファイルを表示",
-    "knives.info": "1 つ以上のナイフを選び、トリガーキーを設定して、ゲーム内でキーを押すと選択したナイフをドロップします。変更はパネルと 3 つのボット設定ファイルにすぐ保存されます。バインドは subclass_create コマンドを使用し、mp_drop_knife_enable を書き込みます。",
-    "skins.featureInfo": "ローカルスキン機能はオフです。ローカルスキンプラグインをインストールする前にオンにしてください。スキンレコードは引き続き編集できます。"
+    "play.viewMissing": "不足ファイルを表示"
   },
   "koreana": {
     "tb.minimize": "창 최소화",
@@ -537,9 +529,7 @@
     "errcat.parse": "설정 파일을 읽을 수 없습니다.",
     "errcat.io": "파일 작업에 실패했습니다 — CS2를 닫고 다시 시도하세요.",
     "errcat.config": "환경 설정을 저장할 수 없습니다.",
-    "errcat.internal": "예기치 않은 오류가 발생했습니다.",
-    "knives.info": "나이프를 하나 이상 선택하고 트리거 키를 정한 뒤 게임에서 키를 누르면 선택한 나이프를 떨어뜨립니다. 변경 사항은 패널과 세 개의 봇 설정 파일에 즉시 저장됩니다. 바인드는 subclass_create 명령어를 사용하고 mp_drop_knife_enable을 씁니다.",
-    "skins.featureInfo": "로컬 스킨 기능이 꺼져 있습니다. 로컬 스킨 플러그인을 설치하기 전에 켜세요. 스킨 기록은 계속 편집할 수 있습니다."
+    "errcat.internal": "예기치 않은 오류가 발생했습니다."
   },
   "french": {
     "tb.minimize": "Réduire la fenêtre",
@@ -591,9 +581,7 @@
     "errcat.parse": "Impossible de lire un fichier de configuration.",
     "errcat.io": "Échec d'une action sur un fichier — fermez CS2 et réessayez.",
     "errcat.config": "Impossible d'enregistrer les préférences.",
-    "errcat.internal": "Erreur inattendue.",
-    "knives.info": "Sélectionnez un ou plusieurs couteaux, choisissez une touche de déclenchement et appuyez dessus en jeu pour lâcher le couteau sélectionné. Les modifications sont enregistrées immédiatement dans le panneau et les trois configurations de bots ; la liaison utilise des commandes subclass_create et écrit mp_drop_knife_enable.",
-    "skins.featureInfo": "La fonctionnalité Skins locaux est désactivée. Activez-la avant d'installer le plugin de skins locaux. Les fiches de skins restent modifiables."
+    "errcat.internal": "Erreur inattendue."
   },
   "german": {
     "tb.minimize": "Fenster minimieren",
@@ -645,9 +633,7 @@
     "errcat.parse": "Konfigurationsdatei kann nicht gelesen werden.",
     "errcat.io": "Dateiaktion fehlgeschlagen — schließe CS2 und versuche es erneut.",
     "errcat.config": "Einstellungen konnten nicht gespeichert werden.",
-    "errcat.internal": "Unerwarteter Fehler.",
-    "knives.info": "Wählen Sie ein oder mehrere Messer, wählen Sie eine Auslösetaste und drücken Sie sie im Spiel, um das ausgewählte Messer fallen zu lassen. Änderungen werden sofort im Panel und in allen drei Bot-Konfigurationen gespeichert; die Bindung verwendet subclass_create-Befehle und schreibt mp_drop_knife_enable.",
-    "skins.featureInfo": "Die Funktion Lokale Skins ist aus. Aktivieren Sie sie, bevor Sie das lokale Skin-Plugin installieren. Skin-Einträge bleiben bearbeitbar."
+    "errcat.internal": "Unerwarteter Fehler."
   },
   "spanish": {
     "tb.minimize": "Minimizar ventana",
@@ -699,9 +685,7 @@
     "errcat.parse": "No se puede leer un archivo de configuración.",
     "errcat.io": "Acción de archivo fallida — cierra CS2 e inténtalo de nuevo.",
     "errcat.config": "No se pudieron guardar las preferencias.",
-    "errcat.internal": "Error inesperado.",
-    "knives.info": "Selecciona una o más cuchillas, elige una tecla de activación y púlsala en el juego para soltar la cuchilla seleccionada. Los cambios se guardan de inmediato en el panel y en las tres configuraciones de bots; la asignación usa comandos subclass_create y escribe mp_drop_knife_enable.",
-    "skins.featureInfo": "La función de skins locales está desactivada. Actívala antes de instalar el plugin de skins locales. Los registros de skins siguen siendo editables."
+    "errcat.internal": "Error inesperado."
   },
   "italian": {
     "tb.minimize": "Riduci finestra",
@@ -753,9 +737,7 @@
     "errcat.parse": "Impossibile leggere un file di configurazione.",
     "errcat.io": "Azione su file non riuscita — chiudi CS2 e riprova.",
     "errcat.config": "Impossibile salvare le preferenze.",
-    "errcat.internal": "Errore imprevisto.",
-    "knives.info": "Seleziona uno o più coltelli, scegli un tasto di attivazione e premilo in gioco per far cadere il coltello selezionato. Le modifiche vengono salvate subito nel pannello e in tutte e tre le configurazioni dei bot; l'associazione usa comandi subclass_create e scrive mp_drop_knife_enable.",
-    "skins.featureInfo": "La funzione Skin locali è disattivata. Attivala prima di installare il plugin skin locali. I record skin restano modificabili."
+    "errcat.internal": "Errore imprevisto."
   },
   "russian": {
     "tb.minimize": "Свернуть окно",
@@ -807,9 +789,7 @@
     "errcat.parse": "Не удалось прочитать файл конфигурации.",
     "errcat.io": "Ошибка действия с файлом — закройте CS2 и повторите попытку.",
     "errcat.config": "Не удалось сохранить настройки.",
-    "errcat.internal": "Непредвиденная ошибка.",
-    "knives.info": "Выберите один или несколько ножей, назначьте клавишу запуска и нажмите её в игре, чтобы сбросить выбранный нож. Изменения сразу сохраняются в панели и во всех трёх конфигурациях ботов; привязка использует команды subclass_create и записывает mp_drop_knife_enable.",
-    "skins.featureInfo": "Функция локальных скинов выключена. Включите её перед установкой локального плагина скинов. Записи скинов остаются доступными для редактирования."
+    "errcat.internal": "Непредвиденная ошибка."
   },
   "ukrainian": {
     "tb.minimize": "Згорнути вікно",
@@ -861,9 +841,7 @@
     "errcat.parse": "Не вдалося прочитати файл конфігурації.",
     "errcat.io": "Помилка дії з файлом — закрийте CS2 і спробуйте ще раз.",
     "errcat.config": "Не вдалося зберегти налаштування.",
-    "errcat.internal": "Непередбачена помилка.",
-    "knives.info": "Виберіть один або кілька ножів, призначте клавішу запуску й натисніть її в грі, щоб скинути вибраний ніж. Зміни одразу зберігаються в панелі та всіх трьох конфігураціях ботів; прив'язка використовує команди subclass_create і записує mp_drop_knife_enable.",
-    "skins.featureInfo": "Функцію локальних скінів вимкнено. Увімкніть її перед встановленням локального плагіна скінів. Записи скінів залишаються редагованими."
+    "errcat.internal": "Непередбачена помилка."
   },
   "polish": {
     "tb.minimize": "Minimalizuj okno",
@@ -915,9 +893,7 @@
     "errcat.parse": "Nie można odczytać pliku konfiguracji.",
     "errcat.io": "Operacja na pliku nie powiodła się — zamknij CS2 i spróbuj ponownie.",
     "errcat.config": "Nie można zapisać preferencji.",
-    "errcat.internal": "Nieoczekiwany błąd.",
-    "knives.info": "Wybierz jeden lub więcej noży, ustaw klawisz wyzwalacza i naciśnij go w grze, aby upuścić wybrany nóż. Zmiany są od razu zapisywane w panelu i we wszystkich trzech konfiguracjach botów; powiązanie używa poleceń subclass_create i zapisuje mp_drop_knife_enable.",
-    "skins.featureInfo": "Funkcja lokalnych skinów jest wyłączona. Włącz ją przed instalacją lokalnej wtyczki skinów. Rekordy skinów pozostają edytowalne."
+    "errcat.internal": "Nieoczekiwany błąd."
   },
   "dutch": {
     "tb.minimize": "Venster minimaliseren",
@@ -969,9 +945,7 @@
     "errcat.parse": "Kan een configuratiebestand niet lezen.",
     "errcat.io": "Bestandsactie mislukt — sluit CS2 en probeer opnieuw.",
     "errcat.config": "Kan voorkeuren niet opslaan.",
-    "errcat.internal": "Onverwachte fout.",
-    "knives.info": "Selecteer een of meer messen, kies een triggertoets en druk er in het spel op om het geselecteerde mes te laten vallen. Wijzigingen worden direct opgeslagen in het paneel en alle drie botconfiguraties; de binding gebruikt subclass_create-opdrachten en schrijft mp_drop_knife_enable.",
-    "skins.featureInfo": "De functie Lokale skins staat uit. Schakel deze in voordat je de lokale skinplug-in installeert. Skinrecords blijven bewerkbaar."
+    "errcat.internal": "Onverwachte fout."
   },
   "turkish": {
     "tb.minimize": "Pencereyi küçült",
@@ -1023,9 +997,7 @@
     "errcat.parse": "Yapılandırma dosyası okunamıyor.",
     "errcat.io": "Dosya işlemi başarısız — CS2'yi kapatıp yeniden deneyin.",
     "errcat.config": "Tercihler kaydedilemedi.",
-    "errcat.internal": "Beklenmeyen hata.",
-    "knives.info": "Bir veya daha fazla bıçak seçin, bir tetik tuşu belirleyin ve seçilen bıçağı bırakmak için oyunda bu tuşa basın. Değişiklikler hemen panele ve üç bot yapılandırmasına kaydedilir; bağlama subclass_create komutlarını kullanır ve mp_drop_knife_enable yazar.",
-    "skins.featureInfo": "Yerel kaplamalar özelliği kapalı. Yerel kaplama eklentisini yüklemeden önce açın. Kaplama kayıtları düzenlenebilir olmaya devam eder."
+    "errcat.internal": "Beklenmeyen hata."
   },
   "vietnamese": {
     "tb.minimize": "Thu nhỏ cửa sổ",
@@ -1077,9 +1049,7 @@
     "errcat.parse": "Không đọc được tệp cấu hình.",
     "errcat.io": "Thao tác tệp thất bại — hãy đóng CS2 và thử lại.",
     "errcat.config": "Không lưu được tùy chọn.",
-    "errcat.internal": "Lỗi không mong muốn.",
-    "knives.info": "Chọn một hoặc nhiều dao, đặt phím kích hoạt rồi nhấn phím đó trong game để thả dao đã chọn. Thay đổi được lưu ngay vào bảng điều khiển và cả ba tệp cấu hình bot; liên kết dùng lệnh subclass_create và ghi mp_drop_knife_enable.",
-    "skins.featureInfo": "Tính năng skin cục bộ đang tắt. Hãy bật trước khi cài plugin skin cục bộ. Bản ghi skin vẫn có thể chỉnh sửa."
+    "errcat.internal": "Lỗi không mong muốn."
   },
   "thai": {
     "tb.minimize": "ย่อหน้าต่าง",
@@ -1131,9 +1101,7 @@
     "errcat.parse": "อ่านไฟล์การกำหนดค่าไม่ได้",
     "errcat.io": "การทำงานกับไฟล์ล้มเหลว — ปิด CS2 แล้วลองอีกครั้ง",
     "errcat.config": "บันทึกการตั้งค่าส่วนตัวไม่ได้",
-    "errcat.internal": "ข้อผิดพลาดที่ไม่คาดคิด",
-    "knives.info": "เลือกมีดอย่างน้อยหนึ่งเล่ม ตั้งปุ่มทริกเกอร์ แล้วกดในเกมเพื่อทิ้งมีดที่เลือก การเปลี่ยนแปลงจะบันทึกทันทีในแผงควบคุมและไฟล์ตั้งค่าบอททั้งสามไฟล์ การผูกใช้คำสั่ง subclass_create และเขียน mp_drop_knife_enable",
-    "skins.featureInfo": "ฟีเจอร์สกินในเครื่องปิดอยู่ เปิดใช้งานก่อนติดตั้งปลั๊กอินสกินในเครื่อง บันทึกสกินยังแก้ไขได้"
+    "errcat.internal": "ข้อผิดพลาดที่ไม่คาดคิด"
   },
   "indonesian": {
     "tb.minimize": "Perkecil jendela",
@@ -1185,9 +1153,7 @@
     "errcat.parse": "Tidak dapat membaca berkas konfigurasi.",
     "errcat.io": "Tindakan berkas gagal — tutup CS2 lalu coba lagi.",
     "errcat.config": "Preferensi tidak dapat disimpan.",
-    "errcat.internal": "Kesalahan tak terduga.",
-    "knives.info": "Pilih satu atau beberapa pisau, tetapkan tombol pemicu, lalu tekan di game untuk menjatuhkan pisau yang dipilih. Perubahan langsung disimpan ke panel dan ketiga konfigurasi bot; pengikatan memakai perintah subclass_create dan menulis mp_drop_knife_enable.",
-    "skins.featureInfo": "Fitur Skin lokal nonaktif. Aktifkan sebelum memasang plugin skin lokal. Data skin tetap dapat diedit."
+    "errcat.internal": "Kesalahan tak terduga."
   },
   "czech": {
     "tb.minimize": "Minimalizovat okno",
@@ -1239,9 +1205,7 @@
     "errcat.parse": "Konfigurační soubor nelze přečíst.",
     "errcat.io": "Akce se souborem selhala — zavřete CS2 a zkuste to znovu.",
     "errcat.config": "Předvolby nelze uložit.",
-    "errcat.internal": "Neočekávaná chyba.",
-    "knives.info": "Vyberte jeden nebo více nožů, zvolte spouštěcí klávesu a ve hře ji stiskněte pro upuštění vybraného nože. Změny se okamžitě uloží do panelu a všech tří konfigurací botů; vazba používá příkazy subclass_create a zapíše mp_drop_knife_enable.",
-    "skins.featureInfo": "Funkce lokálních skinů je vypnutá. Před instalací místního pluginu skinů ji zapněte. Záznamy skinů zůstávají upravitelné."
+    "errcat.internal": "Neočekávaná chyba."
   },
   "swedish": {
     "tb.minimize": "Minimera fönster",
@@ -1293,9 +1257,7 @@
     "errcat.parse": "Kan inte läsa en konfigurationsfil.",
     "errcat.io": "Filåtgärd misslyckades — stäng CS2 och försök igen.",
     "errcat.config": "Kunde inte spara inställningar.",
-    "errcat.internal": "Oväntat fel.",
-    "knives.info": "Välj en eller flera knivar, välj en utlösarknapp och tryck på den i spelet för att släppa den valda kniven. Ändringar sparas direkt i panelen och alla tre bot-konfigurationer; bindningen använder subclass_create-kommandon och skriver mp_drop_knife_enable.",
-    "skins.featureInfo": "Funktionen Lokala skins är avstängd. Slå på den innan du installerar det lokala skin-tillägget. Skin-poster förblir redigerbara."
+    "errcat.internal": "Oväntat fel."
   },
   "danish": {
     "tb.minimize": "Minimer vindue",
@@ -1347,9 +1309,7 @@
     "errcat.parse": "Kan ikke læse en konfigurationsfil.",
     "errcat.io": "Filhandling mislykkedes — luk CS2 og prøv igen.",
     "errcat.config": "Kunne ikke gemme præferencer.",
-    "errcat.internal": "Uventet fejl.",
-    "knives.info": "Vælg én eller flere knive, vælg en udløser-tast, og tryk på den i spillet for at smide den valgte kniv. Ændringer gemmes straks i panelet og alle tre bot-konfigurationer; bindingen bruger subclass_create-kommandoer og skriver mp_drop_knife_enable.",
-    "skins.featureInfo": "Funktionen Lokale skins er slået fra. Slå den til, før du installerer lokal skin-plugin. Skin-poster forbliver redigerbare."
+    "errcat.internal": "Uventet fejl."
   },
   "norwegian": {
     "tb.minimize": "Minimer vindu",
@@ -1401,9 +1361,7 @@
     "errcat.parse": "Kan ikke lese en konfigurasjonsfil.",
     "errcat.io": "Filhandling mislyktes — lukk CS2 og prøv igjen.",
     "errcat.config": "Kunne ikke lagre innstillinger.",
-    "errcat.internal": "Uventet feil.",
-    "knives.info": "Velg én eller flere kniver, velg en utløsertast, og trykk på den i spillet for å slippe den valgte kniven. Endringer lagres umiddelbart i panelet og alle tre bot-konfigurasjoner; bindingen bruker subclass_create-kommandoer og skriver mp_drop_knife_enable.",
-    "skins.featureInfo": "Funksjonen Lokale skins er av. Slå den på før du installerer lokal skin-plugin. Skin-oppføringer forblir redigerbare."
+    "errcat.internal": "Uventet feil."
   },
   "finnish": {
     "tb.minimize": "Pienennä ikkuna",
@@ -1455,9 +1413,7 @@
     "errcat.parse": "Asetustiedostoa ei voi lukea.",
     "errcat.io": "Tiedostotoiminto epäonnistui — sulje CS2 ja yritä uudelleen.",
     "errcat.config": "Asetuksia ei voi tallentaa.",
-    "errcat.internal": "Odottamaton virhe.",
-    "knives.info": "Valitse yksi tai useampi veitsi, valitse liipaisinnäppäin ja paina sitä pelissä pudottaaksesi valitun veitsen. Muutokset tallennetaan heti paneeliin ja kaikkiin kolmeen bottiasetukseen; sidonta käyttää subclass_create-komentoja ja kirjoittaa mp_drop_knife_enable.",
-    "skins.featureInfo": "Paikalliset skinit -ominaisuus on pois päältä. Ota se käyttöön ennen paikallisen skini-liitännäisen asentamista. Skin-tietueet pysyvät muokattavina."
+    "errcat.internal": "Odottamaton virhe."
   },
   "hungarian": {
     "tb.minimize": "Ablak minimalizálása",
@@ -1509,9 +1465,7 @@
     "errcat.parse": "A konfigurációs fájl nem olvasható.",
     "errcat.io": "A fájlművelet nem sikerült — zárja be a CS2-t, és próbálja újra.",
     "errcat.config": "Nem sikerült menteni a beállításokat.",
-    "errcat.internal": "Váratlan hiba.",
-    "knives.info": "Válasszon egy vagy több kést, állítson be egy kiváltó gombot, majd a játékban nyomja meg a kiválasztott kés eldobásához. A módosítások azonnal mentődnek a panelbe és mindhárom botkonfigurációba; a kötés subclass_create parancsokat használ, és beírja az mp_drop_knife_enable értéket.",
-    "skins.featureInfo": "A Helyi skinek funkció ki van kapcsolva. Kapcsolja be a helyi skin beépülő telepítése előtt. A skin rekordok szerkeszthetők maradnak."
+    "errcat.internal": "Váratlan hiba."
   },
   "romanian": {
     "tb.minimize": "Minimizează fereastra",
@@ -1563,9 +1517,7 @@
     "errcat.parse": "Nu se poate citi fișierul de configurare.",
     "errcat.io": "Acțiunea pe fișier a eșuat — închide CS2 și încearcă din nou.",
     "errcat.config": "Nu s-au putut salva preferințele.",
-    "errcat.internal": "Eroare neașteptată.",
-    "knives.info": "Selectați unul sau mai multe cuțite, alegeți o tastă de declanșare și apăsați-o în joc pentru a lăsa cuțitul selectat. Modificările se salvează imediat în panou și în toate cele trei configurații de bot; legarea folosește comenzi subclass_create și scrie mp_drop_knife_enable.",
-    "skins.featureInfo": "Funcția de skinuri locale este dezactivată. Activeaz-o înainte de a instala pluginul local de skinuri. Înregistrările de skinuri rămân editabile."
+    "errcat.internal": "Eroare neașteptată."
   },
   "greek": {
     "tb.minimize": "Ελαχιστοποίηση παραθύρου",
@@ -1617,9 +1569,7 @@
     "errcat.parse": "Δεν είναι δυνατή η ανάγνωση του αρχείου ρυθμίσεων.",
     "errcat.io": "Η ενέργεια αρχείου απέτυχε — κλείστε το CS2 και δοκιμάστε ξανά.",
     "errcat.config": "Δεν ήταν δυνατή η αποθήκευση των προτιμήσεων.",
-    "errcat.internal": "Μη αναμενόμενο σφάλμα.",
-    "knives.info": "Επιλέξτε ένα ή περισσότερα μαχαίρια, ορίστε ένα πλήκτρο ενεργοποίησης και πατήστε το στο παιχνίδι για να ρίξετε το επιλεγμένο μαχαίρι. Οι αλλαγές αποθηκεύονται αμέσως στον πίνακα και στα τρία αρχεία ρυθμίσεων bot· η σύνδεση χρησιμοποιεί εντολές subclass_create και γράφει mp_drop_knife_enable.",
-    "skins.featureInfo": "Η δυνατότητα Τοπικά skin είναι ανενεργή. Ενεργοποιήστε την πριν εγκαταστήσετε το τοπικό πρόσθετο skin. Οι εγγραφές skin παραμένουν επεξεργάσιμες."
+    "errcat.internal": "Μη αναμενόμενο σφάλμα."
   },
   "bulgarian": {
     "tb.minimize": "Минимизиране на прозореца",
@@ -1671,9 +1621,7 @@
     "errcat.parse": "Файлът с настройки не може да бъде прочетен.",
     "errcat.io": "Действието с файл е неуспешно — затворете CS2 и опитайте отново.",
     "errcat.config": "Настройките не можаха да бъдат запазени.",
-    "errcat.internal": "Неочаквана грешка.",
-    "knives.info": "Изберете един или повече ножове, задайте клавиш за задействане и го натиснете в играта, за да пуснете избрания нож. Промените се записват незабавно в панела и в трите конфигурации на ботовете; връзката използва команди subclass_create и записва mp_drop_knife_enable.",
-    "skins.featureInfo": "Функцията за локални скинове е изключена. Включете я преди инсталиране на локалния плъгин за скинове. Записите за скинове остават редактируеми."
+    "errcat.internal": "Неочаквана грешка."
   },
   "portuguese": {
     "tb.minimize": "Minimizar janela",
@@ -1725,9 +1673,7 @@
     "errcat.parse": "Não é possível ler o ficheiro de configuração.",
     "errcat.io": "Ação no ficheiro falhou — feche o CS2 e tente novamente.",
     "errcat.config": "Não foi possível guardar as preferências.",
-    "errcat.internal": "Erro inesperado.",
-    "knives.info": "Selecione uma ou mais facas, escolha uma tecla de ativação e prima-a no jogo para largar a faca selecionada. As alterações são guardadas imediatamente no painel e nas três configurações dos bots; a associação usa comandos subclass_create e escreve mp_drop_knife_enable.",
-    "skins.featureInfo": "A funcionalidade de skins locais está desativada. Ative-a antes de instalar o plugin de skins locais. Os registos de skins continuam editáveis."
+    "errcat.internal": "Erro inesperado."
   },
   "brazilian": {
     "tb.minimize": "Minimizar janela",
@@ -1779,9 +1725,7 @@
     "errcat.parse": "Não é possível ler o arquivo de configuração.",
     "errcat.io": "Ação no arquivo falhou — feche o CS2 e tente novamente.",
     "errcat.config": "Não foi possível salvar as preferências.",
-    "errcat.internal": "Erro inesperado.",
-    "knives.info": "Selecione uma ou mais facas, escolha uma tecla de gatilho e pressione-a no jogo para soltar a faca selecionada. As alterações são salvas imediatamente no painel e nos três arquivos de configuração dos bots; a vinculação usa comandos subclass_create e grava mp_drop_knife_enable.",
-    "skins.featureInfo": "O recurso de skins locais está desativado. Ative-o antes de instalar o plugin de skins locais. Os registros de skins continuam editáveis."
+    "errcat.internal": "Erro inesperado."
   },
   "latam": {
     "tb.minimize": "Minimizar ventana",
@@ -1833,8 +1777,6 @@
     "errcat.parse": "No se puede leer el archivo de configuración.",
     "errcat.io": "La acción en el archivo falló — cierra CS2 e inténtalo de nuevo.",
     "errcat.config": "No se pudieron guardar los preajustes.",
-    "errcat.internal": "Error inesperado.",
-    "knives.info": "Selecciona una o más cuchillas, elige una tecla de activación y púlsala en el juego para soltar la cuchilla seleccionada. Los cambios se guardan de inmediato en el panel y en las tres configuraciones de bots; la asignación usa comandos subclass_create y escribe mp_drop_knife_enable.",
-    "skins.featureInfo": "La función de skins locales está desactivada. Actívala antes de instalar el plugin de skins locales. Los registros de skins siguen siendo editables."
+    "errcat.internal": "Error inesperado."
   }
 }

@@ -417,5 +417,7 @@
   "skins.overviewCs2Hint": "Đóng Counter-Strike 2 để thay đổi cách tải skin cục bộ.",
   "skins.openLocalSkins": "Mở Skin cục bộ",
   "skins.uninstallFeatureAction": "Tắt tính năng skin cục bộ cũng sẽ gỡ plugin skin cục bộ và tắt tùy chọn tải trong chế độ Bot. Bản ghi skin, bản vá Upstream, runtime dùng chung và tệp không quản lý được giữ lại.",
-  "skins.uninstallPreferenceAction": "Tắt tùy chọn tải trong chế độ Bot sẽ gỡ plugin skin cục bộ trong khi vẫn bật tính năng skin cục bộ. Bản ghi skin, bản vá Upstream, runtime dùng chung và tệp không quản lý được giữ lại."
+  "skins.uninstallPreferenceAction": "Tắt tùy chọn tải trong chế độ Bot sẽ gỡ plugin skin cục bộ trong khi vẫn bật tính năng skin cục bộ. Bản ghi skin, bản vá Upstream, runtime dùng chung và tệp không quản lý được giữ lại.",
+  "knives.info": "Chọn một hoặc nhiều dao, đặt phím kích hoạt rồi nhấn phím đó trong game để thả dao đã chọn. Thay đổi được lưu ngay vào bảng điều khiển và cả ba tệp cấu hình bot; liên kết dùng lệnh subclass_create và ghi mp_drop_knife_enable.",
+  "skins.featureInfo": "Tính năng skin cục bộ đang tắt. Hãy bật trước khi cài plugin skin cục bộ. Bản ghi skin vẫn có thể chỉnh sửa."
 }

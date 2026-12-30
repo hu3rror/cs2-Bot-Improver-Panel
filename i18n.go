@@ -306,6 +306,8 @@ var extraEN = map[string]string{
 	"skins.featureEnable":                  "Enable local skins",
 	"skins.featureOn":                      "Feature on",
 	"skins.featureOff":                     "Feature off",
+	"skins.featureInfo":                    "The Local skins feature is off. Turn it on before installing the local skin plugin. Skin records remain editable.",
+	"knives.info":                          "Select one or more knives and choose a trigger key, then press it in game to drop the selected knife. Changes save immediately to the panel and all three bot configs; the bind uses subclass_create commands and writes mp_drop_knife_enable.",
 	"skins.closeCs2Hint":                   "Close Counter-Strike 2 to change local skin loading.",
 	"skins.installNow":                     "Install now",
 	"skins.retryInstall":                   "Retry install",

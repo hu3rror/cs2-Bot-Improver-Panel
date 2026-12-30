@@ -72,3 +72,11 @@ func TestAllLocalesCoverAddedKeys(t *testing.T) {
 		}
 	}
 }
+
+func TestMergedTooltipKeysUseExtraDictionary(t *testing.T) {
+	for _, key := range []string{"knives.info", "skins.featureInfo"} {
+		if _, ok := extraEN[key]; !ok {
+			t.Errorf("%q missing from extraEN", key)
+		}
+	}
+}

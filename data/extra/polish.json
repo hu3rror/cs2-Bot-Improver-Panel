@@ -417,5 +417,7 @@
   "skins.overviewCs2Hint": "Zamknij Counter-Strike 2, aby zmienić ładowanie lokalnych skinów.",
   "skins.openLocalSkins": "Otwórz Lokalne skiny",
   "skins.uninstallFeatureAction": "Wyłączenie funkcji lokalnych skinów odinstaluje także lokalną wtyczkę skinów i wyłączy preferencję ładowania w trybie Bot. Rekordy skinów, łata Upstream, wspólny runtime i pliki niezarządzane zostaną zachowane.",
-  "skins.uninstallPreferenceAction": "Wyłączenie preferencji ładowania w trybie Bot odinstaluje lokalną wtyczkę skinów, pozostawiając funkcję lokalnych skinów włączoną. Rekordy skinów, łata Upstream, wspólny runtime i pliki niezarządzane zostaną zachowane."
+  "skins.uninstallPreferenceAction": "Wyłączenie preferencji ładowania w trybie Bot odinstaluje lokalną wtyczkę skinów, pozostawiając funkcję lokalnych skinów włączoną. Rekordy skinów, łata Upstream, wspólny runtime i pliki niezarządzane zostaną zachowane.",
+  "knives.info": "Wybierz jeden lub więcej noży, ustaw klawisz wyzwalacza i naciśnij go w grze, aby upuścić wybrany nóż. Zmiany są od razu zapisywane w panelu i we wszystkich trzech konfiguracjach botów; powiązanie używa poleceń subclass_create i zapisuje mp_drop_knife_enable.",
+  "skins.featureInfo": "Funkcja lokalnych skinów jest wyłączona. Włącz ją przed instalacją lokalnej wtyczki skinów. Rekordy skinów pozostają edytowalne."
 }

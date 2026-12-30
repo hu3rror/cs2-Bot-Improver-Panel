@@ -417,5 +417,7 @@
   "skins.overviewCs2Hint": "Feche o Counter-Strike 2 para alterar o carregamento de skins locais.",
   "skins.openLocalSkins": "Abrir Skins locais",
   "skins.uninstallFeatureAction": "Desativar o recurso de skins locais também desinstala o plugin de skins locais e desativa a preferência de carregamento no modo Bot. Registros de skins, o patch Upstream, o runtime compartilhado e arquivos não pertencentes são preservados.",
-  "skins.uninstallPreferenceAction": "Desativar a preferência de carregamento no modo Bot desinstala o plugin de skins locais e mantém o recurso de skins locais ativado. Registros de skins, o patch Upstream, o runtime compartilhado e arquivos não pertencentes são preservados."
+  "skins.uninstallPreferenceAction": "Desativar a preferência de carregamento no modo Bot desinstala o plugin de skins locais e mantém o recurso de skins locais ativado. Registros de skins, o patch Upstream, o runtime compartilhado e arquivos não pertencentes são preservados.",
+  "knives.info": "Selecione uma ou mais facas, escolha uma tecla de gatilho e pressione-a no jogo para soltar a faca selecionada. As alterações são salvas imediatamente no painel e nos três arquivos de configuração dos bots; a vinculação usa comandos subclass_create e grava mp_drop_knife_enable.",
+  "skins.featureInfo": "O recurso de skins locais está desativado. Ative-o antes de instalar o plugin de skins locais. Os registros de skins continuam editáveis."
 }

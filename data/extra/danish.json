@@ -417,5 +417,7 @@
   "skins.overviewCs2Hint": "Luk Counter-Strike 2 for at ændre indlæsning af lokale skins.",
   "skins.openLocalSkins": "Åbn Lokale skins",
   "skins.uninstallFeatureAction": "Deaktivering af funktionen Lokale skins afinstallerer også lokal skin-plugin og slår Bot-indlæsningspræferencen fra. Skin-poster, Upstream-patch, delt runtime og uejede filer bevares.",
-  "skins.uninstallPreferenceAction": "Slå fra af Bot-indlæsningspræferencen afinstallerer lokal skin-plugin, mens funktionen Lokale skins forbliver aktiveret. Skin-poster, Upstream-patch, delt runtime og uejede filer bevares."
+  "skins.uninstallPreferenceAction": "Slå fra af Bot-indlæsningspræferencen afinstallerer lokal skin-plugin, mens funktionen Lokale skins forbliver aktiveret. Skin-poster, Upstream-patch, delt runtime og uejede filer bevares.",
+  "knives.info": "Vælg én eller flere knive, vælg en udløser-tast, og tryk på den i spillet for at smide den valgte kniv. Ændringer gemmes straks i panelet og alle tre bot-konfigurationer; bindingen bruger subclass_create-kommandoer og skriver mp_drop_knife_enable.",
+  "skins.featureInfo": "Funktionen Lokale skins er slået fra. Slå den til, før du installerer lokal skin-plugin. Skin-poster forbliver redigerbare."
 }

@@ -417,5 +417,7 @@
   "skins.overviewCs2Hint": "請關閉 Counter-Strike 2 後再變更本機皮膚載入設定。",
   "skins.openLocalSkins": "開啟本機皮膚",
   "skins.uninstallFeatureAction": "關閉本機皮膚功能也會解除安裝本機皮膚外掛並停用 Bot 載入偏好。皮膚記錄、上游修補、共用執行環境與非受管檔案都會保留。",
-  "skins.uninstallPreferenceAction": "停用 Bot 載入偏好會解除安裝本機皮膚外掛，但本機皮膚功能維持開啟。皮膚記錄、上游修補、共用執行環境與非受管檔案都會保留。"
+  "skins.uninstallPreferenceAction": "停用 Bot 載入偏好會解除安裝本機皮膚外掛，但本機皮膚功能維持開啟。皮膚記錄、上游修補、共用執行環境與非受管檔案都會保留。",
+  "knives.info": "選擇一個或多個刀具並設定觸發鍵，進入遊戲後按該鍵即可掉落所選刀具。變更會立即儲存到面板和三份電腦人設定檔；綁定使用 subclass_create 命令，並寫入 mp_drop_knife_enable。",
+  "skins.featureInfo": "本機皮膚功能已關閉。請先開啟功能，再安裝本機皮膚外掛。皮膚記錄仍可編輯。"
 }
