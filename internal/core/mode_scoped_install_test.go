@@ -116,3 +116,32 @@ func TestUninstallUpstreamPatchSavesAndRestoresPanelSettings(t *testing.T) {
 		t.Fatalf("mode after reinstall = %+v, want bots", got)
 	}
 }
+
+func TestUninstallUpstreamPatchWritesSavedSettingsBeforeRemovingFiles(t *testing.T) {
+	csgo := writeTestCS2Tree(t)
+	writeTestModules(t, csgo)
+	if err := os.WriteFile(filepath.Join(csgo, "gameinfo.gi"), []byte(testBotsGameInfo), 0o644); err != nil {
+		t.Fatal(err)
+	}
+	payload := testInstallPayload()
+	entry, archivePath := installTestArchive(t, csgo, "v1.4.10", payload)
+	stateDir := t.TempDir()
+	if _, err := InstallPatchArchiveWithCustom(csgo, entry, nil, archivePath, nil, stateDir, ""); err != nil {
+		t.Fatalf("install: %v", err)
+	}
+	if err := SetMode(csgo, "online"); err != nil {
+		t.Fatal(err)
+	}
+	if err := os.MkdirAll(savedPatchSettingsPath(stateDir), 0o755); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := UninstallUpstreamPatchWithProgress(context.Background(), csgo, stateDir, nil); err == nil {
+		t.Fatal("uninstall succeeded without saving settings")
+	}
+	if _, ok, err := LoadComponentManifest(stateDir, UpstreamPatchComponentID); err != nil || !ok {
+		t.Fatalf("manifest removed before settings were saved: ok=%v err=%v", ok, err)
+	}
+	if _, err := os.Stat(filepath.Join(csgo, "cfg", "my_bot_rush_config.cfg")); err != nil {
+		t.Fatalf("owned file removed before settings were saved: %v", err)
+	}
+}

@@ -707,7 +707,7 @@ func (a *App) clearError() {
 func (a *App) errorMessage() string {
 	e := a.errValue.Get()
 	switch e.Code {
-	case "E1014", "E1048", "E1070", "E1075":
+	case "E1014", "E1048", "E1070", "E1075", "E1085":
 		return a.errTextMsg(e.Detail)
 	}
 	if e.CustomOutcome != "" {

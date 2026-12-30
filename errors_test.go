@@ -191,3 +191,20 @@ func TestClassifyLegacyLocalSkinMigrationErrors(t *testing.T) {
 		}
 	}
 }
+
+func TestErrorModalLocalizesUpstreamInstallRequiresBots(t *testing.T) {
+	a, tt := errorModalApp(t, "schinese")
+	got := classifyError(core.ErrUpstreamInstallRequiresBots)
+	if got.Code != "E1085" || got.Category != "config" {
+		t.Fatalf("classification = %+v", got)
+	}
+	a.fail(core.ErrUpstreamInstallRequiresBots)
+	tt.Frame()
+	want := a.T("upstream.installRequiresBots")
+	if want == "" || want == "upstream.installRequiresBots" {
+		t.Fatalf("localized message missing: %q", want)
+	}
+	if !tt.HasText(want) {
+		t.Fatalf("localized error dialog missing %q: %v", want, tt.Texts())
+	}
+}

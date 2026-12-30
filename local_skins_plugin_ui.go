@@ -42,6 +42,12 @@ func (a *App) reconcileLocalSkinsState() {
 		return
 	}
 	if a.currentMode() != "bots" {
+		csgo := a.csgoPath()
+		if csgo != "" && a.components.InspectLocalSkins(csgo, a.stateDir()).Plugin.Installed {
+			if err := a.cleanupOnlineComponentsSync(csgo); err != nil {
+				a.modeScopedError(err)
+			}
+		}
 		return
 	}
 	desired := a.localSkinsFeature.Peek() && a.localSkinsEnable.Peek()

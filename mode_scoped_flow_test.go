@@ -462,6 +462,70 @@ func TestOnlineToBotRollsBackToOnlineOnPluginInstallFailure(t *testing.T) {
 	}
 }
 
+func TestOnlineToBotRollbackFailureIsReported(t *testing.T) {
+	a, _, st, _, gameinfo := newScopedFlowApp(t, "online", true, true)
+	q := queueUpdates(a)
+	a.refresh(true)
+	st.pluginInstallErr = errors.New("plugin install failed")
+	st.patchUninstallErr = errors.New("rollback patch uninstall failed")
+	tt := ui.NewTester(a.view, 1000, 1200)
+	tt.Frame()
+	if err := tt.Click("Play against bots"); err != nil {
+		t.Fatalf("switch bots: %v", err)
+	}
+	drainFlow(t, a, q, "online to bot rollback failure", func() bool {
+		return st.patchUninstallCalls == 1 && !a.modeTransitioning.Peek() && q.pending() == 0
+	})
+	if a.currentMode() != "online" || currentGameInfoMode(t, gameinfo) != "online" {
+		t.Fatalf("mode after rollback = %q gameinfo = %q", a.currentMode(), currentGameInfoMode(t, gameinfo))
+	}
+	if !a.errOpen.Peek() {
+		t.Fatal("error dialog not shown")
+	}
+	detail := a.errValue.Peek().Detail
+	if !strings.Contains(detail, "plugin install failed") || !strings.Contains(detail, "rollback patch uninstall failed") {
+		t.Fatalf("rollback error dropped from detail = %q", detail)
+	}
+}
+
+func TestOnlineToBotRollbackReinstallsPartiallyRemovedPatchBeforePlugin(t *testing.T) {
+	a, svc, st, _, gameinfo := newScopedFlowApp(t, "bots", true, true, func(st *scopedFlowState) {
+		st.patchOwned = true
+		st.patchInstalled = true
+		st.pluginInstalled = true
+		st.pluginEnabled = true
+	})
+	q := queueUpdates(a)
+	a.refresh(true)
+	svc.uninstallFn = func(_ context.Context, _ core.UpstreamPatchUninstallRequest, progress func(int64, int64)) (core.UpstreamPatchUninstallResult, error) {
+		st.patchUninstallCalls++
+		st.events = append(st.events, "patch:uninstall")
+		if currentGameInfoMode(t, gameinfo) != "online" {
+			t.Fatalf("patch uninstall attempted outside online mode")
+		}
+		st.patchInstalled = false
+		st.patchOwned = true
+		return core.UpstreamPatchUninstallResult{Incomplete: true}, nil
+	}
+	tt := ui.NewTester(a.view, 1000, 1200)
+	tt.Frame()
+	if err := tt.Click("Online play"); err != nil {
+		t.Fatalf("switch online: %v", err)
+	}
+	drainFlow(t, a, q, "online rollback partial patch", func() bool {
+		return st.patchUninstallCalls == 1 && !a.modeTransitioning.Peek() && q.pending() == 0
+	})
+	if a.currentMode() != "bots" || currentGameInfoMode(t, gameinfo) != "bots" {
+		t.Fatalf("mode after rollback = %q gameinfo = %q", a.currentMode(), currentGameInfoMode(t, gameinfo))
+	}
+	if st.patchInstallCalls != 1 || !st.patchInstalled || !st.pluginEnabled || !st.pluginInstalled {
+		t.Fatalf("rollback did not restore components: patchCalls=%d patchInstalled=%v pluginEnabled=%v pluginInstalled=%v", st.patchInstallCalls, st.patchInstalled, st.pluginEnabled, st.pluginInstalled)
+	}
+	if len(st.events) < 4 || st.events[0] != "plugin:uninstall" || st.events[1] != "patch:uninstall" || st.events[2] != "patch:install" || st.events[3] != "plugin:install" {
+		t.Fatalf("events = %v", st.events)
+	}
+}
+
 func TestStartupReconcilesOnlineCleanupAndBotInstall(t *testing.T) {
 	t.Run("online cleanup", func(t *testing.T) {
 		a, _, st, _, gameinfo := newScopedFlowApp(t, "online", true, true)

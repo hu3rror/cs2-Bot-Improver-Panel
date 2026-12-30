@@ -110,6 +110,7 @@ var errorRules = []errorRule{
 	{"legacy skin inventory backup: ", "E1082", "io"},
 	{"legacy skin inventory remove: ", "E1083", "io"},
 	{"legacy skin inventory path: ", "E1084", "path"},
+	{"switch to Bot mode before installing or updating the upstream patch", "E1085", "config"},
 }
 
 func classifyError(err error) appError {

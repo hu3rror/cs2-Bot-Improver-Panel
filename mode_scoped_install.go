@@ -208,6 +208,7 @@ func (a *App) startBotComponentInstall(csgo string, entry *core.CatalogEntry, in
 					rbErr := a.rollbackBotToOnline(csgo)
 					a.suppressModeToast = false
 					if rbErr != nil {
+						stageErr = fmt.Errorf("%w; %v", stageErr, rbErr)
 					}
 					a.modeTransitionFailed(core.LocalSkinPluginUninstallResult{}, stageErr)
 					return
@@ -310,16 +311,12 @@ func (a *App) rollbackOnlineToBot(csgo string, svc core.ComponentLifecycleServic
 		return err
 	}
 	var errs []error
-	if pluginWasInstalled {
-		if _, err := svc.EnableLocalSkinPlugin(context.Background(), core.LocalSkinPluginEnableRequest{CSGO: csgo, StateDir: stateDir}, nil); err != nil {
-			errs = append(errs, err)
-		}
-	}
-	if !svc.InspectUpstreamUninstall(csgo, stateDir).ManifestOwned {
+	installed := svc.InspectUpstreamPatch(csgo, a.upstreamCatalog.Peek())
+	if installed.Installed.State != core.InstalledStateInstalled {
 		if entry := a.upstreamVerified.Peek(); entry != nil {
 			var installedEntry *core.CatalogEntry
-			if installed := a.upstreamInstalled.Peek(); installed.State == core.InstalledStateInstalled {
-				if e, ok := catalogEntryByTag(a.upstreamCatalog.Peek(), installed.Tag, entry.Platform); ok {
+			if prev := a.upstreamInstalled.Peek(); prev.State == core.InstalledStateInstalled {
+				if e, ok := catalogEntryByTag(a.upstreamCatalog.Peek(), prev.Tag, entry.Platform); ok {
 					installedEntry = &e
 				}
 			}
@@ -333,6 +330,11 @@ func (a *App) rollbackOnlineToBot(csgo string, svc core.ComponentLifecycleServic
 			if _, err := svc.InstallUpstreamPatch(context.Background(), request, nil); err != nil {
 				errs = append(errs, err)
 			}
+		}
+	}
+	if pluginWasInstalled {
+		if _, err := svc.EnableLocalSkinPlugin(context.Background(), core.LocalSkinPluginEnableRequest{CSGO: csgo, StateDir: stateDir}, nil); err != nil {
+			errs = append(errs, err)
 		}
 	}
 	a.refreshUpstreamStatus(csgo, true)

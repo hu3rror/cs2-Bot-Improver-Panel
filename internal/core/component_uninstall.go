@@ -361,6 +361,11 @@ func UninstallUpstreamPatchWithProgress(ctx context.Context, csgo, stateDir stri
 			saveSettings = true
 		}
 	}
+	if saveSettings {
+		if err := writeSavedPatchSettings(stateDir, saved); err != nil {
+			return result, err
+		}
+	}
 	result, err = uninstallComponentWithProgress(ctx, csgo, stateDir, componentUninstallOptions{
 		componentID:   UpstreamPatchComponentID,
 		gate:          gateUpstreamUninstall,
@@ -368,11 +373,6 @@ func UninstallUpstreamPatchWithProgress(ctx context.Context, csgo, stateDir stri
 	}, progress)
 	if err != nil {
 		return result, err
-	}
-	if saveSettings {
-		if err := writeSavedPatchSettings(stateDir, saved); err != nil {
-			return result, err
-		}
 	}
 	return result, nil
 }

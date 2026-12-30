@@ -379,6 +379,27 @@ func TestLocalSkinsStartupAndFeatureToggleReconcile(t *testing.T) {
 	})
 }
 
+func TestLocalSkinsFeatureOffInOnlineRemovesLeftoverPlugin(t *testing.T) {
+	a, _, st, _, _ := newLocalSkinsFeatureSeam(t, "online", true, true, true, false)
+	st.uninstallErr = errors.New("cleanup failed")
+	a.refresh(true)
+	if st.uninstallCalls != 1 || !st.installed || !a.localSkinsInstallFailed.Peek() {
+		t.Fatalf("setup leftover state calls=%d installed=%v failed=%v", st.uninstallCalls, st.installed, a.localSkinsInstallFailed.Peek())
+	}
+	tt := localSkinsFeatureTester(a)
+	openLocalSkins(t, a, tt)
+	st.uninstallErr = nil
+	if err := tt.Click(a.T("skins.featureEnable")); err != nil {
+		t.Fatalf("toggle feature off: %v", err)
+	}
+	tt.Frame()
+	if st.uninstallCalls != 2 || st.installed {
+		t.Fatalf("feature off left plugin in online: calls=%d installed=%v", st.uninstallCalls, st.installed)
+	}
+	if a.localSkinsFeature.Peek() || a.localSkinsEnable.Peek() {
+		t.Fatalf("feature=%v pref=%v", a.localSkinsFeature.Peek(), a.localSkinsEnable.Peek())
+	}
+}
 func TestLocalSkinsInstallFailureKeepsIntentAndRetries(t *testing.T) {
 	a, _, st, cfgPath, _ := newLocalSkinsFeatureSeam(t, "bots", false, false, false, false)
 	a.refresh(true)

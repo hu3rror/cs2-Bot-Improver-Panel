@@ -133,7 +133,8 @@ func TestUninstallRestoresBacksUpModifiedAndPreservesPanelData(t *testing.T) {
 	if !containsString(result.SkippedUnowned, "cfg/autoexec.cfg") {
 		t.Fatalf("skipped unowned paths = %+v", result.SkippedUnowned)
 	}
-	if got, err := os.ReadFile(filepath.Join(csgo, "gameinfo.gi")); err != nil || ReadMode(csgo, "").Current != "online" {
+	wantGameInfo := "search\n{\n\tGame_LowViolence\tcsgo/overrides/botprofile.vpk\n\tGame\t\t\tcsgo\n\tGame\t\t\tcsgo_imported\n\tGame\t\t\tcsgo_core\n\tGame\t\t\tcore\n}\n"
+	if got, err := os.ReadFile(filepath.Join(csgo, "gameinfo.gi")); err != nil || string(got) != wantGameInfo {
 		t.Fatalf("gameinfo = %q err=%v", got, err)
 	}
 	if got, err := os.ReadFile(filepath.Join(csgo, "cfg", "bot_buy.cfg")); err != nil || string(got) != string(originalBotBuy) {
