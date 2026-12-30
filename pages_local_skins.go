@@ -688,7 +688,7 @@ func (a *App) localSkinsPluginCard() {
 			ui.Text(a.localSkinsPluginStatusText())
 		})
 		ui.Show(func() bool {
-			return a.localSkinsFeature.Get() && a.localSkinsEnable.Get() && !a.localSkins.Get().Plugin.Installed
+			return a.currentMode() == "bots" && a.localSkinsFeature.Get() && a.localSkinsEnable.Get() && !a.localSkins.Get().Plugin.Installed
 		}, func() {
 			ui.Row().Style(s.Gap(currentTheme().Space(2)), s.Align(s.Center)).Children(func() {
 				ui.Text(a.T("skins.statusNotInstalled")).Style(s.Of(smallStyle(), s.TextColor(s.Palette.Warning)))

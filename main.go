@@ -148,6 +148,7 @@ type App struct {
 	pendingBot                                                       map[string]*ui.Signal[bool]
 	capturing                                                        *ui.Signal[bool]
 	errOpen                                                          *ui.Signal[bool]
+	errRetry                                                         *ui.Signal[bool]
 	rulesResetOpen                                                   *ui.Signal[bool]
 	botSkinsConfirmOpen                                              *ui.Signal[bool]
 	localSkinsEditorOpen                                             *ui.Signal[bool]
@@ -346,6 +347,7 @@ func newApp(cfgPath string, cfg core.Config) *App {
 		pendingBot:           map[string]*ui.Signal[bool]{},
 		capturing:            ui.NewSignal(false),
 		errOpen:              ui.NewSignal(false),
+		errRetry:             ui.NewSignal(false),
 		rulesResetOpen:       ui.NewSignal(false),
 		botSkinsConfirmOpen:  ui.NewSignal(false),
 		localSkinsEditorOpen: ui.NewSignal(false),
@@ -696,12 +698,14 @@ func (a *App) fail(err error) {
 	if err == nil {
 		return
 	}
+	a.errRetry.Set(false)
 	a.errValue.Set(classifyError(err))
 	a.errOpen.Set(true)
 }
 
 func (a *App) clearError() {
 	a.errOpen.Set(false)
+	a.errRetry.Set(false)
 }
 
 func (a *App) errorMessage() string {

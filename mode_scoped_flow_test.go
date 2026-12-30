@@ -460,6 +460,20 @@ func TestOnlineToBotRollsBackToOnlineOnPluginInstallFailure(t *testing.T) {
 	if !a.errOpen.Peek() {
 		t.Fatal("error dialog not shown")
 	}
+	tt.Frame()
+	if !tt.HasText(a.T("skins.retryInstall")) {
+		t.Fatalf("retry button missing in error dialog: %v", tt.Texts())
+	}
+	st.pluginInstallErr = nil
+	if err := tt.Click(a.T("skins.retryInstall")); err != nil {
+		t.Fatalf("retry install: %v", err)
+	}
+	drainFlow(t, a, q, "online to bot retry", func() bool {
+		return st.patchInstallCalls == 2 && st.enableCalls == 2 && st.patchInstalled && st.pluginEnabled && a.currentMode() == "bots" && !a.modeTransitioning.Peek() && !a.errOpen.Peek() && q.pending() == 0
+	})
+	if got := currentGameInfoMode(t, gameinfo); got != "bots" {
+		t.Fatalf("gameinfo after retry = %q", got)
+	}
 }
 
 func TestOnlineToBotRollbackFailureIsReported(t *testing.T) {
@@ -485,6 +499,10 @@ func TestOnlineToBotRollbackFailureIsReported(t *testing.T) {
 	detail := a.errValue.Peek().Detail
 	if !strings.Contains(detail, "plugin install failed") || !strings.Contains(detail, "rollback patch uninstall failed") {
 		t.Fatalf("rollback error dropped from detail = %q", detail)
+	}
+	tt.Frame()
+	if tt.HasText(a.T("skins.retryInstall")) {
+		t.Fatal("retry button shown when rollback failed")
 	}
 }
 

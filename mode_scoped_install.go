@@ -211,6 +211,9 @@ func (a *App) startBotComponentInstall(csgo string, entry *core.CatalogEntry, in
 						stageErr = fmt.Errorf("%w; %v", stageErr, rbErr)
 					}
 					a.modeTransitionFailed(core.LocalSkinPluginUninstallResult{}, stageErr)
+					if rbErr == nil && a.currentMode() == "online" {
+						a.errRetry.Set(true)
+					}
 					return
 				}
 				a.modeScopedError(stageErr)
@@ -395,6 +398,14 @@ func (a *App) modeTransitionFailed(localResult core.LocalSkinPluginUninstallResu
 	a.modeIdx.Set(indexOf([]string{"online", "bots"}, modeSel))
 	a.refreshLocalSkins(false)
 	a.saveConfig()
+}
+
+func (a *App) retryFailedBotInstall() {
+	if a.modeTransitioning.Peek() {
+		return
+	}
+	a.clearError()
+	a.applyMode(1)
 }
 
 func (a *App) runDeferredModeScopedReconciliation() {

@@ -184,7 +184,13 @@ func (a *App) errorDialog() {
 				OnClick(func() { a.copyErrorCode() })
 			ui.Row().Style(s.Align(s.Center)).Children(func() {
 				ui.Box().Style(s.Grow(1))
-				ui.PrimaryButton(a.T("common.ok")).OnClick(func() { a.clearError() })
+				ui.Show(func() bool { return a.errRetry.Get() }, func() {
+					ui.Button(a.T("common.ok")).OnClick(func() { a.clearError() })
+					ui.PrimaryButton(a.T("skins.retryInstall")).OnClick(func() { a.retryFailedBotInstall() })
+				})
+				ui.Show(func() bool { return !a.errRetry.Get() }, func() {
+					ui.PrimaryButton(a.T("common.ok")).OnClick(func() { a.clearError() })
+				})
 			})
 		})
 	})
@@ -593,7 +599,7 @@ func (a *App) overviewLocalSkinsRow() {
 			ui.Show(func() bool { return feature && pref && !installed }, func() {
 				ui.Text(a.T("skins.statusNotInstalled")).Style(s.Of(smallStyle(), s.TextColor(s.Palette.Warning)))
 			})
-			ui.Show(func() bool { return !feature || (feature && pref && !installed) }, func() {
+			ui.Show(func() bool { return !feature || !pref || (feature && pref && !installed) }, func() {
 				ui.Button(a.T("skins.openLocalSkins")).OnClick(func() { a.page.Set(pageLocalSkins) })
 			})
 		})

@@ -268,6 +268,12 @@ func TestLocalSkinsOverviewStatesAndNavigation(t *testing.T) {
 		if st.installCalls != 0 {
 			t.Fatalf("install calls with pref off = %d", st.installCalls)
 		}
+		if !tt.HasText(a.T("skins.openLocalSkins")) {
+			t.Fatalf("open local skins link missing with preference off: %v", tt.Texts())
+		}
+		if tt.HasText(a.T("skins.overviewPreferenceOff")) {
+			t.Fatalf("unexpected preference hint: %v", tt.Texts())
+		}
 		q := queueUpdates(a)
 		if err := tt.Click(a.T("skins.enable")); err != nil {
 			t.Fatalf("enable preference: %v", err)
@@ -311,6 +317,23 @@ func TestLocalSkinsOverviewStatesAndNavigation(t *testing.T) {
 			t.Fatalf("install error or retry missing: %v", tt.Texts())
 		}
 	})
+}
+
+func TestLocalSkinsOnlineMissingPluginHasSingleStatus(t *testing.T) {
+	a, _, _, _, _ := newLocalSkinsFeatureSeam(t, "online", true, true, false, false)
+	a.refresh(true)
+	tt := localSkinsFeatureTester(a)
+	openLocalSkins(t, a, tt)
+	tt.Frame()
+	count := 0
+	for _, text := range tt.Texts() {
+		if text == a.T("skins.statusNotInstalled") {
+			count++
+		}
+	}
+	if count != 1 {
+		t.Fatalf("not-installed text count = %d, want 1 status row: %v", count, tt.Texts())
+	}
 }
 
 func TestLocalSkinsStartupAndFeatureToggleReconcile(t *testing.T) {
