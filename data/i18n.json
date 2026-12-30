@@ -170,7 +170,7 @@
     "nav.settings": "偏好设置",
     "nav.commands": "控制台指令",
     "play.checkTitle": "启动前检查",
-    "play.ready": "机器人模式已就绪",
+    "play.ready": "机器人对战所需内容已就绪",
     "play.notReady": "启动前需要处理",
     "play.openSettings": "打开偏好设置",
     "gameplay.rules": "游戏规则",
