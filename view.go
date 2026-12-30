@@ -369,7 +369,12 @@ func (a *App) inconsistentFields() string {
 func (a *App) content() {
 	ui.ScrollView().Style(s.Grow(1), s.Background(s.Palette.Surface)).Children(func() {
 		ui.Column().Style(s.Of(s.Padding(currentTheme().Space(6), currentTheme().Space(7)), s.Gap(currentTheme().Space(4)), s.Width(s.Fill))).Children(func() {
-			ui.Text(func() string { return a.T(pageTitles[a.page.Get()]) }).Style(titleStyle())
+			ui.Row().Style(s.Align(s.Center), s.Gap(currentTheme().Space(1.5))).Children(func() {
+				ui.Text(func() string { return a.T(pageTitles[a.page.Get()]) }).Style(titleStyle())
+				ui.Show(func() bool { return a.page.Get() == pageCommands }, func() {
+					infoIcon(func() string { return a.T("cmd.currentNote") })
+				})
+			})
 			ui.Show(func() bool { return a.notice.Get() != "" }, func() {
 				ui.Row().Style(s.Of(s.Padding(currentTheme().Space(3), currentTheme().Space(3.5)), s.Radius(currentTheme().Radius), s.Background(s.Palette.Warning), s.Align(s.Center), s.Gap(currentTheme().Space(2.5)))).Children(func() {
 					ui.Text(func() string { return a.notice.Get() }).Style(s.Of(s.TextColor(s.Palette.Text)))

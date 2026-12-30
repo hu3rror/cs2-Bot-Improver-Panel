@@ -410,9 +410,7 @@ func (a *App) settingsPage() {
 }
 
 func (a *App) commandsPage() {
-	muted := s.Of(smallStyle(), s.TextColor(s.Palette.TextMuted))
 	ui.Column().Style(sectionStyle()).Children(func() {
-		ui.Text(a.T("cmd.currentNote")).Style(muted)
 		a.quickCommandsCard()
 		a.botManagementCard()
 		a.teamsCard()
@@ -441,8 +439,10 @@ func (a *App) quickCommandRow(labelKey string, commands []string) {
 
 func (a *App) commandCard(titleKey, sectionTitle, hintKey string) {
 	ui.Column().Style(cardStyle()).Children(func() {
-		ui.Text(a.T(titleKey)).Style(headingStyle())
-		ui.Text(a.T(hintKey)).Style(s.Of(tinyStyle(), s.TextColor(s.Palette.TextMuted)))
+		ui.Row().Style(s.Align(s.Center), s.Gap(currentTheme().Space(1.5))).Children(func() {
+			ui.Text(a.T(titleKey)).Style(headingStyle())
+			infoIcon(func() string { return a.T(hintKey) })
+		})
 		ui.Row().Style(s.Gap(currentTheme().Space(2)), s.Wrap(true), s.Align(s.Center)).Children(func() {
 			for _, cmd := range commandSectionLines(sectionTitle) {
 				a.copyCommandButton(cmd)

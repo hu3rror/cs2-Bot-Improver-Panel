@@ -854,11 +854,13 @@ func (a *App) localSkinsAccountCard() {
 }
 
 func (a *App) localSkinsEquipmentCard() {
-	muted := s.Of(smallStyle(), s.TextColor(s.Palette.TextMuted))
 	ui.Column().Style(cardStyle()).Children(func() {
-		ui.Text(a.T("skins.equipment")).Style(headingStyle())
+		ui.Row().Style(s.Align(s.Center), s.Gap(currentTheme().Space(1.5))).Children(func() {
+			ui.Text(a.T("skins.equipment")).Style(headingStyle())
+			infoIcon(func() string { return a.T("skins.recordSummary") })
+		})
 		ui.Row().Style(s.Gap(currentTheme().Space(2)), s.Align(s.Center)).Children(func() {
-			ui.Text(a.T("skins.recordSummary")).Style(s.Of(muted, s.Grow(1)))
+			ui.Box().Style(s.Grow(1))
 			ui.Button(func() string {
 				if a.localSkinsEditorOpen.Get() {
 					return a.T("skins.hideRecord")
