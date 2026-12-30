@@ -708,7 +708,7 @@ func (a *App) localSkinsPluginCard() {
 			ui.Row().Style(s.Align(s.Center)).Children(func() {
 				ui.Box().Style(s.Grow(1))
 				ui.PrimaryButton(func() string {
-					if a.localSkinsError.Get() != "" {
+					if a.localSkinsInstallFailed.Get() {
 						return a.T("skins.retryInstall")
 					}
 					return a.T("skins.installNow")

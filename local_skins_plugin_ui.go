@@ -94,6 +94,7 @@ func (a *App) enableLocalSkinPlugin() {
 	}
 	svc := a.components
 	if svc == nil {
+		a.localSkinsInstallFailed.Set(true)
 		a.localSkinsError.Set(a.T("skins.errorInstallFailed"))
 		return
 	}
@@ -102,6 +103,7 @@ func (a *App) enableLocalSkinPlugin() {
 	request := core.LocalSkinPluginEnableRequest{CSGO: csgo, StateDir: stateDir}
 	a.localSkinsInstalling.Set(true)
 	a.localSkinsProgress.Set(-1)
+	a.localSkinsInstallFailed.Set(false)
 	a.localSkinsError.Set("")
 	a.localSkinsSaved.Set(false)
 	a.localSkinsRestart.Set(false)
@@ -118,6 +120,7 @@ func (a *App) enableLocalSkinPlugin() {
 			a.localSkinsProgress.Set(-1)
 			if err != nil {
 				log.Printf("local skin plugin enable: %v", err)
+				a.localSkinsInstallFailed.Set(true)
 				a.localSkinsError.Set(a.localSkinsInstallErrorText(err))
 				a.refreshLocalSkins(false)
 				return

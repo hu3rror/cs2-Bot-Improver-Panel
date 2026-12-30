@@ -716,3 +716,79 @@ func TestLocalSkinsCancelDuringUninstallKeepsActualState(t *testing.T) {
 		t.Fatalf("saved after uninstall completion = %+v", saved)
 	}
 }
+
+func TestLocalSkinsRecordErrorDoesNotChangeInstallActionToRetry(t *testing.T) {
+	a, _, st, _, _ := newLocalSkinsFeatureSeam(t, "online", true, true, false, false)
+	a.refresh(true)
+	tt := localSkinsFeatureTester(a)
+	openLocalSkins(t, a, tt)
+	fillLocalSkinsKnife(t, a, "507", "0", "2", "", "", "")
+	tt.Frame()
+	if err := localSkinsClickSave(t, a, tt); err != nil {
+		t.Fatalf("save record: %v", err)
+	}
+	tt.Frame()
+	if st.installCalls != 0 {
+		t.Fatalf("install calls = %d", st.installCalls)
+	}
+	if !tt.HasText(a.T("skins.errorWear")) {
+		t.Fatalf("record validation error missing: %v", tt.Texts())
+	}
+	if tt.HasText(a.T("skins.retryInstall")) {
+		t.Fatalf("install action says retry after record error %q: %v", a.localSkinsError.Peek(), tt.Texts())
+	}
+	if !tt.HasText(a.T("skins.installNow")) {
+		t.Fatalf("install action missing Install now: %v", tt.Texts())
+	}
+}
+
+func TestLocalSkinsFeatureAndPreferencePersistAcrossAppRecreation(t *testing.T) {
+	a, svc, st, cfgPath, _ := newLocalSkinsFeatureSeam(t, "bots", true, true, true, false)
+	a.refresh(true)
+	tt := localSkinsFeatureTester(a)
+	openLocalSkins(t, a, tt)
+	q := queueUpdates(a)
+	if err := tt.Click(a.T("skins.enable")); err != nil {
+		t.Fatalf("toggle preference off: %v", err)
+	}
+	tt.Frame()
+	if !tt.HasText(a.T("skins.uninstallConfirm")) {
+		t.Fatalf("uninstall confirmation missing: %v", tt.Texts())
+	}
+	if err := tt.Click(a.T("skins.uninstallAction")); err != nil {
+		t.Fatalf("confirm uninstall: %v", err)
+	}
+	drainLocalSkinsFeatureUI(t, a, q, "preference-off uninstall", func() bool {
+		return st.uninstallCalls == 1 && !a.localSkinsUninstalling.Peek() && a.localSkinsUninstallResult.Peek() != nil && q.pending() == 0
+	})
+	saved, err := core.LoadConfig(cfgPath)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if !saved.LocalSkinsFeatureEnabled || saved.LocalSkinsBotLoad {
+		t.Fatalf("saved before recreation = %+v", saved)
+	}
+	recreated := newApp(cfgPath, saved)
+	recreated.components = svc
+	recreated.refresh(true)
+	if !recreated.localSkinsFeature.Peek() || recreated.localSkinsEnable.Peek() {
+		t.Fatalf("recreated signals feature=%v pref=%v", recreated.localSkinsFeature.Peek(), recreated.localSkinsEnable.Peek())
+	}
+	tt2 := localSkinsFeatureTester(recreated)
+	overviewBox := localSkinsFeatureCheckbox(t, tt2, recreated.T("skins.featureEnable"))
+	if overviewBox.Checked || !overviewBox.Disabled {
+		t.Fatalf("recreated overview checkbox checked=%v disabled=%v", overviewBox.Checked, overviewBox.Disabled)
+	}
+	if !tt2.HasText(recreated.T("skins.overviewPreferenceOff")) {
+		t.Fatalf("recreated overview preference-off text missing: %v", tt2.Texts())
+	}
+	openLocalSkins(t, recreated, tt2)
+	featureBox := localSkinsFeatureCheckbox(t, tt2, recreated.T("skins.featureEnable"))
+	prefBox := localSkinsFeatureCheckbox(t, tt2, recreated.T("skins.enable"))
+	if !featureBox.Checked || featureBox.Disabled {
+		t.Fatalf("recreated feature checkbox checked=%v disabled=%v", featureBox.Checked, featureBox.Disabled)
+	}
+	if prefBox.Checked || prefBox.Disabled {
+		t.Fatalf("recreated preference checkbox checked=%v disabled=%v", prefBox.Checked, prefBox.Disabled)
+	}
+}

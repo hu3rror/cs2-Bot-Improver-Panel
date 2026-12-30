@@ -69,6 +69,7 @@ type App struct {
 	localSkinsStickers             *ui.Signal[string]
 	localSkinsKeychains            *ui.Signal[string]
 	localSkinsError                *ui.Signal[string]
+	localSkinsInstallFailed        *ui.Signal[bool]
 	localSkinsSaved                *ui.Signal[bool]
 	localSkinsRestart              *ui.Signal[bool]
 	localSkinsFeature              *ui.Signal[bool]
@@ -250,6 +251,7 @@ func newApp(cfgPath string, cfg core.Config) *App {
 		localSkinsStickers:          ui.NewSignal(""),
 		localSkinsKeychains:         ui.NewSignal(""),
 		localSkinsError:             ui.NewSignal(""),
+		localSkinsInstallFailed:     ui.NewSignal(false),
 		localSkinsSaved:             ui.NewSignal(false),
 		localSkinsRestart:           ui.NewSignal(false),
 		localSkinsFeature:           ui.NewSignal(cfg.LocalSkinsFeatureEnabled),
