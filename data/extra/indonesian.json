@@ -418,6 +418,6 @@
   "skins.openLocalSkins": "Buka Skin lokal",
   "skins.uninstallFeatureAction": "Menonaktifkan fitur Skin lokal juga mencopot plugin skin lokal dan menonaktifkan preferensi pemuatan Bot. Data skin, patch Upstream, runtime bersama, dan file tak dimiliki dipertahankan.",
   "skins.uninstallPreferenceAction": "Menonaktifkan preferensi pemuatan Bot akan mencopot plugin skin lokal sambil mempertahankan fitur Skin lokal tetap aktif. Data skin, patch Upstream, runtime bersama, dan file tak dimiliki dipertahankan.",
-  "knives.info": "Pilih satu atau beberapa pisau, tetapkan tombol pemicu, lalu tekan di game untuk menjatuhkan pisau yang dipilih. Perubahan langsung disimpan ke panel dan ketiga konfigurasi bot; pengikatan memakai perintah subclass_create dan menulis mp_drop_knife_enable.",
-  "skins.featureInfo": "Fitur Skin lokal nonaktif. Aktifkan sebelum memasang plugin skin lokal. Data skin tetap dapat diedit."
+  "knives.info": "Pilih pisau dan tombol pemicu. Tekan tombol itu di game untuk menjatuhkan pisau. Perubahan langsung disimpan ke panel dan ketiga konfigurasi bot. Pengikatan memakai subclass_create dan menulis mp_drop_knife_enable.",
+  "skins.featureInfo": "Aktifkan Skin lokal sebelum memasang plugin skin lokal. Data skin tetap dapat diedit."
 }

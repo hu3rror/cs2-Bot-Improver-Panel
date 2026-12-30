@@ -418,6 +418,6 @@
   "skins.openLocalSkins": "Öppna Lokala skins",
   "skins.uninstallFeatureAction": "Inaktivering av funktionen Lokala skins avinstallerar även det lokala skin-tillägget och stänger av Bot-inläsningsinställningen. Skin-poster, Upstream-patchen, delad runtime och ohanterade filer bevaras.",
   "skins.uninstallPreferenceAction": "Att stänga av Bot-inläsningsinställningen avinstallerar det lokala skin-tillägget medan funktionen Lokala skins förblir aktiverad. Skin-poster, Upstream-patchen, delad runtime och ohanterade filer bevaras.",
-  "knives.info": "Välj en eller flera knivar, välj en utlösarknapp och tryck på den i spelet för att släppa den valda kniven. Ändringar sparas direkt i panelen och alla tre bot-konfigurationer; bindningen använder subclass_create-kommandon och skriver mp_drop_knife_enable.",
-  "skins.featureInfo": "Funktionen Lokala skins är avstängd. Slå på den innan du installerar det lokala skin-tillägget. Skin-poster förblir redigerbara."
+  "knives.info": "Välj knivar och en utlösarknapp. Tryck på den i spelet för att släppa knivarna. Ändringar sparas direkt i panelen och alla tre bot-konfigurationer. Bindningen använder subclass_create och skriver mp_drop_knife_enable.",
+  "skins.featureInfo": "Slå på Lokala skins innan du installerar det lokala skin-tillägget. Skin-poster förblir redigerbara."
 }

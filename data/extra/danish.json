@@ -418,6 +418,6 @@
   "skins.openLocalSkins": "Åbn Lokale skins",
   "skins.uninstallFeatureAction": "Deaktivering af funktionen Lokale skins afinstallerer også lokal skin-plugin og slår Bot-indlæsningspræferencen fra. Skin-poster, Upstream-patch, delt runtime og uejede filer bevares.",
   "skins.uninstallPreferenceAction": "Slå fra af Bot-indlæsningspræferencen afinstallerer lokal skin-plugin, mens funktionen Lokale skins forbliver aktiveret. Skin-poster, Upstream-patch, delt runtime og uejede filer bevares.",
-  "knives.info": "Vælg én eller flere knive, vælg en udløser-tast, og tryk på den i spillet for at smide den valgte kniv. Ændringer gemmes straks i panelet og alle tre bot-konfigurationer; bindingen bruger subclass_create-kommandoer og skriver mp_drop_knife_enable.",
-  "skins.featureInfo": "Funktionen Lokale skins er slået fra. Slå den til, før du installerer lokal skin-plugin. Skin-poster forbliver redigerbare."
+  "knives.info": "Vælg knive og en udløsertast. Tryk på den i spillet for at smide knivene. Ændringer gemmes straks i panelet og alle tre bot-konfigurationer. Bindingen bruger subclass_create og skriver mp_drop_knife_enable.",
+  "skins.featureInfo": "Slå Lokale skins til før installation af det lokale skin-plugin. Skin-poster forbliver redigerbare."
 }

@@ -418,6 +418,6 @@
   "skins.openLocalSkins": "打开本地皮肤",
   "skins.uninstallFeatureAction": "关闭本地皮肤功能也会卸载本地皮肤插件并关闭 Bot 加载偏好。皮肤记录、上游补丁、共享运行库和非受管文件都会保留。",
   "skins.uninstallPreferenceAction": "关闭 Bot 加载偏好会卸载本地皮肤插件，但本地皮肤功能保持开启。皮肤记录、上游补丁、共享运行库和非受管文件都会保留。",
-  "knives.info": "选择一个或多个刀具并设置触发键，进入游戏后按该键即可掉落所选刀具。更改会立即保存到面板和三份机器人配置；绑定使用 subclass_create 命令，并写入 mp_drop_knife_enable。",
-  "skins.featureInfo": "本地皮肤功能已关闭。请先开启功能，再安装本地皮肤插件。皮肤记录仍可编辑。"
+  "knives.info": "选择刀具和触发键。进入游戏后按该键即可掉落所选刀具。更改会立即保存到面板和三份机器人配置。绑定使用 subclass_create，并写入 mp_drop_knife_enable。",
+  "skins.featureInfo": "先开启本地皮肤功能，再安装本地皮肤插件。皮肤记录仍可编辑。"
 }

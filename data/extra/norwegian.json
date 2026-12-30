@@ -418,6 +418,6 @@
   "skins.openLocalSkins": "Åpne Lokale skins",
   "skins.uninstallFeatureAction": "Deaktivering av funksjonen Lokale skins avinstallerer også lokal skin-plugin og slår av Bot-lastinnstillingen. Skin-oppføringer, Upstream-lappen, delt runtime og udefinerte filer bevares.",
   "skins.uninstallPreferenceAction": "Å slå av Bot-lastinnstillingen avinstallerer lokal skin-plugin mens funksjonen Lokale skins forblir aktivert. Skin-oppføringer, Upstream-lappen, delt runtime og udefinerte filer bevares.",
-  "knives.info": "Velg én eller flere kniver, velg en utløsertast, og trykk på den i spillet for å slippe den valgte kniven. Endringer lagres umiddelbart i panelet og alle tre bot-konfigurasjoner; bindingen bruker subclass_create-kommandoer og skriver mp_drop_knife_enable.",
-  "skins.featureInfo": "Funksjonen Lokale skins er av. Slå den på før du installerer lokal skin-plugin. Skin-oppføringer forblir redigerbare."
+  "knives.info": "Velg kniver og en utløsertast. Trykk på den i spillet for å slippe knivene. Endringer lagres umiddelbart i panelet og alle tre bot-konfigurasjoner. Bindingen bruker subclass_create og skriver mp_drop_knife_enable.",
+  "skins.featureInfo": "Slå på Lokale skins før du installerer det lokale skin-programtillegget. Skin-oppføringer forblir redigerbare."
 }

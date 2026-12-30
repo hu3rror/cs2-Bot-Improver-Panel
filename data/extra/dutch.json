@@ -418,6 +418,6 @@
   "skins.openLocalSkins": "Lokale skins openen",
   "skins.uninstallFeatureAction": "Door de functie Lokale skins uit te schakelen wordt ook de lokale skinplug-in verwijderd en wordt de Bot-laadvoorkeur uitgeschakeld. Skinrecords, de Upstream-patch, gedeelde runtime en niet-eigen bestanden blijven behouden.",
   "skins.uninstallPreferenceAction": "Door de Bot-laadvoorkeur uit te schakelen wordt de lokale skinplug-in verwijderd terwijl de functie Lokale skins ingeschakeld blijft. Skinrecords, de Upstream-patch, gedeelde runtime en niet-eigen bestanden blijven behouden.",
-  "knives.info": "Selecteer een of meer messen, kies een triggertoets en druk er in het spel op om het geselecteerde mes te laten vallen. Wijzigingen worden direct opgeslagen in het paneel en alle drie botconfiguraties; de binding gebruikt subclass_create-opdrachten en schrijft mp_drop_knife_enable.",
-  "skins.featureInfo": "De functie Lokale skins staat uit. Schakel deze in voordat je de lokale skinplug-in installeert. Skinrecords blijven bewerkbaar."
+  "knives.info": "Selecteer messen en een triggertoets. Druk er in het spel op om de messen te laten vallen. Wijzigingen worden direct opgeslagen in het paneel en alle drie botconfiguraties. De binding gebruikt subclass_create en schrijft mp_drop_knife_enable.",
+  "skins.featureInfo": "Schakel Lokale skins in voordat je de lokale skinplug-in installeert. Skinrecords blijven bewerkbaar."
 }
