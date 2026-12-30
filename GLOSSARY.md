@@ -69,12 +69,16 @@ The state of the bundled **Local skin plugin** installation: `not_installed`, `d
 _Avoid_: Stale plugin, old plugin version
 
 **Local skins feature**:
-The persisted user-facing switch for local skin support (Chinese UI labels 开启/关闭, English UI label `Enable local skins`; config `local_skins_feature_enabled`, default off). It is separate from **Local skin plugin lifecycle state**. Turning the feature off while the plugin is installed requires uninstalling it while preserving skin records, Upstream files, and shared runtime. Turning the feature on resets the **Local skins bot load preference** to on.
+The persisted user-facing switch for local skin support (Chinese UI labels 开启/关闭, English UI label `Enable local skins`; config `local_skins_feature_enabled`, default off). It is separate from **Local skin plugin lifecycle state**. Turning the feature off turns the **Local skins bot load preference** off and uninstalls the plugin while preserving skin records, **Upstream patch** files, and shared runtime. Turning the feature on resets the **Local skins bot load preference** to on.
 _Avoid_: Plugin enabled, plugin state
 
 **Local skins bot load preference**:
-The persisted preference for loading the local skin plugin in Bot mode (Chinese UI labels 启用/停用, English UI label `Enable local skins in Bot mode`; config `local_skins_bot_load`, default on). The plugin is desired loaded only when the feature is on, the current mode is Bot, and this preference is on. Turning the preference off while the plugin is installed requires uninstalling it while preserving skin records, Upstream files, and shared runtime.
+The persisted intent to load the local skin plugin in Bot mode (Chinese UI labels 启用/停用, English UI label `Enable local skins in Bot mode`; config `local_skins_bot_load`, default on). The plugin is desired loaded only when the feature is on, the current mode is Bot, and this preference is on; the plugin is installed or uninstalled to match that state with no separate user install action. Turning the preference off preserves skin records, **Upstream patch** files, and shared runtime.
 _Avoid_: Plugin enabled, enable local skin plugin
+
+**Mode-scoped installation**:
+The rule that the **Upstream patch** and **Local skin plugin** exist in the game directory only in Bot mode: switching to Online uninstalls them, and switching to Bot reinstalls the patch and, when the **Local skins feature** and **Local skins bot load preference** are on, the plugin. A failed install or uninstall leaves the previous mode in place.
+_Avoid_: Mode sync, auto install
 
 **Legacy adoption**:
 The transient compatibility flow that snapshots legacy **Upstream patch** files, writes an adopted component manifest with `LegacyAdopted=true`, and immediately uninstalls the legacy patch. The panel does not expose a persistent `adopted` lifecycle state or UI state because the adopted manifest is removed before the operation returns.

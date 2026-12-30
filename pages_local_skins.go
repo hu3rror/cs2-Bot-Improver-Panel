@@ -686,26 +686,6 @@ func (a *App) localSkinsPluginCard() {
 		ui.Row().Style(s.Gap(currentTheme().Space(2)), s.Align(s.Center)).Children(func() {
 			ui.Text(a.T("skins.status")).Style(s.Of(smallStyle(), s.TextColor(s.Palette.TextMuted)))
 			ui.Text(a.localSkinsPluginStatusText())
-			ui.Box().Style(s.Grow(1))
-			ui.Show(func() bool { return a.localSkinsFeature.Get() }, func() {
-				ui.Checkbox(a.localSkinsEnable, "").Label(a.T("skins.enable")).Disabled(func() bool {
-					plugin := a.localSkins.Get().Plugin
-					return a.localSkinsInstalling.Get() || a.localSkinsUninstalling.Get() || a.localSkinsCS2Running() || (a.localSkinsEnable.Get() && !plugin.Installed)
-				}).OnChange(func() { a.localSkinsEnableChanged() })
-			})
-			ui.Show(func() bool { return !a.localSkinsFeature.Get() }, func() {
-				ui.Checkbox(a.localSkinsEnableIdle, "").Label(a.T("skins.enable")).Disabled(true)
-			})
-			ui.Text(a.T("skins.enable"))
-			ui.Text(func() string {
-				if !a.localSkinsFeature.Get() {
-					return a.T("skins.prefFeatureOff")
-				}
-				if a.localSkinsEnable.Get() {
-					return a.T("skins.prefOn")
-				}
-				return a.T("skins.prefOff")
-			}).Style(s.Of(smallStyle(), s.TextColor(s.Palette.TextMuted)))
 		})
 		ui.Show(func() bool {
 			return a.localSkinsFeature.Get() && a.localSkinsEnable.Get() && !a.localSkins.Get().Plugin.Installed
@@ -714,38 +694,13 @@ func (a *App) localSkinsPluginCard() {
 				ui.Text(a.T("skins.statusNotInstalled")).Style(s.Of(smallStyle(), s.TextColor(s.Palette.Warning)))
 			})
 		})
-		ui.Show(func() bool {
-			plugin := a.localSkins.Get().Plugin
-			if !a.localSkinsFeature.Get() || !a.localSkinsEnable.Get() || a.localSkinsInstalling.Get() || a.localSkinsUninstalling.Get() {
-				return false
-			}
-			return !plugin.Installed || plugin.State == core.LocalSkinPluginStateOutdated || plugin.State == core.LocalSkinPluginStateBroken
-		}, func() {
-			ui.Row().Style(s.Align(s.Center)).Children(func() {
-				ui.Box().Style(s.Grow(1))
-				ui.PrimaryButton(func() string {
-					if a.localSkinsInstallFailed.Get() {
-						return a.T("skins.retryInstall")
-					}
-					return a.T("skins.installNow")
-				}).Disabled(func() bool { return a.localSkinsCS2Running() }).OnClick(func() {
-					if a.currentMode() != "bots" {
-						a.localSkinsPlanAOpen.Set(true)
-						return
-					}
-					a.enableLocalSkinPlugin()
-				})
-			})
-		})
-		ui.Show(func() bool { return a.localSkins.Get().Plugin.Installed }, func() {
+		ui.Show(func() bool { return a.localSkinsInstallFailed.Get() }, func() {
 			ui.Row().Style(s.Gap(currentTheme().Space(2)), s.Align(s.Center)).Children(func() {
+				ui.Text(func() string { return a.localSkinsError.Get() }).Style(s.Of(smallStyle(), s.TextColor(s.Palette.Danger)))
 				ui.Box().Style(s.Grow(1))
-				ui.Show(func() bool { return a.localSkinsCS2Running() }, func() {
-					ui.Text(a.T("skins.uninstallCs2Running")).Style(s.Of(smallStyle(), s.TextColor(s.Palette.Warning)))
-				})
-				ui.Button(a.T("skins.uninstall")).Disabled(func() bool {
-					return !a.localSkinsFeature.Get() || a.localSkinsInstalling.Get() || a.localSkinsUninstalling.Get() || a.localSkinsCS2Running()
-				}).OnClick(func() { a.openLocalSkinsUninstall() })
+				ui.PrimaryButton(a.T("skins.retryInstall")).Disabled(func() bool {
+					return a.localSkinsCS2Running() || a.localSkinsInstalling.Get() || a.localSkinsUninstalling.Get() || a.modeTransitioning.Get()
+				}).OnClick(func() { a.retryLocalSkinsReconcile() })
 			})
 		})
 
@@ -847,7 +802,7 @@ func (a *App) localSkinsAccountCard() {
 				})
 			}).Style(s.Of(smallStyle(), s.TextColor(s.Palette.Warning)))
 		})
-		ui.Show(func() bool { return a.localSkinsError.Get() != "" }, func() {
+		ui.Show(func() bool { return a.localSkinsError.Get() != "" && !a.localSkinsInstallFailed.Get() }, func() {
 			ui.Text(func() string { return a.localSkinsError.Get() }).Style(s.Of(smallStyle(), s.TextColor(s.Palette.Danger)))
 		})
 	})

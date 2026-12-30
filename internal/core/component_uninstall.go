@@ -346,11 +346,35 @@ func collectSkippedUnowned(csgo string, rels []string, createdDirs []string, tar
 }
 
 func UninstallUpstreamPatchWithProgress(ctx context.Context, csgo, stateDir string, progress func(int64, int64)) (result UpstreamPatchUninstallResult, err error) {
-	return uninstallComponentWithProgress(ctx, csgo, stateDir, componentUninstallOptions{
+	var saved savedPatchSettings
+	saveSettings := false
+	if strings.TrimSpace(csgo) != "" && strings.TrimSpace(stateDir) != "" {
+		if _, ok, loadErr := LoadComponentManifest(stateDir, UpstreamPatchComponentID); loadErr != nil {
+			return result, loadErr
+		} else if ok {
+			captured, captureErr := capturePatchSettings(csgo, stateDir, "")
+			if captureErr != nil {
+				return result, captureErr
+			}
+			captured.mode = ModeInfo{Current: "bots"}
+			saved = captured
+			saveSettings = true
+		}
+	}
+	result, err = uninstallComponentWithProgress(ctx, csgo, stateDir, componentUninstallOptions{
 		componentID:   UpstreamPatchComponentID,
 		gate:          gateUpstreamUninstall,
 		incompleteErr: ErrUninstallIncomplete,
 	}, progress)
+	if err != nil {
+		return result, err
+	}
+	if saveSettings {
+		if err := writeSavedPatchSettings(stateDir, saved); err != nil {
+			return result, err
+		}
+	}
+	return result, nil
 }
 
 func uninstallComponentWithProgress(ctx context.Context, csgo, stateDir string, opts componentUninstallOptions, progress func(int64, int64)) (result ComponentUninstallResult, err error) {

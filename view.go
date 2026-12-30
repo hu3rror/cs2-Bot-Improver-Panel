@@ -104,8 +104,6 @@ func (a *App) view() {
 		a.upstreamDialog()
 		a.upstreamUninstallDialog()
 		a.upstreamAdoptionDialog()
-		a.localSkinsPlanADialog()
-		a.localSkinsUninstallDialog()
 		a.localSkinsLegacyDialog()
 		a.customGuardDialog()
 		a.rulesResetDialog()
@@ -571,7 +569,11 @@ func (a *App) modeCard() {
 			ui.PrimaryButton(a.T("mode.launch")).OnClick(func() { a.launch() })
 		})
 		ui.Dynamic(func() {
-			if a.currentMode() == "bots" {
+			mode := a.mode.Get().Current
+			if mode == "" {
+				mode = a.cfg.Mode
+			}
+			if mode == "bots" {
 				a.overviewLocalSkinsRow()
 			}
 		})
@@ -585,28 +587,22 @@ func (a *App) overviewLocalSkinsRow() {
 	installed := a.localSkins.Get().Plugin.Installed
 	ui.Column().Style(s.Gap(currentTheme().Space(2))).Children(func() {
 		ui.Row().Style(s.Gap(currentTheme().Space(2.5)), s.Align(s.Center), s.Wrap(true)).Children(func() {
-			ui.Checkbox(a.localSkinsOverview, "").Label(a.T("skins.featureEnable")).Disabled(func() bool {
-				if running || !feature || !pref {
-					return true
-				}
-				return !installed
+			ui.Checkbox(a.localSkinsOverview, "").Label(a.T("skins.enable")).Disabled(func() bool {
+				return running || !feature || a.localSkinsInstalling.Get() || a.localSkinsUninstalling.Get() || a.modeTransitioning.Get()
 			}).OnChange(func() { a.localSkinsOverviewChanged() })
-			ui.Text(a.T("skins.featureEnable"))
-			if feature && pref && !installed {
+			ui.Show(func() bool { return feature && pref && !installed }, func() {
 				ui.Text(a.T("skins.statusNotInstalled")).Style(s.Of(smallStyle(), s.TextColor(s.Palette.Warning)))
-			}
-			if !feature || !pref || (feature && pref && !installed) {
+			})
+			ui.Show(func() bool { return !feature || (feature && pref && !installed) }, func() {
 				ui.Button(a.T("skins.openLocalSkins")).OnClick(func() { a.page.Set(pageLocalSkins) })
-			}
+			})
 		})
-		if running {
+		ui.Show(func() bool { return running }, func() {
 			ui.Text(a.T("skins.overviewCs2Hint")).Style(s.Of(smallStyle(), s.TextColor(s.Palette.Warning)))
-		}
-		if !feature {
+		})
+		ui.Show(func() bool { return !feature }, func() {
 			ui.Text(a.T("skins.overviewFeatureOff")).Style(s.Of(smallStyle(), s.TextColor(s.Palette.TextMuted)))
-		} else if !pref {
-			ui.Text(a.T("skins.overviewPreferenceOff")).Style(s.Of(smallStyle(), s.TextColor(s.Palette.TextMuted)))
-		}
+		})
 	})
 }
 

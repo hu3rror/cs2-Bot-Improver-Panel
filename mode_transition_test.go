@@ -546,15 +546,12 @@ func TestInitialModeRadioFollowsGameInfoOverStaleConfig(t *testing.T) {
 	tt := ui.NewTester(a.view, 1000, 1200)
 	tt.Frame()
 	openLocalSkins(t, a, tt)
-	if err := tt.Click(a.T("skins.enable")); err != nil {
-		t.Fatalf("click enable: %v", err)
+	featureBox, ok := tt.AccessByRole(ui.RoleCheckBox, a.T("skins.featureEnable"))
+	if !ok || !featureBox.Checked || featureBox.Disabled {
+		t.Fatalf("fresh feature checkbox=%+v ok=%v texts=%v", featureBox, ok, tt.Texts())
 	}
-	tt.Frame()
-	if !a.localSkinsPlanAOpen.Peek() || enableCalls != 0 {
-		t.Fatalf("fresh enable planA=%v calls=%d", a.localSkinsPlanAOpen.Peek(), enableCalls)
-	}
-	if err := tt.Click(a.T("skins.planAStay")); err != nil {
-		t.Fatalf("dismiss: %v", err)
+	if _, ok := tt.AccessByRole(ui.RoleCheckBox, a.T("skins.enable")); ok {
+		t.Fatalf("local skins page exposes removed bot load preference: %v", tt.Texts())
 	}
 	if err := tt.Click("Play"); err != nil {
 		t.Fatalf("click Overview: %v", err)
@@ -567,15 +564,22 @@ func TestInitialModeRadioFollowsGameInfoOverStaleConfig(t *testing.T) {
 	if a.cfg.Mode != "bots" || a.modeIdx.Get() != 1 || a.mode.Peek().Current != "bots" {
 		t.Fatalf("explicit bot switch failed cfg=%q idx=%d mode=%+v", a.cfg.Mode, a.modeIdx.Get(), a.mode.Peek())
 	}
-	openLocalSkins(t, a, tt)
+	if enableCalls != 0 {
+		t.Fatalf("enable calls before bot load preference = %d", enableCalls)
+	}
+	box, ok := tt.AccessByRole(ui.RoleCheckBox, a.T("skins.enable"))
+	if !ok || box.Checked || box.Disabled {
+		t.Fatalf("bot overview checkbox=%+v ok=%v texts=%v", box, ok, tt.Texts())
+	}
 	q := queueUpdates(a)
 	if err := tt.Click(a.T("skins.enable")); err != nil {
-		t.Fatalf("click enable after bot: %v", err)
+		t.Fatalf("enable bot load preference: %v", err)
 	}
-	waitFor(t, "enable after bot", func() bool { return q.pending() > 0 })
-	q.drain()
+	drainLocalSkinsFeatureUI(t, a, q, "enable after bot", func() bool {
+		return enableCalls == 1 && !a.localSkinsInstalling.Peek() && a.localSkins.Peek().Plugin.Enabled && q.pending() == 0
+	})
 	tt.Frame()
-	if enableCalls != 1 {
-		t.Fatalf("enable calls after bot = %d", enableCalls)
+	if !a.localSkinsEnable.Peek() || a.cfg.Mode != "bots" || a.mode.Peek().Current != "bots" {
+		t.Fatalf("preference=%v cfg=%q mode=%q", a.localSkinsEnable.Peek(), a.cfg.Mode, a.mode.Peek().Current)
 	}
 }

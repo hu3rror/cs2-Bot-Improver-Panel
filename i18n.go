@@ -234,6 +234,7 @@ var extraEN = map[string]string{
 	"upstream.uninstallCs2Running":         "Close Counter-Strike 2 before uninstalling the Upstream patch.",
 	"upstream.uninstallRequiresOnline":     "Switch CS2 to Online mode before uninstalling the Upstream patch.",
 	"upstream.uninstallManualSwitch":       "Open the Overview page and switch Game mode to Online yourself. The Panel will not change the mode automatically.",
+	"upstream.installRequiresBots":         "Switch Game mode to Play against bots before installing or updating the Upstream patch.",
 	"upstream.uninstallBlockedDependents":  "Cannot uninstall while these components require the Upstream patch: {components}. Remove them first.",
 	"upstream.updateBlockedLocalSkin":      "Remove the Local skin plugin before updating the Upstream patch.",
 	"upstream.uninstallSuccess":            "Upstream patch {tag} uninstalled.",

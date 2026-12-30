@@ -111,7 +111,8 @@
     "cmd.aimHint": "Preset shortcuts. Change the saved aim style on Play.",
     "cmd.nadeHint": "Preset shortcuts. Change the saved grenade style on Play.",
     "cmd.copyButton": "Copy {cmd}",
-    "cmd.copied": "Copied. In CS2, press ~ to open the console, then Ctrl+V and Enter."
+    "cmd.copied": "Copied. In CS2, press ~ to open the console, then Ctrl+V and Enter.",
+    "upstream.installRequiresBots": "Switch Game mode to Play against bots before installing or updating the Upstream patch."
   },
   "schinese": {
     "tb.minimize": "最小化窗口",
@@ -225,7 +226,8 @@
     "cmd.aimHint": "预设快捷指令。瞄准预设请在「开始游戏」页面修改。",
     "cmd.nadeHint": "预设快捷指令。投掷物预设请在「开始游戏」页面修改。",
     "cmd.copyButton": "复制 {cmd}",
-    "cmd.copied": "已复制。进入 CS2 后按 ~ 打开控制台，再按 Ctrl+V 粘贴并按 Enter。"
+    "cmd.copied": "已复制。进入 CS2 后按 ~ 打开控制台，再按 Ctrl+V 粘贴并按 Enter。",
+    "upstream.installRequiresBots": "请先将游戏模式切换到与机器人对战，再安装或更新 Upstream patch。"
   },
   "tchinese": {
     "tb.minimize": "最小化視窗",
@@ -339,7 +341,8 @@
     "cmd.aimHint": "預設快捷指令。瞄準預設請在「開始遊戲」頁面修改。",
     "cmd.nadeHint": "預設快捷指令。投擲物預設請在「開始遊戲」頁面修改。",
     "cmd.copyButton": "複製 {cmd}",
-    "cmd.copied": "已複製。進入 CS2 後按 ~ 開啟主控台，再按 Ctrl+V 貼上並按 Enter。"
+    "cmd.copied": "已複製。進入 CS2 後按 ~ 開啟主控台，再按 Ctrl+V 貼上並按 Enter。",
+    "upstream.installRequiresBots": "請先將遊戲模式切換到與電腦人對戰，再安裝或更新 Upstream patch。"
   },
   "japanese": {
     "tb.minimize": "ウィンドウを最小化",
@@ -453,7 +456,8 @@
     "cmd.aimHint": "プリセットのショートカットです。エイム設定はプレイのページで変更します。",
     "cmd.nadeHint": "プリセットのショートカットです。グレネード設定はプレイのページで変更します。",
     "cmd.copyButton": "{cmd} をコピー",
-    "cmd.copied": "コピーしました。CS2 で ~ を押してコンソールを開き、Ctrl+V で貼り付けて Enter を押します。"
+    "cmd.copied": "コピーしました。CS2 で ~ を押してコンソールを開き、Ctrl+V で貼り付けて Enter を押します。",
+    "upstream.installRequiresBots": "Upstream patch をインストールまたは更新する前に、ゲームモードを「ボットと対戦」に切り替えてください。"
   },
   "koreana": {
     "tb.minimize": "창 최소화",
@@ -505,7 +509,8 @@
     "errcat.parse": "설정 파일을 읽을 수 없습니다.",
     "errcat.io": "파일 작업에 실패했습니다 — CS2를 닫고 다시 시도하세요.",
     "errcat.config": "환경 설정을 저장할 수 없습니다.",
-    "errcat.internal": "예기치 않은 오류가 발생했습니다."
+    "errcat.internal": "예기치 않은 오류가 발생했습니다.",
+    "upstream.installRequiresBots": "Switch Game mode to Play against bots before installing or updating the Upstream patch."
   },
   "french": {
     "tb.minimize": "Réduire la fenêtre",
@@ -557,7 +562,8 @@
     "errcat.parse": "Impossible de lire un fichier de configuration.",
     "errcat.io": "Échec d'une action sur un fichier — fermez CS2 et réessayez.",
     "errcat.config": "Impossible d'enregistrer les préférences.",
-    "errcat.internal": "Erreur inattendue."
+    "errcat.internal": "Erreur inattendue.",
+    "upstream.installRequiresBots": "Switch Game mode to Play against bots before installing or updating the Upstream patch."
   },
   "german": {
     "tb.minimize": "Fenster minimieren",
@@ -609,7 +615,8 @@
     "errcat.parse": "Konfigurationsdatei kann nicht gelesen werden.",
     "errcat.io": "Dateiaktion fehlgeschlagen — schließe CS2 und versuche es erneut.",
     "errcat.config": "Einstellungen konnten nicht gespeichert werden.",
-    "errcat.internal": "Unerwarteter Fehler."
+    "errcat.internal": "Unerwarteter Fehler.",
+    "upstream.installRequiresBots": "Switch Game mode to Play against bots before installing or updating the Upstream patch."
   },
   "spanish": {
     "tb.minimize": "Minimizar ventana",
@@ -661,7 +668,8 @@
     "errcat.parse": "No se puede leer un archivo de configuración.",
     "errcat.io": "Acción de archivo fallida — cierra CS2 e inténtalo de nuevo.",
     "errcat.config": "No se pudieron guardar las preferencias.",
-    "errcat.internal": "Error inesperado."
+    "errcat.internal": "Error inesperado.",
+    "upstream.installRequiresBots": "Switch Game mode to Play against bots before installing or updating the Upstream patch."
   },
   "italian": {
     "tb.minimize": "Riduci finestra",
@@ -713,7 +721,8 @@
     "errcat.parse": "Impossibile leggere un file di configurazione.",
     "errcat.io": "Azione su file non riuscita — chiudi CS2 e riprova.",
     "errcat.config": "Impossibile salvare le preferenze.",
-    "errcat.internal": "Errore imprevisto."
+    "errcat.internal": "Errore imprevisto.",
+    "upstream.installRequiresBots": "Switch Game mode to Play against bots before installing or updating the Upstream patch."
   },
   "russian": {
     "tb.minimize": "Свернуть окно",
@@ -765,7 +774,8 @@
     "errcat.parse": "Не удалось прочитать файл конфигурации.",
     "errcat.io": "Ошибка действия с файлом — закройте CS2 и повторите попытку.",
     "errcat.config": "Не удалось сохранить настройки.",
-    "errcat.internal": "Непредвиденная ошибка."
+    "errcat.internal": "Непредвиденная ошибка.",
+    "upstream.installRequiresBots": "Switch Game mode to Play against bots before installing or updating the Upstream patch."
   },
   "ukrainian": {
     "tb.minimize": "Згорнути вікно",
@@ -817,7 +827,8 @@
     "errcat.parse": "Не вдалося прочитати файл конфігурації.",
     "errcat.io": "Помилка дії з файлом — закрийте CS2 і спробуйте ще раз.",
     "errcat.config": "Не вдалося зберегти налаштування.",
-    "errcat.internal": "Непередбачена помилка."
+    "errcat.internal": "Непередбачена помилка.",
+    "upstream.installRequiresBots": "Switch Game mode to Play against bots before installing or updating the Upstream patch."
   },
   "polish": {
     "tb.minimize": "Minimalizuj okno",
@@ -869,7 +880,8 @@
     "errcat.parse": "Nie można odczytać pliku konfiguracji.",
     "errcat.io": "Operacja na pliku nie powiodła się — zamknij CS2 i spróbuj ponownie.",
     "errcat.config": "Nie można zapisać preferencji.",
-    "errcat.internal": "Nieoczekiwany błąd."
+    "errcat.internal": "Nieoczekiwany błąd.",
+    "upstream.installRequiresBots": "Switch Game mode to Play against bots before installing or updating the Upstream patch."
   },
   "dutch": {
     "tb.minimize": "Venster minimaliseren",
@@ -921,7 +933,8 @@
     "errcat.parse": "Kan een configuratiebestand niet lezen.",
     "errcat.io": "Bestandsactie mislukt — sluit CS2 en probeer opnieuw.",
     "errcat.config": "Kan voorkeuren niet opslaan.",
-    "errcat.internal": "Onverwachte fout."
+    "errcat.internal": "Onverwachte fout.",
+    "upstream.installRequiresBots": "Switch Game mode to Play against bots before installing or updating the Upstream patch."
   },
   "turkish": {
     "tb.minimize": "Pencereyi küçült",
@@ -973,7 +986,8 @@
     "errcat.parse": "Yapılandırma dosyası okunamıyor.",
     "errcat.io": "Dosya işlemi başarısız — CS2'yi kapatıp yeniden deneyin.",
     "errcat.config": "Tercihler kaydedilemedi.",
-    "errcat.internal": "Beklenmeyen hata."
+    "errcat.internal": "Beklenmeyen hata.",
+    "upstream.installRequiresBots": "Switch Game mode to Play against bots before installing or updating the Upstream patch."
   },
   "vietnamese": {
     "tb.minimize": "Thu nhỏ cửa sổ",
@@ -1025,7 +1039,8 @@
     "errcat.parse": "Không đọc được tệp cấu hình.",
     "errcat.io": "Thao tác tệp thất bại — hãy đóng CS2 và thử lại.",
     "errcat.config": "Không lưu được tùy chọn.",
-    "errcat.internal": "Lỗi không mong muốn."
+    "errcat.internal": "Lỗi không mong muốn.",
+    "upstream.installRequiresBots": "Switch Game mode to Play against bots before installing or updating the Upstream patch."
   },
   "thai": {
     "tb.minimize": "ย่อหน้าต่าง",
@@ -1077,7 +1092,8 @@
     "errcat.parse": "อ่านไฟล์การกำหนดค่าไม่ได้",
     "errcat.io": "การทำงานกับไฟล์ล้มเหลว — ปิด CS2 แล้วลองอีกครั้ง",
     "errcat.config": "บันทึกการตั้งค่าส่วนตัวไม่ได้",
-    "errcat.internal": "ข้อผิดพลาดที่ไม่คาดคิด"
+    "errcat.internal": "ข้อผิดพลาดที่ไม่คาดคิด",
+    "upstream.installRequiresBots": "Switch Game mode to Play against bots before installing or updating the Upstream patch."
   },
   "indonesian": {
     "tb.minimize": "Perkecil jendela",
@@ -1129,7 +1145,8 @@
     "errcat.parse": "Tidak dapat membaca berkas konfigurasi.",
     "errcat.io": "Tindakan berkas gagal — tutup CS2 lalu coba lagi.",
     "errcat.config": "Preferensi tidak dapat disimpan.",
-    "errcat.internal": "Kesalahan tak terduga."
+    "errcat.internal": "Kesalahan tak terduga.",
+    "upstream.installRequiresBots": "Switch Game mode to Play against bots before installing or updating the Upstream patch."
   },
   "czech": {
     "tb.minimize": "Minimalizovat okno",
@@ -1181,7 +1198,8 @@
     "errcat.parse": "Konfigurační soubor nelze přečíst.",
     "errcat.io": "Akce se souborem selhala — zavřete CS2 a zkuste to znovu.",
     "errcat.config": "Předvolby nelze uložit.",
-    "errcat.internal": "Neočekávaná chyba."
+    "errcat.internal": "Neočekávaná chyba.",
+    "upstream.installRequiresBots": "Switch Game mode to Play against bots before installing or updating the Upstream patch."
   },
   "swedish": {
     "tb.minimize": "Minimera fönster",
@@ -1233,7 +1251,8 @@
     "errcat.parse": "Kan inte läsa en konfigurationsfil.",
     "errcat.io": "Filåtgärd misslyckades — stäng CS2 och försök igen.",
     "errcat.config": "Kunde inte spara inställningar.",
-    "errcat.internal": "Oväntat fel."
+    "errcat.internal": "Oväntat fel.",
+    "upstream.installRequiresBots": "Switch Game mode to Play against bots before installing or updating the Upstream patch."
   },
   "danish": {
     "tb.minimize": "Minimer vindue",
@@ -1285,7 +1304,8 @@
     "errcat.parse": "Kan ikke læse en konfigurationsfil.",
     "errcat.io": "Filhandling mislykkedes — luk CS2 og prøv igen.",
     "errcat.config": "Kunne ikke gemme præferencer.",
-    "errcat.internal": "Uventet fejl."
+    "errcat.internal": "Uventet fejl.",
+    "upstream.installRequiresBots": "Switch Game mode to Play against bots before installing or updating the Upstream patch."
   },
   "norwegian": {
     "tb.minimize": "Minimer vindu",
@@ -1337,7 +1357,8 @@
     "errcat.parse": "Kan ikke lese en konfigurasjonsfil.",
     "errcat.io": "Filhandling mislyktes — lukk CS2 og prøv igjen.",
     "errcat.config": "Kunne ikke lagre innstillinger.",
-    "errcat.internal": "Uventet feil."
+    "errcat.internal": "Uventet feil.",
+    "upstream.installRequiresBots": "Switch Game mode to Play against bots before installing or updating the Upstream patch."
   },
   "finnish": {
     "tb.minimize": "Pienennä ikkuna",
@@ -1389,7 +1410,8 @@
     "errcat.parse": "Asetustiedostoa ei voi lukea.",
     "errcat.io": "Tiedostotoiminto epäonnistui — sulje CS2 ja yritä uudelleen.",
     "errcat.config": "Asetuksia ei voi tallentaa.",
-    "errcat.internal": "Odottamaton virhe."
+    "errcat.internal": "Odottamaton virhe.",
+    "upstream.installRequiresBots": "Switch Game mode to Play against bots before installing or updating the Upstream patch."
   },
   "hungarian": {
     "tb.minimize": "Ablak minimalizálása",
@@ -1441,7 +1463,8 @@
     "errcat.parse": "A konfigurációs fájl nem olvasható.",
     "errcat.io": "A fájlművelet nem sikerült — zárja be a CS2-t, és próbálja újra.",
     "errcat.config": "Nem sikerült menteni a beállításokat.",
-    "errcat.internal": "Váratlan hiba."
+    "errcat.internal": "Váratlan hiba.",
+    "upstream.installRequiresBots": "Switch Game mode to Play against bots before installing or updating the Upstream patch."
   },
   "romanian": {
     "tb.minimize": "Minimizează fereastra",
@@ -1493,7 +1516,8 @@
     "errcat.parse": "Nu se poate citi fișierul de configurare.",
     "errcat.io": "Acțiunea pe fișier a eșuat — închide CS2 și încearcă din nou.",
     "errcat.config": "Nu s-au putut salva preferințele.",
-    "errcat.internal": "Eroare neașteptată."
+    "errcat.internal": "Eroare neașteptată.",
+    "upstream.installRequiresBots": "Switch Game mode to Play against bots before installing or updating the Upstream patch."
   },
   "greek": {
     "tb.minimize": "Ελαχιστοποίηση παραθύρου",
@@ -1545,7 +1569,8 @@
     "errcat.parse": "Δεν είναι δυνατή η ανάγνωση του αρχείου ρυθμίσεων.",
     "errcat.io": "Η ενέργεια αρχείου απέτυχε — κλείστε το CS2 και δοκιμάστε ξανά.",
     "errcat.config": "Δεν ήταν δυνατή η αποθήκευση των προτιμήσεων.",
-    "errcat.internal": "Μη αναμενόμενο σφάλμα."
+    "errcat.internal": "Μη αναμενόμενο σφάλμα.",
+    "upstream.installRequiresBots": "Switch Game mode to Play against bots before installing or updating the Upstream patch."
   },
   "bulgarian": {
     "tb.minimize": "Минимизиране на прозореца",
@@ -1597,7 +1622,8 @@
     "errcat.parse": "Файлът с настройки не може да бъде прочетен.",
     "errcat.io": "Действието с файл е неуспешно — затворете CS2 и опитайте отново.",
     "errcat.config": "Настройките не можаха да бъдат запазени.",
-    "errcat.internal": "Неочаквана грешка."
+    "errcat.internal": "Неочаквана грешка.",
+    "upstream.installRequiresBots": "Switch Game mode to Play against bots before installing or updating the Upstream patch."
   },
   "portuguese": {
     "tb.minimize": "Minimizar janela",
@@ -1649,7 +1675,8 @@
     "errcat.parse": "Não é possível ler o ficheiro de configuração.",
     "errcat.io": "Ação no ficheiro falhou — feche o CS2 e tente novamente.",
     "errcat.config": "Não foi possível guardar as preferências.",
-    "errcat.internal": "Erro inesperado."
+    "errcat.internal": "Erro inesperado.",
+    "upstream.installRequiresBots": "Switch Game mode to Play against bots before installing or updating the Upstream patch."
   },
   "brazilian": {
     "tb.minimize": "Minimizar janela",
@@ -1701,7 +1728,8 @@
     "errcat.parse": "Não é possível ler o arquivo de configuração.",
     "errcat.io": "Ação no arquivo falhou — feche o CS2 e tente novamente.",
     "errcat.config": "Não foi possível salvar as preferências.",
-    "errcat.internal": "Erro inesperado."
+    "errcat.internal": "Erro inesperado.",
+    "upstream.installRequiresBots": "Switch Game mode to Play against bots before installing or updating the Upstream patch."
   },
   "latam": {
     "tb.minimize": "Minimizar ventana",
@@ -1753,6 +1781,7 @@
     "errcat.parse": "No se puede leer el archivo de configuración.",
     "errcat.io": "La acción en el archivo falló — cierra CS2 e inténtalo de nuevo.",
     "errcat.config": "No se pudieron guardar los preajustes.",
-    "errcat.internal": "Error inesperado."
+    "errcat.internal": "Error inesperado.",
+    "upstream.installRequiresBots": "Switch Game mode to Play against bots before installing or updating the Upstream patch."
   }
 }

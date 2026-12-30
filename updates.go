@@ -305,6 +305,9 @@ func (a *App) refreshUpstreamStatus(csgo string, force bool) {
 }
 
 func (a *App) upstreamActionEntry() *core.CatalogEntry {
+	if a.currentMode() == "online" {
+		return nil
+	}
 	entry := a.upstreamVerified.Get()
 	if entry == nil {
 		return nil
@@ -384,6 +387,11 @@ func (a *App) openUpstreamInstall(entry *core.CatalogEntry) {
 func (a *App) installUpstreamPatch() {
 	entry := a.upstreamTarget.Peek()
 	if entry == nil || a.installingUpstream.Get() {
+		return
+	}
+	if a.currentMode() == "online" {
+		a.notice.Set(a.T("upstream.installRequiresBots"))
+		a.fail(core.ErrUpstreamInstallRequiresBots)
 		return
 	}
 	svc := a.components

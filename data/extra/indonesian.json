@@ -419,5 +419,6 @@
   "skins.uninstallFeatureAction": "Menonaktifkan fitur Skin lokal juga mencopot plugin skin lokal dan menonaktifkan preferensi pemuatan Bot. Data skin, patch Upstream, runtime bersama, dan file tak dimiliki dipertahankan.",
   "skins.uninstallPreferenceAction": "Menonaktifkan preferensi pemuatan Bot akan mencopot plugin skin lokal sambil mempertahankan fitur Skin lokal tetap aktif. Data skin, patch Upstream, runtime bersama, dan file tak dimiliki dipertahankan.",
   "knives.info": "Pilih pisau dan tombol pemicu. Tekan tombol itu di game untuk menjatuhkan pisau. Perubahan langsung disimpan ke panel dan ketiga konfigurasi bot. Pengikatan memakai subclass_create dan menulis mp_drop_knife_enable.",
-  "skins.featureInfo": "Aktifkan Skin lokal sebelum memasang plugin skin lokal. Data skin tetap dapat diedit."
+  "skins.featureInfo": "Aktifkan Skin lokal sebelum memasang plugin skin lokal. Data skin tetap dapat diedit.",
+  "upstream.installRequiresBots": "Switch Game mode to Play against bots before installing or updating the Upstream patch."
 }

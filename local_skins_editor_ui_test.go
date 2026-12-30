@@ -466,7 +466,6 @@ func TestLocalSkinsSaveLeavesModeAndGameFilesUntouched(t *testing.T) {
 		if err != nil {
 			t.Fatal(err)
 		}
-		a.refresh(true)
 		for _, current := range []string{"online", "bot"} {
 			mode := a.mode.Peek()
 			mode.Current = current

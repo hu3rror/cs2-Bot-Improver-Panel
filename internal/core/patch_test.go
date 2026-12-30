@@ -173,7 +173,7 @@ func TestInstallPatchArchiveUpdatePreservesPanelSettings(t *testing.T) {
 		SetMolotovMultiplier(csgo, 1.25),
 		SetDropKnives(csgo, "f", []string{"500"}, false),
 		SetDifficulty(csgo, "High"),
-		SetMode(csgo, "online"),
+		SetMode(csgo, "bots"),
 	} {
 		if err != nil {
 			t.Fatalf("setup settings: %v", err)
@@ -197,7 +197,7 @@ func TestInstallPatchArchiveUpdatePreservesPanelSettings(t *testing.T) {
 	if wantKnives.BindKey != "f" || wantKnives.Enabled || len(wantKnives.Selected) != 1 || wantKnives.Selected[0] != "500" {
 		t.Fatalf("setup knives = %+v", wantKnives)
 	}
-	if wantDifficulty.Current != "High" || wantMode.Current != "online" {
+	if wantDifficulty.Current != "High" || wantMode.Current != "bots" {
 		t.Fatalf("setup difficulty=%+v mode=%+v", wantDifficulty, wantMode)
 	}
 
@@ -242,7 +242,7 @@ func TestInstallPatchArchiveUpdatePreservesPanelSettings(t *testing.T) {
 	if got, err := os.ReadFile(filepath.Join(csgo, "overrides", "botprofile.vpk")); err != nil || string(got) != "new-high" {
 		t.Fatalf("active botprofile = %q, %v", got, err)
 	}
-	if got := ReadMode(csgo, ""); got.Current != "online" {
+	if got := ReadMode(csgo, ""); got.Current != "bots" {
 		t.Fatalf("mode = %+v, want online", got)
 	}
 	if got, err := os.ReadFile(filepath.Join(csgo, "cfg", "autoexec.cfg")); err != nil || string(got) != "my autoexec" {

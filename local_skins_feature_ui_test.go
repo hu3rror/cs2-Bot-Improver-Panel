@@ -22,6 +22,7 @@ type localSkinsFeatureSeamState struct {
 	uninstallCalls   int
 	installErr       error
 	uninstallErr     error
+	uninstallResult  core.LocalSkinPluginUninstallResult
 	uninstallEntered chan struct{}
 	uninstallGate    chan struct{}
 }
@@ -127,7 +128,7 @@ func newLocalSkinsFeatureSeam(t *testing.T, mode string, feature, pref, installe
 			<-st.uninstallGate
 		}
 		if st.uninstallErr != nil {
-			return core.LocalSkinPluginUninstallResult{}, st.uninstallErr
+			return st.uninstallResult, st.uninstallErr
 		}
 		if progress != nil {
 			progress(50, 100)
@@ -230,7 +231,7 @@ func TestLocalSkinsOverviewStatesAndNavigation(t *testing.T) {
 		a, _, st, _, _ := newLocalSkinsFeatureSeam(t, "bots", false, true, false, false)
 		a.refresh(true)
 		tt := localSkinsFeatureTester(a)
-		box := localSkinsFeatureCheckbox(t, tt, a.T("skins.featureEnable"))
+		box := localSkinsFeatureCheckbox(t, tt, a.T("skins.enable"))
 		if box.Checked || !box.Disabled {
 			t.Fatalf("overview checkbox checked=%v disabled=%v", box.Checked, box.Disabled)
 		}
@@ -247,32 +248,39 @@ func TestLocalSkinsOverviewStatesAndNavigation(t *testing.T) {
 		if a.page.Peek() != pageLocalSkins {
 			t.Fatalf("page = %q, want local skins", a.page.Peek())
 		}
-		pluginBox := localSkinsFeatureCheckbox(t, tt, a.T("skins.enable"))
-		if !pluginBox.Disabled {
-			t.Fatalf("plugin preference checkbox disabled=%v", pluginBox.Disabled)
+		if _, ok := tt.AccessByRole(ui.RoleCheckBox, a.T("skins.enable")); ok {
+			t.Fatalf("local skins page still shows bot load preference: %v", tt.Texts())
+		}
+		featureBox := localSkinsFeatureCheckbox(t, tt, a.T("skins.featureEnable"))
+		if featureBox.Checked || featureBox.Disabled {
+			t.Fatalf("feature checkbox checked=%v disabled=%v", featureBox.Checked, featureBox.Disabled)
 		}
 	})
 
-	t.Run("preference off", func(t *testing.T) {
-		a, _, st, _, _ := newLocalSkinsFeatureSeam(t, "bots", true, false, false, false)
+	t.Run("preference off can be enabled from play", func(t *testing.T) {
+		a, _, st, cfgPath, _ := newLocalSkinsFeatureSeam(t, "bots", true, false, false, false)
 		a.refresh(true)
 		tt := localSkinsFeatureTester(a)
-		box := localSkinsFeatureCheckbox(t, tt, a.T("skins.featureEnable"))
-		if box.Checked || !box.Disabled {
+		box := localSkinsFeatureCheckbox(t, tt, a.T("skins.enable"))
+		if box.Checked || box.Disabled {
 			t.Fatalf("overview checkbox checked=%v disabled=%v", box.Checked, box.Disabled)
-		}
-		if !tt.HasText(a.T("skins.overviewPreferenceOff")) {
-			t.Fatalf("preference off explanation missing: %v", tt.Texts())
 		}
 		if st.installCalls != 0 {
 			t.Fatalf("install calls with pref off = %d", st.installCalls)
 		}
-		if err := tt.Click(a.T("skins.openLocalSkins")); err != nil {
-			t.Fatalf("navigate to local skins: %v", err)
+		q := queueUpdates(a)
+		if err := tt.Click(a.T("skins.enable")); err != nil {
+			t.Fatalf("enable preference: %v", err)
 		}
-		tt.Frame()
-		if a.page.Peek() != pageLocalSkins {
-			t.Fatalf("page = %q", a.page.Peek())
+		drainLocalSkinsFeatureUI(t, a, q, "preference enable install", func() bool {
+			return st.installCalls == 1 && st.installed && !a.localSkinsInstalling.Peek() && q.pending() == 0
+		})
+		saved, err := core.LoadConfig(cfgPath)
+		if err != nil {
+			t.Fatal(err)
+		}
+		if !saved.LocalSkinsFeatureEnabled || !saved.LocalSkinsBotLoad {
+			t.Fatalf("saved config after enabling preference = %+v", saved)
 		}
 	})
 
@@ -288,8 +296,8 @@ func TestLocalSkinsOverviewStatesAndNavigation(t *testing.T) {
 		if a.mode.Peek().Current != "bots" {
 			t.Fatalf("mode changed after install failure: %q", a.mode.Peek().Current)
 		}
-		box := localSkinsFeatureCheckbox(t, tt, a.T("skins.featureEnable"))
-		if !box.Checked || !box.Disabled {
+		box := localSkinsFeatureCheckbox(t, tt, a.T("skins.enable"))
+		if !box.Checked || box.Disabled {
 			t.Fatalf("overview checkbox checked=%v disabled=%v", box.Checked, box.Disabled)
 		}
 		if !tt.HasText(a.T("skins.statusNotInstalled")) {
@@ -303,53 +311,6 @@ func TestLocalSkinsOverviewStatesAndNavigation(t *testing.T) {
 			t.Fatalf("install error or retry missing: %v", tt.Texts())
 		}
 	})
-}
-
-func TestLocalSkinsShowsExplicitBotLoadPreferenceStatus(t *testing.T) {
-	t.Run("preference off", func(t *testing.T) {
-		a, _, _, _, _ := newLocalSkinsFeatureSeam(t, "bots", true, false, true, false)
-		a.refresh(true)
-		tt := localSkinsFeatureTester(a)
-		openLocalSkins(t, a, tt)
-		if !tt.HasText(a.T("skins.prefOff")) {
-			t.Fatalf("disabled preference status missing: %v", tt.Texts())
-		}
-	})
-
-	t.Run("preference on", func(t *testing.T) {
-		a, _, st, _, _ := newLocalSkinsFeatureSeam(t, "bots", true, true, true, false)
-		st.enabled = false
-		a.refreshLocalSkins(false)
-		tt := localSkinsFeatureTester(a)
-		openLocalSkins(t, a, tt)
-		if !tt.HasText(a.T("skins.prefOn")) {
-			t.Fatalf("enabled preference status missing: %v", tt.Texts())
-		}
-	})
-}
-
-func TestLocalSkinsUninstallShowsCloseCS2HintNearDisabledButton(t *testing.T) {
-	a, _, st, _, _ := newLocalSkinsFeatureSeam(t, "bots", true, true, true, true)
-	a.refresh(true)
-	tt := localSkinsFeatureTester(a)
-	openLocalSkins(t, a, tt)
-	info, ok := tt.AccessByRole(ui.RoleButton, a.T("skins.uninstall"))
-	if !ok {
-		t.Fatalf("uninstall button missing: %v", tt.Texts())
-	}
-	if !info.Disabled {
-		t.Fatalf("uninstall button enabled while CS2 running: %v", tt.Texts())
-	}
-	if !tt.HasText(a.T("skins.uninstallCs2Running")) {
-		t.Fatalf("uninstall CS2 hint missing on page: %v", tt.Texts())
-	}
-	if err := tt.Click(a.T("skins.uninstall")); err != nil {
-		t.Fatalf("click disabled uninstall: %v", err)
-	}
-	tt.Frame()
-	if a.localSkinsUninstallOpen.Peek() || st.uninstallCalls != 0 {
-		t.Fatalf("uninstall opened=%v calls=%d", a.localSkinsUninstallOpen.Peek(), st.uninstallCalls)
-	}
 }
 
 func TestLocalSkinsStartupAndFeatureToggleReconcile(t *testing.T) {
@@ -372,6 +333,14 @@ func TestLocalSkinsStartupAndFeatureToggleReconcile(t *testing.T) {
 		}
 	})
 
+	t.Run("startup Online cleans installed plugin", func(t *testing.T) {
+		a, _, st, _, _ := newLocalSkinsFeatureSeam(t, "online", true, true, true, false)
+		a.refresh(true)
+		if st.uninstallCalls != 1 || st.installed {
+			t.Fatalf("uninstall calls=%d installed=%v", st.uninstallCalls, st.installed)
+		}
+	})
+
 	t.Run("startup Online does not install", func(t *testing.T) {
 		a, _, st, _, _ := newLocalSkinsFeatureSeam(t, "online", true, true, false, false)
 		a.refresh(true)
@@ -381,115 +350,22 @@ func TestLocalSkinsStartupAndFeatureToggleReconcile(t *testing.T) {
 		}
 	})
 
-	t.Run("Online to Bot installs and failure keeps Bot with retry", func(t *testing.T) {
-		a, _, st, cfgPath, _ := newLocalSkinsFeatureSeam(t, "online", true, true, false, false)
-		a.refresh(true)
-		tt := localSkinsFeatureTester(a)
-		st.installErr = errors.New("install failed")
-		q := queueUpdates(a)
-		if err := tt.Click("Play against bots"); err != nil {
-			t.Fatalf("switch to bots: %v", err)
-		}
-		drainLocalSkinsFeatureUI(t, a, q, "failed switch install", func() bool {
-			return st.installCalls == 1 && !a.localSkinsInstalling.Peek() && q.pending() == 0
-		})
-		tt.Frame()
-		if a.mode.Peek().Current != "bots" {
-			t.Fatalf("failed install blocked Bot switch: mode=%q", a.mode.Peek().Current)
-		}
-		if st.installed || !a.localSkinsFeature.Peek() || !a.localSkinsEnable.Peek() {
-			t.Fatalf("state after failure installed=%v feature=%v pref=%v", st.installed, a.localSkinsFeature.Peek(), a.localSkinsEnable.Peek())
-		}
-		openLocalSkins(t, a, tt)
-		if !tt.HasText(a.T("skins.retryInstall")) {
-			t.Fatalf("retry install button missing: %v", tt.Texts())
-		}
-		st.installErr = nil
-		q2 := queueUpdates(a)
-		if err := tt.Click(a.T("skins.retryInstall")); err != nil {
-			t.Fatalf("retry install: %v", err)
-		}
-		drainLocalSkinsFeatureUI(t, a, q2, "retry install", func() bool {
-			return st.installCalls == 2 && !a.localSkinsInstalling.Peek() && a.localSkins.Peek().Plugin.Installed && q2.pending() == 0
-		})
-		tt.Frame()
-		if a.localSkinsError.Peek() != "" {
-			t.Fatalf("install error survived retry: %q", a.localSkinsError.Peek())
-		}
-		saved, err := core.LoadConfig(cfgPath)
-		if err != nil {
-			t.Fatal(err)
-		}
-		if saved.Mode != "bots" || !saved.LocalSkinsFeatureEnabled || !saved.LocalSkinsBotLoad {
-			t.Fatalf("saved config after recovery = %+v", saved)
-		}
-	})
-}
-
-func TestLocalSkinsPreferenceAndFeatureDisableConfirmFlows(t *testing.T) {
-	t.Run("preference off confirmation cancel and confirm", func(t *testing.T) {
+	t.Run("feature off uninstalls without confirmation", func(t *testing.T) {
 		a, _, st, cfgPath, _ := newLocalSkinsFeatureSeam(t, "bots", true, true, true, false)
 		a.refresh(true)
 		tt := localSkinsFeatureTester(a)
 		openLocalSkins(t, a, tt)
-		if err := tt.Click(a.T("skins.enable")); err != nil {
-			t.Fatalf("toggle preference off: %v", err)
-		}
-		tt.Frame()
-		if !tt.HasText(a.T("skins.uninstallPreferenceAction")) {
-			t.Fatalf("preference confirm text missing: %v", tt.Texts())
-		}
-		if err := tt.Click(a.T("updates.cancel")); err != nil {
-			t.Fatalf("cancel uninstall: %v", err)
-		}
-		tt.Frame()
-		if !a.localSkinsFeature.Peek() || !a.localSkinsEnable.Peek() || st.uninstallCalls != 0 {
-			t.Fatalf("cancel changed state feature=%v pref=%v calls=%d", a.localSkinsFeature.Peek(), a.localSkinsEnable.Peek(), st.uninstallCalls)
-		}
-		if err := tt.Click(a.T("skins.enable")); err != nil {
-			t.Fatalf("toggle preference off again: %v", err)
-		}
-		tt.Frame()
 		q := queueUpdates(a)
-		if err := tt.Click(a.T("skins.uninstallAction")); err != nil {
-			t.Fatalf("confirm uninstall: %v", err)
-		}
-		drainLocalSkinsFeatureUI(t, a, q, "preference uninstall", func() bool {
-			return st.uninstallCalls == 1 && !a.localSkinsUninstalling.Peek() && a.localSkinsUninstallResult.Peek() != nil && q.pending() == 0
-		})
-		tt.Frame()
-		if !a.localSkinsFeature.Peek() || a.localSkinsEnable.Peek() || st.installed {
-			t.Fatalf("state after uninstall feature=%v pref=%v installed=%v", a.localSkinsFeature.Peek(), a.localSkinsEnable.Peek(), st.installed)
-		}
-		saved, err := core.LoadConfig(cfgPath)
-		if err != nil {
-			t.Fatal(err)
-		}
-		if !saved.LocalSkinsFeatureEnabled || saved.LocalSkinsBotLoad {
-			t.Fatalf("saved after preference uninstall = %+v", saved)
-		}
-	})
-
-	t.Run("feature off confirmation and preserved data explanation", func(t *testing.T) {
-		a, _, st, cfgPath, _ := newLocalSkinsFeatureSeam(t, "bots", true, true, true, false)
-		a.refresh(true)
-		tt := localSkinsFeatureTester(a)
-		openLocalSkins(t, a, tt)
 		if err := tt.Click(a.T("skins.featureEnable")); err != nil {
 			t.Fatalf("toggle feature off: %v", err)
 		}
-		tt.Frame()
-		if !tt.HasText(a.T("skins.uninstallFeatureAction")) || !tt.HasText(a.T("skins.uninstallRequirement")) {
-			t.Fatalf("feature confirm explanation missing: %v", tt.Texts())
-		}
-		q := queueUpdates(a)
-		if err := tt.Click(a.T("skins.uninstallAction")); err != nil {
-			t.Fatalf("confirm feature uninstall: %v", err)
-		}
 		drainLocalSkinsFeatureUI(t, a, q, "feature uninstall", func() bool {
-			return st.uninstallCalls == 1 && !a.localSkinsUninstalling.Peek() && a.localSkinsUninstallResult.Peek() != nil && q.pending() == 0
+			return st.uninstallCalls == 1 && !a.localSkinsUninstalling.Peek() && !st.installed && q.pending() == 0
 		})
 		tt.Frame()
+		if tt.HasText(a.T("skins.uninstallConfirm")) || tt.HasText(a.T("skins.uninstallAction")) {
+			t.Fatalf("legacy confirmation shown: %v", tt.Texts())
+		}
 		saved, err := core.LoadConfig(cfgPath)
 		if err != nil {
 			t.Fatal(err)
@@ -497,58 +373,299 @@ func TestLocalSkinsPreferenceAndFeatureDisableConfirmFlows(t *testing.T) {
 		if saved.LocalSkinsFeatureEnabled || saved.LocalSkinsBotLoad {
 			t.Fatalf("saved after feature disable = %+v", saved)
 		}
-		if st.installed {
-			t.Fatal("plugin still installed after feature disable")
+		if !tt.HasText(a.T("skins.uninstalledNotice")) {
+			t.Fatalf("uninstall notice missing: %v", tt.Texts())
 		}
 	})
+}
 
-	t.Run("uninstall failure restores previous state and retries", func(t *testing.T) {
+func TestLocalSkinsInstallFailureKeepsIntentAndRetries(t *testing.T) {
+	a, _, st, cfgPath, _ := newLocalSkinsFeatureSeam(t, "bots", false, false, false, false)
+	a.refresh(true)
+	tt := localSkinsFeatureTester(a)
+	openLocalSkins(t, a, tt)
+	st.installErr = errors.New("secret install failure")
+	q := queueUpdates(a)
+	if err := tt.Click(a.T("skins.featureEnable")); err != nil {
+		t.Fatalf("enable feature: %v", err)
+	}
+	drainLocalSkinsFeatureUI(t, a, q, "failed feature install", func() bool {
+		return st.installCalls == 1 && !a.localSkinsInstalling.Peek() && a.localSkinsInstallFailed.Peek() && q.pending() == 0
+	})
+	tt.Frame()
+	if !a.localSkinsFeature.Peek() || !a.localSkinsEnable.Peek() {
+		t.Fatalf("intent after failure feature=%v pref=%v", a.localSkinsFeature.Peek(), a.localSkinsEnable.Peek())
+	}
+	want := a.T("skins.errorInstallFailed")
+	if a.localSkinsError.Peek() != want {
+		t.Fatalf("localized error = %q, want %q", a.localSkinsError.Peek(), want)
+	}
+	if !tt.HasText(want) || !tt.HasText(a.T("skins.retryInstall")) {
+		t.Fatalf("error or retry missing: %v", tt.Texts())
+	}
+	if tt.HasText("secret install failure") {
+		t.Fatalf("raw error leaked: %v", tt.Texts())
+	}
+	saved, err := core.LoadConfig(cfgPath)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if !saved.LocalSkinsFeatureEnabled || !saved.LocalSkinsBotLoad {
+		t.Fatalf("saved intent after failure = %+v", saved)
+	}
+	st.installErr = nil
+	q2 := queueUpdates(a)
+	if err := tt.Click(a.T("skins.retryInstall")); err != nil {
+		t.Fatalf("retry install: %v", err)
+	}
+	drainLocalSkinsFeatureUI(t, a, q2, "retry feature install", func() bool {
+		return st.installCalls == 2 && !a.localSkinsInstalling.Peek() && st.installed && !a.localSkinsInstallFailed.Peek() && q2.pending() == 0
+	})
+	tt.Frame()
+	if a.localSkinsError.Peek() != "" {
+		t.Fatalf("error survived retry: %q", a.localSkinsError.Peek())
+	}
+	if tt.HasText(a.T("skins.retryInstall")) {
+		t.Fatalf("retry stayed after success: %v", tt.Texts())
+	}
+	if !tt.HasText(a.T("skins.statusEnabled")) {
+		t.Fatalf("enabled status missing: %v", tt.Texts())
+	}
+}
+
+func TestLocalSkinsUninstallFailureAndIncompleteAreLocalizedAndRetryable(t *testing.T) {
+	t.Run("generic failure", func(t *testing.T) {
 		a, _, st, cfgPath, _ := newLocalSkinsFeatureSeam(t, "bots", true, true, true, false)
 		a.refresh(true)
 		tt := localSkinsFeatureTester(a)
 		openLocalSkins(t, a, tt)
-		if err := tt.Click(a.T("skins.enable")); err != nil {
-			t.Fatalf("toggle preference off: %v", err)
-		}
-		tt.Frame()
 		st.uninstallErr = errors.New("uninstall failed")
 		q := queueUpdates(a)
-		if err := tt.Click(a.T("skins.uninstallAction")); err != nil {
-			t.Fatalf("confirm uninstall: %v", err)
+		if err := tt.Click(a.T("skins.featureEnable")); err != nil {
+			t.Fatalf("toggle feature off: %v", err)
 		}
 		drainLocalSkinsFeatureUI(t, a, q, "failed uninstall", func() bool {
-			return st.uninstallCalls == 1 && !a.localSkinsUninstalling.Peek() && a.localSkinsUninstallError.Peek() != "" && q.pending() == 0
+			return st.uninstallCalls == 1 && !a.localSkinsUninstalling.Peek() && a.localSkinsInstallFailed.Peek() && q.pending() == 0
 		})
 		tt.Frame()
-		if !a.localSkinsFeature.Peek() || !a.localSkinsEnable.Peek() {
-			t.Fatalf("failure did not restore state feature=%v pref=%v", a.localSkinsFeature.Peek(), a.localSkinsEnable.Peek())
+		want := a.T("skins.uninstallFailed")
+		if a.localSkinsError.Peek() != want || a.notice.Peek() != want {
+			t.Fatalf("localized failure error=%q notice=%q want=%q", a.localSkinsError.Peek(), a.notice.Peek(), want)
 		}
-		if a.localSkinsUninstallError.Peek() != a.T("skins.uninstallFailed") {
-			t.Fatalf("localized failure = %q", a.localSkinsUninstallError.Peek())
+		if !tt.HasText(want) || !tt.HasText(a.T("skins.retryInstall")) {
+			t.Fatalf("failure or retry missing: %v", tt.Texts())
+		}
+		if !st.installed {
+			t.Fatal("failed uninstall reported plugin removed")
 		}
 		saved, err := core.LoadConfig(cfgPath)
 		if err != nil {
 			t.Fatal(err)
 		}
-		if !saved.LocalSkinsFeatureEnabled || !saved.LocalSkinsBotLoad {
-			t.Fatalf("failed uninstall persisted changed state = %+v", saved)
-		}
-		if !tt.HasText(a.T("skins.uninstallRetry")) {
-			t.Fatalf("retry uninstall action missing: %v", tt.Texts())
+		if saved.LocalSkinsFeatureEnabled || saved.LocalSkinsBotLoad {
+			t.Fatalf("failed uninstall did not persist intent = %+v", saved)
 		}
 		st.uninstallErr = nil
 		q2 := queueUpdates(a)
-		if err := tt.Click(a.T("skins.uninstallRetry")); err != nil {
+		if err := tt.Click(a.T("skins.retryInstall")); err != nil {
 			t.Fatalf("retry uninstall: %v", err)
 		}
 		drainLocalSkinsFeatureUI(t, a, q2, "retry uninstall", func() bool {
-			return st.uninstallCalls == 2 && !a.localSkinsUninstalling.Peek() && a.localSkinsUninstallResult.Peek() != nil && q2.pending() == 0
+			return st.uninstallCalls == 2 && !a.localSkinsUninstalling.Peek() && !st.installed && q2.pending() == 0
 		})
 		tt.Frame()
-		if !a.localSkinsFeature.Peek() || a.localSkinsEnable.Peek() || st.installed {
-			t.Fatalf("state after retry feature=%v pref=%v installed=%v", a.localSkinsFeature.Peek(), a.localSkinsEnable.Peek(), st.installed)
+		if a.localSkinsError.Peek() != "" {
+			t.Fatalf("error survived uninstall retry: %q", a.localSkinsError.Peek())
+		}
+		if tt.HasText(a.T("skins.retryInstall")) {
+			t.Fatalf("retry stayed after uninstall: %v", tt.Texts())
 		}
 	})
+
+	t.Run("incomplete remnants", func(t *testing.T) {
+		a, _, st, _, _ := newLocalSkinsFeatureSeam(t, "bots", true, true, true, false)
+		a.refresh(true)
+		tt := localSkinsFeatureTester(a)
+		openLocalSkins(t, a, tt)
+		st.uninstallErr = core.ErrLocalSkinUninstallIncomplete
+		st.uninstallResult = core.LocalSkinPluginUninstallResult{Incomplete: true, Residuals: []string{"addons/counterstrikesharp/plugins/InventorySimulator/left.dll"}}
+		q := queueUpdates(a)
+		if err := tt.Click(a.T("skins.featureEnable")); err != nil {
+			t.Fatalf("toggle feature off: %v", err)
+		}
+		drainLocalSkinsFeatureUI(t, a, q, "incomplete uninstall", func() bool {
+			return st.uninstallCalls == 1 && !a.localSkinsUninstalling.Peek() && a.localSkinsInstallFailed.Peek() && q.pending() == 0
+		})
+		tt.Frame()
+		want := a.Tf("skins.uninstallIncomplete", map[string]string{"paths": "addons/counterstrikesharp/plugins/InventorySimulator/left.dll"})
+		if a.localSkinsError.Peek() != want {
+			t.Fatalf("localized incomplete = %q, want %q", a.localSkinsError.Peek(), want)
+		}
+		if !tt.HasText(want) || !tt.HasText(a.T("skins.retryInstall")) {
+			t.Fatalf("incomplete detail or retry missing: %v", tt.Texts())
+		}
+		st.uninstallErr = nil
+		st.uninstallResult = core.LocalSkinPluginUninstallResult{}
+		q2 := queueUpdates(a)
+		if err := tt.Click(a.T("skins.retryInstall")); err != nil {
+			t.Fatalf("retry incomplete uninstall: %v", err)
+		}
+		drainLocalSkinsFeatureUI(t, a, q2, "retry incomplete uninstall", func() bool {
+			return st.uninstallCalls == 2 && !a.localSkinsUninstalling.Peek() && !st.installed && q2.pending() == 0
+		})
+		tt.Frame()
+		if a.localSkinsError.Peek() != "" {
+			t.Fatalf("error survived incomplete retry: %q", a.localSkinsError.Peek())
+		}
+	})
+}
+
+func TestLocalSkinsCS2RunningDisablesControlsAndDefersInstall(t *testing.T) {
+	a, _, st, _, _ := newLocalSkinsFeatureSeam(t, "bots", true, true, false, true)
+	q := queueUpdates(a)
+	a.refresh(true)
+	if st.installCalls != 0 || !a.localSkinsReconcileDeferred {
+		t.Fatalf("install during CS2 calls=%d deferred=%v", st.installCalls, a.localSkinsReconcileDeferred)
+	}
+	tt := localSkinsFeatureTester(a)
+	box := localSkinsFeatureCheckbox(t, tt, a.T("skins.enable"))
+	if !box.Checked || !box.Disabled {
+		t.Fatalf("overview checkbox checked=%v disabled=%v", box.Checked, box.Disabled)
+	}
+	if !tt.HasText(a.T("skins.overviewCs2Hint")) {
+		t.Fatalf("overview CS2 hint missing: %v", tt.Texts())
+	}
+	openLocalSkins(t, a, tt)
+	featureBox := localSkinsFeatureCheckbox(t, tt, a.T("skins.featureEnable"))
+	if !featureBox.Checked || !featureBox.Disabled {
+		t.Fatalf("feature checkbox checked=%v disabled=%v", featureBox.Checked, featureBox.Disabled)
+	}
+	if _, ok := tt.AccessByRole(ui.RoleCheckBox, a.T("skins.enable")); ok {
+		t.Fatalf("local skins page exposes removed preference checkbox: %v", tt.Texts())
+	}
+	if !tt.HasText(a.T("skins.closeCs2Hint")) {
+		t.Fatalf("local page CS2 hint missing: %v", tt.Texts())
+	}
+	if tt.HasText(a.T("skins.installNow")) || tt.HasText(a.T("skins.uninstall")) {
+		t.Fatalf("legacy install controls present: %v", tt.Texts())
+	}
+	st.cs2Running = false
+	a.refresh(false)
+	drainLocalSkinsFeatureUI(t, a, q, "deferred install", func() bool {
+		return st.installCalls == 1 && !a.localSkinsInstalling.Peek() && a.localSkins.Peek().Plugin.Installed && q.pending() == 0
+	})
+	if a.localSkinsReconcileDeferred {
+		t.Fatal("deferred reconciliation flag survived install")
+	}
+}
+
+func TestLocalSkinsUninstallDisablesControlsWhileInProgress(t *testing.T) {
+	a, _, st, _, _ := newLocalSkinsFeatureSeam(t, "bots", true, true, true, false)
+	a.refresh(true)
+	tt := localSkinsFeatureTester(a)
+	openLocalSkins(t, a, tt)
+	gate := make(chan struct{})
+	entered := make(chan struct{})
+	st.uninstallGate = gate
+	st.uninstallEntered = entered
+	defer func() {
+		select {
+		case <-gate:
+		default:
+			close(gate)
+		}
+	}()
+	q := queueUpdates(a)
+	if err := tt.Click(a.T("skins.featureEnable")); err != nil {
+		t.Fatalf("toggle feature off: %v", err)
+	}
+	select {
+	case <-entered:
+	case <-time.After(2 * time.Second):
+		t.Fatal("uninstall did not start")
+	}
+	if !a.localSkinsUninstalling.Peek() {
+		t.Fatal("uninstalling signal not set")
+	}
+	if err := tt.Click("Play"); err != nil {
+		t.Fatalf("go to Play: %v", err)
+	}
+	tt.Frame()
+	box := localSkinsFeatureCheckbox(t, tt, a.T("skins.enable"))
+	if box.Checked || !box.Disabled {
+		t.Fatalf("in-progress overview checkbox checked=%v disabled=%v", box.Checked, box.Disabled)
+	}
+	close(gate)
+	drainLocalSkinsFeatureUI(t, a, q, "uninstall completion", func() bool {
+		return st.uninstallCalls == 1 && !a.localSkinsUninstalling.Peek() && !st.installed && q.pending() == 0
+	})
+}
+
+func TestLocalSkinsRecordErrorDoesNotShowInstallFailureRetry(t *testing.T) {
+	a, _, st, _, _ := newLocalSkinsFeatureSeam(t, "online", true, true, false, false)
+	a.refresh(true)
+	tt := localSkinsFeatureTester(a)
+	openLocalSkins(t, a, tt)
+	fillLocalSkinsKnife(t, a, "507", "0", "2", "", "", "")
+	tt.Frame()
+	if err := localSkinsClickSave(t, a, tt); err != nil {
+		t.Fatalf("save record: %v", err)
+	}
+	tt.Frame()
+	if st.installCalls != 0 {
+		t.Fatalf("install calls = %d", st.installCalls)
+	}
+	if !tt.HasText(a.T("skins.errorWear")) {
+		t.Fatalf("record validation error missing: %v", tt.Texts())
+	}
+	if tt.HasText(a.T("skins.retryInstall")) {
+		t.Fatalf("install action says retry after record error %q: %v", a.localSkinsError.Peek(), tt.Texts())
+	}
+	if a.localSkinsInstallFailed.Peek() {
+		t.Fatal("record validation error marked install failed")
+	}
+}
+
+func TestLocalSkinsFeatureAndPreferencePersistAcrossAppRecreation(t *testing.T) {
+	a, svc, st, cfgPath, _ := newLocalSkinsFeatureSeam(t, "bots", true, true, true, false)
+	a.refresh(true)
+	tt := localSkinsFeatureTester(a)
+	q := queueUpdates(a)
+	if err := tt.Click(a.T("skins.enable")); err != nil {
+		t.Fatalf("toggle preference off: %v", err)
+	}
+	drainLocalSkinsFeatureUI(t, a, q, "preference-off uninstall", func() bool {
+		return st.uninstallCalls == 1 && !a.localSkinsUninstalling.Peek() && !st.installed && q.pending() == 0
+	})
+	saved, err := core.LoadConfig(cfgPath)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if !saved.LocalSkinsFeatureEnabled || saved.LocalSkinsBotLoad {
+		t.Fatalf("saved before recreation = %+v", saved)
+	}
+	recreated := newApp(cfgPath, saved)
+	recreated.components = svc
+	recreated.refresh(true)
+	if !recreated.localSkinsFeature.Peek() || recreated.localSkinsEnable.Peek() {
+		t.Fatalf("recreated signals feature=%v pref=%v", recreated.localSkinsFeature.Peek(), recreated.localSkinsEnable.Peek())
+	}
+	if st.installCalls != 0 {
+		t.Fatalf("recreated app installed with preference off: %d", st.installCalls)
+	}
+	tt2 := localSkinsFeatureTester(recreated)
+	overviewBox := localSkinsFeatureCheckbox(t, tt2, recreated.T("skins.enable"))
+	if overviewBox.Checked || overviewBox.Disabled {
+		t.Fatalf("recreated overview checkbox checked=%v disabled=%v", overviewBox.Checked, overviewBox.Disabled)
+	}
+	openLocalSkins(t, recreated, tt2)
+	featureBox := localSkinsFeatureCheckbox(t, tt2, recreated.T("skins.featureEnable"))
+	if !featureBox.Checked || featureBox.Disabled {
+		t.Fatalf("recreated feature checkbox checked=%v disabled=%v", featureBox.Checked, featureBox.Disabled)
+	}
+	if _, ok := tt2.AccessByRole(ui.RoleCheckBox, recreated.T("skins.enable")); ok {
+		t.Fatalf("recreated local skins page exposes removed preference checkbox: %v", tt2.Texts())
+	}
 }
 
 func TestLocalSkinsOnlineSwitchUninstallsAndFailureKeepsBot(t *testing.T) {
@@ -608,8 +725,8 @@ func TestLocalSkinsOnlineSwitchUninstallsAndFailureKeepsBot(t *testing.T) {
 			return st.uninstallCalls == 1 && q.pending() == 0
 		})
 		tt.Frame()
-		if !tt.HasText(a.T("skins.uninstallCs2Running")) {
-			t.Fatalf("localized uninstall failure missing: %v", tt.Texts())
+		if a.notice.Peek() != a.T("skins.uninstallCs2Running") {
+			t.Fatalf("localized uninstall failure notice = %q", a.notice.Peek())
 		}
 		if a.mode.Peek().Current != "bots" || !st.installed || !a.localSkinsFeature.Peek() || !a.localSkinsEnable.Peek() {
 			t.Fatalf("state mode=%q installed=%v feature=%v pref=%v", a.mode.Peek().Current, st.installed, a.localSkinsFeature.Peek(), a.localSkinsEnable.Peek())
@@ -622,231 +739,4 @@ func TestLocalSkinsOnlineSwitchUninstallsAndFailureKeepsBot(t *testing.T) {
 			t.Fatalf("saved config after failed switch = %+v", saved)
 		}
 	})
-}
-
-func TestLocalSkinsCS2RunningDisablesControlsAndDefersInstall(t *testing.T) {
-	a, _, st, _, _ := newLocalSkinsFeatureSeam(t, "bots", true, true, false, true)
-	q := queueUpdates(a)
-	a.refresh(true)
-	if st.installCalls != 0 || !a.localSkinsReconcileDeferred {
-		t.Fatalf("install during CS2 calls=%d deferred=%v", st.installCalls, a.localSkinsReconcileDeferred)
-	}
-	tt := localSkinsFeatureTester(a)
-	box := localSkinsFeatureCheckbox(t, tt, a.T("skins.featureEnable"))
-	if !box.Checked || !box.Disabled {
-		t.Fatalf("overview checkbox checked=%v disabled=%v", box.Checked, box.Disabled)
-	}
-	if !tt.HasText(a.T("skins.overviewCs2Hint")) {
-		t.Fatalf("overview CS2 hint missing: %v", tt.Texts())
-	}
-	openLocalSkins(t, a, tt)
-	featureBox := localSkinsFeatureCheckbox(t, tt, a.T("skins.featureEnable"))
-	prefBox := localSkinsFeatureCheckbox(t, tt, a.T("skins.enable"))
-	if !featureBox.Disabled || !prefBox.Disabled {
-		t.Fatalf("local page controls featureDisabled=%v prefDisabled=%v", featureBox.Disabled, prefBox.Disabled)
-	}
-	if !tt.HasText(a.T("skins.closeCs2Hint")) {
-		t.Fatalf("local page CS2 hint missing: %v", tt.Texts())
-	}
-	if err := tt.Click(a.T("skins.installNow")); err != nil {
-		t.Fatalf("click install while CS2 running: %v", err)
-	}
-	tt.Frame()
-	if st.installCalls != 0 {
-		t.Fatalf("install clicked while CS2 running calls=%d", st.installCalls)
-	}
-	st.cs2Running = false
-	a.refresh(false)
-	drainLocalSkinsFeatureUI(t, a, q, "deferred install", func() bool {
-		return st.installCalls == 1 && !a.localSkinsInstalling.Peek() && a.localSkins.Peek().Plugin.Installed && q.pending() == 0
-	})
-	if a.localSkinsReconcileDeferred {
-		t.Fatal("deferred reconciliation flag survived install")
-	}
-}
-
-func TestLocalSkinsUninstallButtonTurnsOffBotLoadPreference(t *testing.T) {
-	a, _, st, cfgPath, _ := newLocalSkinsFeatureSeam(t, "bots", true, true, true, false)
-	a.refresh(true)
-	tt := localSkinsFeatureTester(a)
-	openLocalSkins(t, a, tt)
-	q := queueUpdates(a)
-	if err := tt.Click(a.T("skins.uninstall")); err != nil {
-		t.Fatalf("click uninstall: %v", err)
-	}
-	tt.Frame()
-	if !tt.HasText(a.T("skins.uninstallConfirm")) {
-		t.Fatalf("uninstall confirmation missing: %v", tt.Texts())
-	}
-	if err := tt.Click(a.T("skins.uninstallAction")); err != nil {
-		t.Fatalf("confirm uninstall: %v", err)
-	}
-	drainLocalSkinsFeatureUI(t, a, q, "manual uninstall", func() bool {
-		return st.uninstallCalls == 1 && !a.localSkinsUninstalling.Peek() && a.localSkinsUninstallResult.Peek() != nil && q.pending() == 0
-	})
-	if !a.localSkinsFeature.Peek() || a.localSkinsEnable.Peek() || st.installed {
-		t.Fatalf("state after uninstall feature=%v pref=%v installed=%v", a.localSkinsFeature.Peek(), a.localSkinsEnable.Peek(), st.installed)
-	}
-	saved, err := core.LoadConfig(cfgPath)
-	if err != nil {
-		t.Fatal(err)
-	}
-	if !saved.LocalSkinsFeatureEnabled || saved.LocalSkinsBotLoad {
-		t.Fatalf("saved after manual uninstall = %+v", saved)
-	}
-}
-
-func TestLocalSkinsUninstallInProgressKeepsDialogOpenWithoutCancel(t *testing.T) {
-	a, _, st, cfgPath, _ := newLocalSkinsFeatureSeam(t, "bots", true, true, true, false)
-	a.refresh(true)
-	tt := localSkinsFeatureTester(a)
-	openLocalSkins(t, a, tt)
-	gate := make(chan struct{})
-	entered := make(chan struct{})
-	st.uninstallGate = gate
-	st.uninstallEntered = entered
-	defer func() {
-		select {
-		case <-gate:
-		default:
-			close(gate)
-		}
-	}()
-	q := queueUpdates(a)
-	if err := tt.Click(a.T("skins.enable")); err != nil {
-		t.Fatalf("toggle preference off: %v", err)
-	}
-	tt.Frame()
-	if err := tt.Click(a.T("skins.uninstallAction")); err != nil {
-		t.Fatalf("confirm uninstall: %v", err)
-	}
-	select {
-	case <-entered:
-	case <-time.After(2 * time.Second):
-		t.Fatal("uninstall did not start")
-	}
-	tt.Frame()
-	if !a.localSkinsUninstallOpen.Peek() {
-		t.Fatal("uninstall dialog closed while uninstalling")
-	}
-	if tt.HasText(a.T("updates.cancel")) {
-		t.Fatalf("cancel offered while uninstalling: %v", tt.Texts())
-	}
-	if !tt.HasText(a.T("skins.uninstallProgress")) {
-		t.Fatalf("uninstall progress missing: %v", tt.Texts())
-	}
-	if !a.localSkinsFeature.Peek() || a.localSkinsEnable.Peek() || !a.localSkinsUninstalling.Peek() || !st.installed {
-		t.Fatalf("state while uninstalling feature=%v pref=%v uninstalling=%v installed=%v", a.localSkinsFeature.Peek(), a.localSkinsEnable.Peek(), a.localSkinsUninstalling.Peek(), st.installed)
-	}
-	saved, err := core.LoadConfig(cfgPath)
-	if err != nil {
-		t.Fatal(err)
-	}
-	if !saved.LocalSkinsFeatureEnabled || !saved.LocalSkinsBotLoad {
-		t.Fatalf("saved during uninstall = %+v", saved)
-	}
-	close(gate)
-	drainLocalSkinsFeatureUI(t, a, q, "uninstall completion", func() bool {
-		return st.uninstallCalls == 1 && !a.localSkinsUninstalling.Peek() && a.localSkinsUninstallResult.Peek() != nil && q.pending() == 0
-	})
-	tt.Frame()
-	if !a.localSkinsUninstallOpen.Peek() {
-		t.Fatal("uninstall dialog closed before result acknowledgement")
-	}
-	if !tt.HasText(a.T("skins.uninstallSuccess")) {
-		t.Fatalf("uninstall result missing: %v", tt.Texts())
-	}
-	if st.installed {
-		t.Fatal("plugin still installed after uninstall completed")
-	}
-	if err := tt.Click(a.T("common.ok")); err != nil {
-		t.Fatalf("close uninstall result: %v", err)
-	}
-	tt.Frame()
-	if a.localSkinsUninstallOpen.Peek() {
-		t.Fatal("uninstall dialog did not close after OK")
-	}
-	saved, err = core.LoadConfig(cfgPath)
-	if err != nil {
-		t.Fatal(err)
-	}
-	if !saved.LocalSkinsFeatureEnabled || saved.LocalSkinsBotLoad {
-		t.Fatalf("saved after uninstall completion = %+v", saved)
-	}
-}
-
-func TestLocalSkinsRecordErrorDoesNotChangeInstallActionToRetry(t *testing.T) {
-	a, _, st, _, _ := newLocalSkinsFeatureSeam(t, "online", true, true, false, false)
-	a.refresh(true)
-	tt := localSkinsFeatureTester(a)
-	openLocalSkins(t, a, tt)
-	fillLocalSkinsKnife(t, a, "507", "0", "2", "", "", "")
-	tt.Frame()
-	if err := localSkinsClickSave(t, a, tt); err != nil {
-		t.Fatalf("save record: %v", err)
-	}
-	tt.Frame()
-	if st.installCalls != 0 {
-		t.Fatalf("install calls = %d", st.installCalls)
-	}
-	if !tt.HasText(a.T("skins.errorWear")) {
-		t.Fatalf("record validation error missing: %v", tt.Texts())
-	}
-	if tt.HasText(a.T("skins.retryInstall")) {
-		t.Fatalf("install action says retry after record error %q: %v", a.localSkinsError.Peek(), tt.Texts())
-	}
-	if !tt.HasText(a.T("skins.installNow")) {
-		t.Fatalf("install action missing Install now: %v", tt.Texts())
-	}
-}
-
-func TestLocalSkinsFeatureAndPreferencePersistAcrossAppRecreation(t *testing.T) {
-	a, svc, st, cfgPath, _ := newLocalSkinsFeatureSeam(t, "bots", true, true, true, false)
-	a.refresh(true)
-	tt := localSkinsFeatureTester(a)
-	openLocalSkins(t, a, tt)
-	q := queueUpdates(a)
-	if err := tt.Click(a.T("skins.enable")); err != nil {
-		t.Fatalf("toggle preference off: %v", err)
-	}
-	tt.Frame()
-	if !tt.HasText(a.T("skins.uninstallConfirm")) {
-		t.Fatalf("uninstall confirmation missing: %v", tt.Texts())
-	}
-	if err := tt.Click(a.T("skins.uninstallAction")); err != nil {
-		t.Fatalf("confirm uninstall: %v", err)
-	}
-	drainLocalSkinsFeatureUI(t, a, q, "preference-off uninstall", func() bool {
-		return st.uninstallCalls == 1 && !a.localSkinsUninstalling.Peek() && a.localSkinsUninstallResult.Peek() != nil && q.pending() == 0
-	})
-	saved, err := core.LoadConfig(cfgPath)
-	if err != nil {
-		t.Fatal(err)
-	}
-	if !saved.LocalSkinsFeatureEnabled || saved.LocalSkinsBotLoad {
-		t.Fatalf("saved before recreation = %+v", saved)
-	}
-	recreated := newApp(cfgPath, saved)
-	recreated.components = svc
-	recreated.refresh(true)
-	if !recreated.localSkinsFeature.Peek() || recreated.localSkinsEnable.Peek() {
-		t.Fatalf("recreated signals feature=%v pref=%v", recreated.localSkinsFeature.Peek(), recreated.localSkinsEnable.Peek())
-	}
-	tt2 := localSkinsFeatureTester(recreated)
-	overviewBox := localSkinsFeatureCheckbox(t, tt2, recreated.T("skins.featureEnable"))
-	if overviewBox.Checked || !overviewBox.Disabled {
-		t.Fatalf("recreated overview checkbox checked=%v disabled=%v", overviewBox.Checked, overviewBox.Disabled)
-	}
-	if !tt2.HasText(recreated.T("skins.overviewPreferenceOff")) {
-		t.Fatalf("recreated overview preference-off text missing: %v", tt2.Texts())
-	}
-	openLocalSkins(t, recreated, tt2)
-	featureBox := localSkinsFeatureCheckbox(t, tt2, recreated.T("skins.featureEnable"))
-	prefBox := localSkinsFeatureCheckbox(t, tt2, recreated.T("skins.enable"))
-	if !featureBox.Checked || featureBox.Disabled {
-		t.Fatalf("recreated feature checkbox checked=%v disabled=%v", featureBox.Checked, featureBox.Disabled)
-	}
-	if prefBox.Checked || prefBox.Disabled {
-		t.Fatalf("recreated preference checkbox checked=%v disabled=%v", prefBox.Checked, prefBox.Disabled)
-	}
 }

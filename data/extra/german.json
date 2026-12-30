@@ -419,5 +419,6 @@
   "skins.uninstallFeatureAction": "Das Deaktivieren der Funktion Lokale Skins deinstalliert auch das lokale Skin-Plugin und schaltet die Bot-Ladeeinstellung aus. Skin-Einträge, der Upstream-Patch, die gemeinsame Runtime und nicht verwaltete Dateien bleiben erhalten.",
   "skins.uninstallPreferenceAction": "Das Ausschalten der Bot-Ladeeinstellung deinstalliert das lokale Skin-Plugin, während die Funktion Lokale Skins aktiviert bleibt. Skin-Einträge, der Upstream-Patch, die gemeinsame Runtime und nicht verwaltete Dateien bleiben erhalten.",
   "knives.info": "Wählen Sie Messer und eine Auslösetaste. Drücken Sie die Taste im Spiel, um die Messer fallen zu lassen. Änderungen werden sofort im Panel und in allen drei Bot-Konfigurationen gespeichert. Die Bindung verwendet subclass_create und schreibt mp_drop_knife_enable.",
-  "skins.featureInfo": "Aktivieren Sie Lokale Skins, bevor Sie das lokale Skin-Plugin installieren. Skin-Einträge bleiben bearbeitbar."
+  "skins.featureInfo": "Aktivieren Sie Lokale Skins, bevor Sie das lokale Skin-Plugin installieren. Skin-Einträge bleiben bearbeitbar.",
+  "upstream.installRequiresBots": "Switch Game mode to Play against bots before installing or updating the Upstream patch."
 }

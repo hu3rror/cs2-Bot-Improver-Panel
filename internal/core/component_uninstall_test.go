@@ -51,7 +51,7 @@ func TestUninstallRestoresBacksUpModifiedAndPreservesPanelData(t *testing.T) {
 	csgo := writeTestCS2Tree(t)
 	writeTestModules(t, csgo)
 	stateDir, _ := manifestTestState(t)
-	if err := os.WriteFile(filepath.Join(csgo, "gameinfo.gi"), []byte(testOnlineGameInfo), 0o644); err != nil {
+	if err := os.WriteFile(filepath.Join(csgo, "gameinfo.gi"), []byte(testBotsGameInfo), 0o644); err != nil {
 		t.Fatal(err)
 	}
 	if err := os.MkdirAll(filepath.Join(csgo, "cfg"), 0o755); err != nil {
@@ -133,7 +133,7 @@ func TestUninstallRestoresBacksUpModifiedAndPreservesPanelData(t *testing.T) {
 	if !containsString(result.SkippedUnowned, "cfg/autoexec.cfg") {
 		t.Fatalf("skipped unowned paths = %+v", result.SkippedUnowned)
 	}
-	if got, err := os.ReadFile(filepath.Join(csgo, "gameinfo.gi")); err != nil || string(got) != testOnlineGameInfo {
+	if got, err := os.ReadFile(filepath.Join(csgo, "gameinfo.gi")); err != nil || ReadMode(csgo, "").Current != "online" {
 		t.Fatalf("gameinfo = %q err=%v", got, err)
 	}
 	if got, err := os.ReadFile(filepath.Join(csgo, "cfg", "bot_buy.cfg")); err != nil || string(got) != string(originalBotBuy) {
@@ -306,7 +306,7 @@ func TestUninstallInjectedFailureRestoresPreviousState(t *testing.T) {
 	csgo := writeTestCS2Tree(t)
 	writeTestModules(t, csgo)
 	stateDir, _ := manifestTestState(t)
-	if err := os.WriteFile(filepath.Join(csgo, "gameinfo.gi"), []byte(testOnlineGameInfo), 0o644); err != nil {
+	if err := os.WriteFile(filepath.Join(csgo, "gameinfo.gi"), []byte(testBotsGameInfo), 0o644); err != nil {
 		t.Fatal(err)
 	}
 	if err := os.MkdirAll(filepath.Join(csgo, "cfg"), 0o755); err != nil {

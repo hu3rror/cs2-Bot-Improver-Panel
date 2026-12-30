@@ -419,5 +419,6 @@
   "skins.uninstallFeatureAction": "Désactiver la fonctionnalité Skins locaux désinstalle aussi le plugin de skins locaux et désactive la préférence de chargement des bots. Les fiches de skins, le patch Upstream, le runtime partagé et les fichiers non gérés sont conservés.",
   "skins.uninstallPreferenceAction": "Désactiver la préférence de chargement des bots désinstalle le plugin de skins locaux tout en conservant la fonctionnalité Skins locaux activée. Les fiches de skins, le patch Upstream, le runtime partagé et les fichiers non gérés sont conservés.",
   "knives.info": "Choisissez des couteaux et une touche de déclenchement. Appuyez sur la touche en jeu pour les lâcher. Les modifications sont enregistrées immédiatement dans le panneau et les trois configurations de bots. La liaison utilise subclass_create et écrit mp_drop_knife_enable.",
-  "skins.featureInfo": "Activez Skins locaux avant d'installer le plugin de skins locaux. Les fiches de skins restent modifiables."
+  "skins.featureInfo": "Activez Skins locaux avant d'installer le plugin de skins locaux. Les fiches de skins restent modifiables.",
+  "upstream.installRequiresBots": "Switch Game mode to Play against bots before installing or updating the Upstream patch."
 }

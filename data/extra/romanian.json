@@ -419,5 +419,6 @@
   "skins.uninstallFeatureAction": "Dezactivarea funcției de skinuri locale dezinstalează și pluginul local de skinuri și oprește preferința de încărcare Bot. Înregistrările de skinuri, patch-ul Upstream, runtime-ul partajat și fișierele negestionate sunt păstrate.",
   "skins.uninstallPreferenceAction": "Oprirea preferinței de încărcare Bot dezinstalează pluginul local de skinuri păstrând funcția de skinuri locale activă. Înregistrările de skinuri, patch-ul Upstream, runtime-ul partajat și fișierele negestionate sunt păstrate.",
   "knives.info": "Selectați cuțite și o tastă de declanșare. Apăsați-o în joc pentru a lăsa cuțitele. Modificările se salvează imediat în panou și în toate cele trei configurații de bot. Legarea folosește subclass_create și scrie mp_drop_knife_enable.",
-  "skins.featureInfo": "Activați Skinuri locale înainte de a instala pluginul local de skinuri. Înregistrările de skinuri rămân editabile."
+  "skins.featureInfo": "Activați Skinuri locale înainte de a instala pluginul local de skinuri. Înregistrările de skinuri rămân editabile.",
+  "upstream.installRequiresBots": "Switch Game mode to Play against bots before installing or updating the Upstream patch."
 }

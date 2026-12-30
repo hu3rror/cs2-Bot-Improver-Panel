@@ -21,8 +21,9 @@ import (
 )
 
 var (
-	ErrCS2Running         = errors.New("close Counter-Strike 2 before installing the upstream patch")
-	ErrPatchNotCompatible = errors.New("upstream patch is not verified for this CS2 build")
+	ErrCS2Running                  = errors.New("close Counter-Strike 2 before installing the upstream patch")
+	ErrPatchNotCompatible          = errors.New("upstream patch is not verified for this CS2 build")
+	ErrUpstreamInstallRequiresBots = errors.New("switch to Bot mode before installing or updating the upstream patch")
 )
 
 var upstreamCS2Running = CS2Running
@@ -565,6 +566,164 @@ func DownloadPatchArchive(ctx context.Context, entry CatalogEntry, progress func
 	return name, nil
 }
 
+func gatePatchInstallMode(csgo string) error {
+	if readMode(csgo, "", false).Current == "online" {
+		return ErrUpstreamInstallRequiresBots
+	}
+	return nil
+}
+
+func upstreamPatchCachePath(stateDir string, entry CatalogEntry) string {
+	safe := strings.Map(func(r rune) rune {
+		switch {
+		case r >= 'a' && r <= 'z', r >= 'A' && r <= 'Z', r >= '0' && r <= '9', r == '.', r == '_', r == '-':
+			return r
+		default:
+			return '_'
+		}
+	}, entry.Tag)
+	if safe == "" {
+		safe = "patch"
+	}
+	sum := entry.Asset.SHA256
+	if len(sum) > 16 {
+		sum = sum[:16]
+	}
+	return filepath.Join(stateDir, "upstream-patch-cache", safe+"-"+sum+".zip")
+}
+
+func ensurePatchArchive(ctx context.Context, stateDir string, entry CatalogEntry, progress func(int64, int64)) (string, bool, error) {
+	if stateDir == "" {
+		path, err := DownloadPatchArchive(ctx, entry, progress)
+		return path, true, err
+	}
+	cache := upstreamPatchCachePath(stateDir, entry)
+	if err := verifyArchiveFile(cache, entry.Asset); err == nil {
+		return cache, false, nil
+	}
+	tmp, err := DownloadPatchArchive(ctx, entry, progress)
+	if err != nil {
+		return "", false, err
+	}
+	defer os.Remove(tmp)
+	dir := filepath.Dir(cache)
+	if err := os.MkdirAll(dir, 0o755); err != nil {
+		return "", false, err
+	}
+	dst, err := os.CreateTemp(dir, ".patch-*")
+	if err != nil {
+		return "", false, err
+	}
+	dstName := dst.Name()
+	cleanup := true
+	defer func() {
+		if cleanup {
+			dst.Close()
+			os.Remove(dstName)
+		}
+	}()
+	src, err := os.Open(tmp)
+	if err != nil {
+		return "", false, err
+	}
+	_, copyErr := io.Copy(dst, src)
+	closeSrcErr := src.Close()
+	closeDstErr := dst.Close()
+	if copyErr != nil {
+		return "", false, copyErr
+	}
+	if closeSrcErr != nil {
+		return "", false, closeSrcErr
+	}
+	if closeDstErr != nil {
+		return "", false, closeDstErr
+	}
+	if err := os.Rename(dstName, cache); err != nil {
+		return "", false, err
+	}
+	cleanup = false
+	return cache, false, nil
+}
+
+type savedPatchSettingsFile struct {
+	HasCfg        bool            `json:"has_cfg"`
+	HasCore       bool            `json:"has_core"`
+	Presets       PresetsState    `json:"presets"`
+	Items         BotItemsState   `json:"items"`
+	Rules         RulesState      `json:"rules"`
+	Knives        DropKnivesState `json:"knives"`
+	Difficulty    DifficultyInfo  `json:"difficulty"`
+	CustomProfile []byte          `json:"custom_profile,omitempty"`
+	CustomActive  bool            `json:"custom_active"`
+	ActiveProfile []byte          `json:"active_profile,omitempty"`
+	ActivePresent bool            `json:"active_present"`
+}
+
+func savedPatchSettingsPath(stateDir string) string {
+	return filepath.Join(stateDir, "upstream-patch-settings.json")
+}
+
+func writeSavedPatchSettings(stateDir string, s savedPatchSettings) error {
+	data, err := json.MarshalIndent(savedPatchSettingsFile{
+		HasCfg:        s.hasCfg,
+		HasCore:       s.hasCore,
+		Presets:       s.presets,
+		Items:         s.items,
+		Rules:         s.rules,
+		Knives:        s.knives,
+		Difficulty:    s.difficulty,
+		CustomProfile: s.customProfile,
+		CustomActive:  s.customActive,
+		ActiveProfile: s.activeProfile,
+		ActivePresent: s.activePresent,
+	}, "", "  ")
+	if err != nil {
+		return err
+	}
+	return WriteFileAtomic(savedPatchSettingsPath(stateDir), data, 0o644)
+}
+
+func loadSavedPatchSettings(stateDir, recorded string) (savedPatchSettings, bool, error) {
+	if stateDir == "" {
+		return savedPatchSettings{}, false, nil
+	}
+	data, err := os.ReadFile(savedPatchSettingsPath(stateDir))
+	if errors.Is(err, os.ErrNotExist) {
+		return savedPatchSettings{}, false, nil
+	}
+	if err != nil {
+		return savedPatchSettings{}, false, err
+	}
+	var f savedPatchSettingsFile
+	if err := json.Unmarshal(data, &f); err != nil {
+		return savedPatchSettings{}, false, err
+	}
+	return savedPatchSettings{
+		hasCfg:        f.HasCfg,
+		hasCore:       f.HasCore,
+		presets:       f.Presets,
+		items:         f.Items,
+		rules:         f.Rules,
+		knives:        f.Knives,
+		difficulty:    f.Difficulty,
+		mode:          ModeInfo{Current: "bots"},
+		customProfile: f.CustomProfile,
+		stateDir:      stateDir,
+		recorded:      recorded,
+		customActive:  f.CustomActive,
+		activeProfile: f.ActiveProfile,
+		activePresent: f.ActivePresent,
+	}, true, nil
+}
+
+func removeSavedPatchSettings(stateDir string) error {
+	err := os.Remove(savedPatchSettingsPath(stateDir))
+	if errors.Is(err, os.ErrNotExist) {
+		return nil
+	}
+	return err
+}
+
 type PatchInstallResult struct {
 	BackupCount           int
 	BackupDir             string
@@ -586,6 +745,9 @@ func InstallUpstreamPatchWithCustom(ctx context.Context, csgo string, entry Cata
 	if err := preflightInstall(csgo, entry); err != nil {
 		return result, err
 	}
+	if err := gatePatchInstallMode(csgo); err != nil {
+		return result, err
+	}
 	totalFiles := sumCatalogSizes(entry.Files)
 	total := entry.Asset.Size + 2*totalFiles
 	download := func(done, _ int64) {
@@ -593,11 +755,13 @@ func InstallUpstreamPatchWithCustom(ctx context.Context, csgo string, entry Cata
 			progress(done, total)
 		}
 	}
-	zipPath, err := DownloadPatchArchive(ctx, entry, download)
+	zipPath, temporary, err := ensurePatchArchive(ctx, stateDir, entry, download)
 	if err != nil {
 		return result, err
 	}
-	defer os.Remove(zipPath)
+	if temporary {
+		defer os.Remove(zipPath)
+	}
 	return installPatchArchiveCore(csgo, entry, installedEntry, zipPath, stateDir, recorded, func(done int64) {
 		if progress != nil {
 			progress(entry.Asset.Size+done, total)
@@ -618,6 +782,9 @@ func InstallPatchArchiveWithCustom(csgo string, entry CatalogEntry, installedEnt
 		return result, err
 	}
 	if err := preflightInstall(csgo, entry); err != nil {
+		return result, err
+	}
+	if err := gatePatchInstallMode(csgo); err != nil {
 		return result, err
 	}
 	total := 2 * sumCatalogSizes(entry.Files)
@@ -709,9 +876,19 @@ func installPatchArchiveCore(csgo string, entry CatalogEntry, installedEntry *Ca
 		return result, err
 	}
 	defer os.RemoveAll(stage)
-	settings, err := capturePatchSettings(csgo, stateDir, recorded)
-	if err != nil {
-		return result, err
+	var settings savedPatchSettings
+	var restoreSaved bool
+	if stateDir != "" {
+		settings, restoreSaved, err = loadSavedPatchSettings(stateDir, recorded)
+		if err != nil {
+			return result, err
+		}
+	}
+	if !restoreSaved {
+		settings, err = capturePatchSettings(csgo, stateDir, recorded)
+		if err != nil {
+			return result, err
+		}
 	}
 	var done int64
 	err = extractCatalogArchive(archivePath, entry, stage, func(f CatalogFile) {
@@ -804,6 +981,11 @@ func installPatchArchiveCore(csgo string, entry CatalogEntry, installedEntry *Ca
 		tx.finish()
 	} else if err := os.RemoveAll(snap.dir); err != nil {
 		log.Printf("remove install snapshot: %v", err)
+	}
+	if restoreSaved {
+		if err := removeSavedPatchSettings(stateDir); err != nil {
+			log.Printf("remove saved patch settings: %v", err)
+		}
 	}
 	return result, nil
 }

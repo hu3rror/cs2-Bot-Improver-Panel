@@ -33,7 +33,7 @@ func TestInstallWritesVersionedManifestOwnershipAndBackups(t *testing.T) {
 	csgo := writeTestCS2Tree(t)
 	writeTestModules(t, csgo)
 	stateDir, tmpRoot := manifestTestState(t)
-	originalGameInfo := []byte("original gameinfo")
+	originalGameInfo := []byte(testBotsGameInfo)
 	originalDLL := []byte{0x01, 0x02, 0x03, 0x04}
 	if err := os.WriteFile(filepath.Join(csgo, "gameinfo.gi"), originalGameInfo, 0o644); err != nil {
 		t.Fatal(err)
@@ -168,7 +168,7 @@ func TestInstallVerificationFailureRestoresStateAndRemovesBackups(t *testing.T) 
 	csgo := writeTestCS2Tree(t)
 	writeTestModules(t, csgo)
 	stateDir, _ := manifestTestState(t)
-	originalGameInfo := []byte("original gameinfo")
+	originalGameInfo := []byte(testBotsGameInfo)
 	if err := os.WriteFile(filepath.Join(csgo, "gameinfo.gi"), originalGameInfo, 0o644); err != nil {
 		t.Fatal(err)
 	}

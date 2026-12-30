@@ -419,5 +419,6 @@
   "skins.uninstallFeatureAction": "關閉本機皮膚功能也會解除安裝本機皮膚外掛並停用 Bot 載入偏好。皮膚記錄、上游修補、共用執行環境與非受管檔案都會保留。",
   "skins.uninstallPreferenceAction": "停用 Bot 載入偏好會解除安裝本機皮膚外掛，但本機皮膚功能維持開啟。皮膚記錄、上游修補、共用執行環境與非受管檔案都會保留。",
   "knives.info": "選擇刀具和觸發鍵。進入遊戲後按該鍵即可掉落所選刀具。變更會立即儲存到面板和三份電腦人設定檔。綁定使用 subclass_create，並寫入 mp_drop_knife_enable。",
-  "skins.featureInfo": "先開啟本機皮膚功能，再安裝本機皮膚外掛。皮膚記錄仍可編輯。"
+  "skins.featureInfo": "先開啟本機皮膚功能，再安裝本機皮膚外掛。皮膚記錄仍可編輯。",
+  "upstream.installRequiresBots": "請先將遊戲模式切換到與電腦人對戰，再安裝或更新 Upstream patch。"
 }

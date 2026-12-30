@@ -419,5 +419,6 @@
   "skins.uninstallFeatureAction": "Vypnutím funkce lokálních skinů se také odinstaluje místní plugin skinů a vypne preference načítání v režimu Bot. Záznamy skinů, Upstream patch, sdílený runtime a nepatřičné soubory zůstanou zachovány.",
   "skins.uninstallPreferenceAction": "Vypnutím preference načítání v režimu Bot se odinstaluje místní plugin skinů a funkce lokálních skinů zůstane zapnutá. Záznamy skinů, Upstream patch, sdílený runtime a nepatřičné soubory zůstanou zachovány.",
   "knives.info": "Vyberte nože a spouštěcí klávesu. Ve hře ji stiskněte pro upuštění nožů. Změny se okamžitě uloží do panelu a všech tří konfigurací botů. Vazba používá subclass_create a zapíše mp_drop_knife_enable.",
-  "skins.featureInfo": "Zapněte Lokální skiny před instalací místního pluginu skinů. Záznamy skinů zůstávají upravitelné."
+  "skins.featureInfo": "Zapněte Lokální skiny před instalací místního pluginu skinů. Záznamy skinů zůstávají upravitelné.",
+  "upstream.installRequiresBots": "Switch Game mode to Play against bots before installing or updating the Upstream patch."
 }
