@@ -690,6 +690,12 @@ func (a *App) localSkinsPluginCard() {
 				plugin := a.localSkins.Get().Plugin
 				return !a.localSkinsFeature.Get() || a.localSkinsInstalling.Get() || a.localSkinsUninstalling.Get() || a.localSkinsCS2Running() || (a.localSkinsFeature.Get() && a.localSkinsEnable.Get() && !plugin.Installed)
 			}).OnChange(func() { a.localSkinsEnableChanged() })
+			ui.Text(func() string {
+				if a.localSkinsEnable.Get() {
+					return a.T("skins.statusEnabled")
+				}
+				return a.T("skins.statusDisabled")
+			}).Style(s.Of(smallStyle(), s.TextColor(s.Palette.TextMuted)))
 		})
 		ui.Show(func() bool {
 			return a.localSkinsFeature.Get() && a.localSkinsEnable.Get() && !a.localSkins.Get().Plugin.Installed
@@ -722,8 +728,11 @@ func (a *App) localSkinsPluginCard() {
 			})
 		})
 		ui.Show(func() bool { return a.localSkins.Get().Plugin.Installed }, func() {
-			ui.Row().Style(s.Align(s.Center)).Children(func() {
+			ui.Row().Style(s.Gap(currentTheme().Space(2)), s.Align(s.Center)).Children(func() {
 				ui.Box().Style(s.Grow(1))
+				ui.Show(func() bool { return a.localSkinsCS2Running() }, func() {
+					ui.Text(a.T("skins.uninstallCs2Running")).Style(s.Of(smallStyle(), s.TextColor(s.Palette.Warning)))
+				})
 				ui.Button(a.T("skins.uninstall")).Disabled(func() bool {
 					return !a.localSkinsFeature.Get() || a.localSkinsInstalling.Get() || a.localSkinsUninstalling.Get() || a.localSkinsCS2Running()
 				}).OnClick(func() { a.openLocalSkinsUninstall() })

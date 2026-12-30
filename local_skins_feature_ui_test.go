@@ -308,6 +308,53 @@ func TestLocalSkinsOverviewStatesAndNavigation(t *testing.T) {
 	})
 }
 
+func TestLocalSkinsShowsExplicitBotLoadPreferenceStatus(t *testing.T) {
+	t.Run("preference off", func(t *testing.T) {
+		a, _, _, _, _ := newLocalSkinsFeatureSeam(t, "bots", true, false, true, false)
+		a.refresh(true)
+		tt := localSkinsFeatureTester(a)
+		openLocalSkins(t, a, tt)
+		if !tt.HasText(a.T("skins.statusDisabled")) {
+			t.Fatalf("disabled preference status missing: %v", tt.Texts())
+		}
+	})
+
+	t.Run("preference on", func(t *testing.T) {
+		a, _, st, _, _ := newLocalSkinsFeatureSeam(t, "bots", true, true, true, false)
+		st.enabled = false
+		a.refreshLocalSkins(false)
+		tt := localSkinsFeatureTester(a)
+		openLocalSkins(t, a, tt)
+		if !tt.HasText(a.T("skins.statusEnabled")) {
+			t.Fatalf("enabled preference status missing: %v", tt.Texts())
+		}
+	})
+}
+
+func TestLocalSkinsUninstallShowsCloseCS2HintNearDisabledButton(t *testing.T) {
+	a, _, st, _, _ := newLocalSkinsFeatureSeam(t, "bots", true, true, true, true)
+	a.refresh(true)
+	tt := localSkinsFeatureTester(a)
+	openLocalSkins(t, a, tt)
+	info, ok := tt.AccessByRole(ui.RoleButton, a.T("skins.uninstall"))
+	if !ok {
+		t.Fatalf("uninstall button missing: %v", tt.Texts())
+	}
+	if !info.Disabled {
+		t.Fatalf("uninstall button enabled while CS2 running: %v", tt.Texts())
+	}
+	if !tt.HasText(a.T("skins.uninstallCs2Running")) {
+		t.Fatalf("uninstall CS2 hint missing on page: %v", tt.Texts())
+	}
+	if err := tt.Click(a.T("skins.uninstall")); err != nil {
+		t.Fatalf("click disabled uninstall: %v", err)
+	}
+	tt.Frame()
+	if a.localSkinsUninstallOpen.Peek() || st.uninstallCalls != 0 {
+		t.Fatalf("uninstall opened=%v calls=%d", a.localSkinsUninstallOpen.Peek(), st.uninstallCalls)
+	}
+}
+
 func TestLocalSkinsStartupAndFeatureToggleReconcile(t *testing.T) {
 	t.Run("startup Bot desired load installs", func(t *testing.T) {
 		a, _, st, cfgPath, _ := newLocalSkinsFeatureSeam(t, "bots", true, true, false, false)
@@ -652,7 +699,7 @@ func TestLocalSkinsUninstallButtonTurnsOffBotLoadPreference(t *testing.T) {
 	}
 }
 
-func TestLocalSkinsCancelDuringUninstallKeepsActualState(t *testing.T) {
+func TestLocalSkinsUninstallInProgressKeepsDialogOpenWithoutCancel(t *testing.T) {
 	a, _, st, cfgPath, _ := newLocalSkinsFeatureSeam(t, "bots", true, true, true, false)
 	a.refresh(true)
 	tt := localSkinsFeatureTester(a)
@@ -681,12 +728,15 @@ func TestLocalSkinsCancelDuringUninstallKeepsActualState(t *testing.T) {
 	case <-time.After(2 * time.Second):
 		t.Fatal("uninstall did not start")
 	}
-	if err := tt.Click(a.T("updates.cancel")); err != nil {
-		t.Fatalf("cancel in-progress uninstall: %v", err)
-	}
 	tt.Frame()
-	if a.localSkinsUninstallOpen.Peek() {
-		t.Fatal("cancel did not close uninstall dialog")
+	if !a.localSkinsUninstallOpen.Peek() {
+		t.Fatal("uninstall dialog closed while uninstalling")
+	}
+	if tt.HasText(a.T("updates.cancel")) {
+		t.Fatalf("cancel offered while uninstalling: %v", tt.Texts())
+	}
+	if !tt.HasText(a.T("skins.uninstallProgress")) {
+		t.Fatalf("uninstall progress missing: %v", tt.Texts())
 	}
 	if !a.localSkinsFeature.Peek() || a.localSkinsEnable.Peek() || !a.localSkinsUninstalling.Peek() || !st.installed {
 		t.Fatalf("state while uninstalling feature=%v pref=%v uninstalling=%v installed=%v", a.localSkinsFeature.Peek(), a.localSkinsEnable.Peek(), a.localSkinsUninstalling.Peek(), st.installed)
@@ -699,14 +749,25 @@ func TestLocalSkinsCancelDuringUninstallKeepsActualState(t *testing.T) {
 		t.Fatalf("saved during uninstall = %+v", saved)
 	}
 	close(gate)
-	drainLocalSkinsFeatureUI(t, a, q, "cancelled uninstall completion", func() bool {
+	drainLocalSkinsFeatureUI(t, a, q, "uninstall completion", func() bool {
 		return st.uninstallCalls == 1 && !a.localSkinsUninstalling.Peek() && a.localSkinsUninstallResult.Peek() != nil && q.pending() == 0
 	})
-	if a.localSkinsUninstallOpen.Peek() {
-		t.Fatal("cancelled dialog reopened after uninstall completed")
+	tt.Frame()
+	if !a.localSkinsUninstallOpen.Peek() {
+		t.Fatal("uninstall dialog closed before result acknowledgement")
+	}
+	if !tt.HasText(a.T("skins.uninstallSuccess")) {
+		t.Fatalf("uninstall result missing: %v", tt.Texts())
 	}
 	if st.installed {
 		t.Fatal("plugin still installed after uninstall completed")
+	}
+	if err := tt.Click(a.T("common.ok")); err != nil {
+		t.Fatalf("close uninstall result: %v", err)
+	}
+	tt.Frame()
+	if a.localSkinsUninstallOpen.Peek() {
+		t.Fatal("uninstall dialog did not close after OK")
 	}
 	saved, err = core.LoadConfig(cfgPath)
 	if err != nil {

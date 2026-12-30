@@ -192,7 +192,6 @@ func (a *App) restoreLocalSkinsPreviousState() {
 
 func (a *App) cancelLocalSkinsUninstall() {
 	if a.localSkinsUninstalling.Peek() {
-		a.localSkinsUninstallOpen.Set(false)
 		return
 	}
 	a.restoreLocalSkinsPreviousState()
@@ -317,19 +316,12 @@ func (a *App) localSkinsUninstallDialog() {
 			ui.Show(a.localSkinsUninstalling, func() {
 				ui.Text(a.T("skins.uninstallProgress"))
 				ui.ProgressBar(func() float64 { return a.localSkinsUninstallProgress.Get() }).Label(a.T("skins.uninstallProgress"))
-				ui.Row().Style(s.Align(s.Center)).Children(func() {
-					ui.Box().Style(s.Grow(1))
-					ui.Button(a.T("updates.cancel")).OnClick(func() { a.cancelLocalSkinsUninstall() })
-				})
 			})
 			ui.Show(func() bool { return a.localSkinsUninstallResult.Get() == nil && !a.localSkinsUninstalling.Get() }, func() {
 				ui.Dynamic(func() {
 					inspection := a.localSkins.Get()
-					running := a.localSkinsCS2Running()
-					eligible := inspection.Plugin.Installed && !running
-					if running {
-						ui.Text(a.T("skins.uninstallCs2Running")).Style(danger)
-					} else if inspection.Plugin.Installed {
+					eligible := inspection.Plugin.Installed
+					if inspection.Plugin.Installed {
 						ui.Text(a.T("skins.uninstallConfirm"))
 						if a.localSkinsUninstallAction == "feature" {
 							ui.Text(a.T("skins.uninstallFeatureAction"))
