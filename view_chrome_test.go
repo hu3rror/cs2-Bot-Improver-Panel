@@ -137,12 +137,12 @@ func TestSidebarNavigationUsesMygoSidebar(t *testing.T) {
 		t.Fatalf("sidebar is not exposed as a tree: %v", tt.AccessAll())
 	}
 	pageLabels := map[string]string{
-		a.T("nav.overview"):   pageDashboard,
-		a.T("pre.dropKnives"): pagePresets,
-		a.T("bi.title"):       pageItems,
-		a.T("rules.title"):    pageRules,
-		a.T("cmd.title"):      pageCommands,
-		a.T("set.title"):      pageSettings,
+		a.T("nav.play"):     pageDashboard,
+		a.T("nav.gameplay"): pageGameplay,
+		a.T("bi.title"):     pageItems,
+		a.T("skins.title"):  pageLocalSkins,
+		a.T("nav.commands"): pageCommands,
+		a.T("nav.settings"): pageSettings,
 	}
 	for label := range pageLabels {
 		if _, ok := tt.AccessByRole(ui.RoleTreeItem, label); !ok {
@@ -157,32 +157,32 @@ func TestSidebarNavigationUsesMygoSidebar(t *testing.T) {
 		}
 		return info.Selected
 	}
-	if !selected(a.T("nav.overview")) || selected(a.T("set.title")) {
-		t.Fatalf("initial sidebar selection is wrong: overview=%v settings=%v", selected(a.T("nav.overview")), selected(a.T("set.title")))
+	if !selected(a.T("nav.play")) || selected(a.T("nav.settings")) {
+		t.Fatalf("initial sidebar selection is wrong: play=%v settings=%v", selected(a.T("nav.play")), selected(a.T("nav.settings")))
 	}
 
-	if err := tt.Click(a.T("pre.dropKnives")); err != nil {
-		t.Fatalf("click Drop Knives: %v", err)
+	if err := tt.Click(a.T("nav.gameplay")); err != nil {
+		t.Fatalf("click Gameplay: %v", err)
 	}
 	tt.Frame()
-	if a.page.Peek() != pagePresets || !selected(a.T("pre.dropKnives")) || selected(a.T("nav.overview")) {
-		t.Fatalf("click did not switch page: page=%q selected=%v", a.page.Peek(), selected(a.T("pre.dropKnives")))
+	if a.page.Peek() != pageGameplay || !selected(a.T("nav.gameplay")) || selected(a.T("nav.play")) {
+		t.Fatalf("click did not switch page: page=%q selected=%v", a.page.Peek(), selected(a.T("nav.gameplay")))
 	}
 
-	if err := tt.Click(a.T("nav.overview")); err != nil {
-		t.Fatalf("click Overview: %v", err)
+	if err := tt.Click(a.T("nav.play")); err != nil {
+		t.Fatalf("click Play: %v", err)
 	}
 	for _, step := range []struct {
 		key  ui.Key
 		want string
 		item string
 	}{
-		{ui.KeyEnd, pageSettings, a.T("set.title")},
-		{ui.KeyHome, pageDashboard, a.T("nav.overview")},
-		{ui.KeyDown, pagePresets, a.T("pre.dropKnives")},
+		{ui.KeyEnd, pageSettings, a.T("nav.settings")},
+		{ui.KeyHome, pageDashboard, a.T("nav.play")},
+		{ui.KeyDown, pageGameplay, a.T("nav.gameplay")},
 		{ui.KeyDown, pageItems, a.T("bi.title")},
-		{ui.KeyUp, pagePresets, a.T("pre.dropKnives")},
-		{ui.KeyP, pageSettings, a.T("set.title")},
+		{ui.KeyUp, pageGameplay, a.T("nav.gameplay")},
+		{ui.KeyS, pageSettings, a.T("nav.settings")},
 	} {
 		tt.Key(0, step.key)
 		if a.page.Peek() != step.want {
@@ -197,7 +197,7 @@ func TestSidebarNavigationUsesMygoSidebar(t *testing.T) {
 	if !ok {
 		t.Fatalf("version label missing from sidebar footer: %v", tt.Texts())
 	}
-	lastItem, _ := tt.AccessByRole(ui.RoleTreeItem, a.T("set.title"))
+	lastItem, _ := tt.AccessByRole(ui.RoleTreeItem, a.T("nav.settings"))
 	if version.Bounds.Y < lastItem.Bounds.Y+lastItem.Bounds.H {
 		t.Fatalf("version label is not below the sidebar items: version %+v, last item %+v", version.Bounds, lastItem.Bounds)
 	}

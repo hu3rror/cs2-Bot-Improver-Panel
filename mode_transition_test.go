@@ -553,10 +553,10 @@ func TestInitialModeRadioFollowsGameInfoOverStaleConfig(t *testing.T) {
 	if !a.localSkinsPlanAOpen.Peek() || enableCalls != 0 {
 		t.Fatalf("fresh enable planA=%v calls=%d", a.localSkinsPlanAOpen.Peek(), enableCalls)
 	}
-	if err := tt.Click(a.T("common.dismiss")); err != nil {
+	if err := tt.Click(a.T("skins.planAStay")); err != nil {
 		t.Fatalf("dismiss: %v", err)
 	}
-	if err := tt.Click("Overview"); err != nil {
+	if err := tt.Click("Play"); err != nil {
 		t.Fatalf("click Overview: %v", err)
 	}
 	tt.Frame()

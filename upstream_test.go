@@ -929,7 +929,7 @@ func TestSettingsRefreshesPreInstallFileBackupsOnRender(t *testing.T) {
 	if err := os.WriteFile(filepath.Join(backupDir, archiveName), []byte("archive"), 0o644); err != nil {
 		t.Fatal(err)
 	}
-	if err := tt.Click(a.T("nav.overview")); err != nil {
+	if err := tt.Click(a.T("nav.play")); err != nil {
 		t.Fatalf("click Overview: %v", err)
 	}
 	showSettingsPage(t, a, tt)

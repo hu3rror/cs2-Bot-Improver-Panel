@@ -157,10 +157,17 @@ func (a *App) localSkinsPlanADialog() {
 	ui.Dialog(a.localSkinsPlanAOpen, func(panel ui.Element) {
 		dialogColumn(panel, 440, currentTheme().Space(3)).Children(func() {
 			ui.Text(a.T("skins.planATitle")).Style(titleStyle())
-			ui.Text(a.T("skins.planABody"))
-			ui.Row().Style(s.Align(s.Center)).Children(func() {
+			ui.Text(a.T("skins.planABodyAction"))
+			ui.Row().Style(s.Gap(currentTheme().Space(2)), s.Align(s.Center)).Children(func() {
 				ui.Box().Style(s.Grow(1))
-				ui.Button(a.T("common.dismiss")).OnClick(func() { a.localSkinsPlanAOpen.Set(false) })
+				ui.Button(a.T("skins.planAStay")).OnClick(func() { a.localSkinsPlanAOpen.Set(false) })
+				ui.PrimaryButton(a.T("skins.planASwitch")).OnClick(func() {
+					a.localSkinsPlanAOpen.Set(false)
+					a.localSkinsEnable.Set(true)
+					a.syncLocalSkinsSignals()
+					a.saveConfig()
+					a.applyMode(1)
+				})
 			})
 		})
 	})

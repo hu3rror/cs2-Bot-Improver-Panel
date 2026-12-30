@@ -64,23 +64,21 @@ func tinyStyle() s.Attr {
 }
 
 const (
-	pageDashboard  = "dashboard"
-	pagePresets    = "presets"
+	pageDashboard  = "play"
+	pageGameplay   = "gameplay"
 	pageItems      = "items"
 	pageLocalSkins = "local_skins"
-	pageRules      = "rules"
 	pageCommands   = "commands"
 	pageSettings   = "settings"
 )
 
 var pageTitles = map[string]string{
-	pageDashboard:  "nav.overview",
-	pagePresets:    "pre.dropKnives",
+	pageDashboard:  "nav.play",
+	pageGameplay:   "nav.gameplay",
 	pageItems:      "bi.title",
 	pageLocalSkins: "skins.title",
-	pageRules:      "rules.title",
 	pageCommands:   "cmd.title",
-	pageSettings:   "set.title",
+	pageSettings:   "nav.settings",
 }
 
 func (a *App) view() {
@@ -110,6 +108,8 @@ func (a *App) view() {
 		a.localSkinsUninstallDialog()
 		a.localSkinsLegacyDialog()
 		a.customGuardDialog()
+		a.rulesResetDialog()
+		a.botSkinsConfirmDialog()
 	})
 }
 
@@ -145,13 +145,12 @@ func (a *App) sidebar() {
 	t := currentTheme()
 	ui.Column().Style(s.Of(s.Width(196), s.NoShrink(true), s.Align(s.Stretch), s.Background(s.Palette.Surface))).Children(func() {
 		ui.Sidebar(a.page, func() {
-			ui.SidebarItem(pageDashboard, nil, a.T("nav.overview"))
-			ui.SidebarItem(pagePresets, nil, a.T("pre.dropKnives"))
+			ui.SidebarItem(pageDashboard, nil, a.T("nav.play"))
+			ui.SidebarItem(pageGameplay, nil, a.T("nav.gameplay"))
 			ui.SidebarItem(pageItems, nil, a.T("bi.title"))
 			ui.SidebarItem(pageLocalSkins, nil, a.T("skins.title"))
-			ui.SidebarItem(pageRules, nil, a.T("rules.title"))
-			ui.SidebarItem(pageCommands, nil, a.T("cmd.title"))
-			ui.SidebarItem(pageSettings, nil, a.T("set.title"))
+			ui.SidebarItem(pageCommands, nil, a.T("nav.commands"))
+			ui.SidebarItem(pageSettings, nil, a.T("nav.settings"))
 		}).Style(s.Grow(1))
 		ui.Text("v" + a.version()).Style(s.Of(smallStyle(), s.TextColor(s.Palette.TextMuted), s.Padding(t.Space(2), t.Space(3))))
 	})
@@ -395,14 +394,12 @@ func (a *App) content() {
 					return
 				}
 				switch a.page.Get() {
-				case pagePresets:
-					a.dropKnivesPage()
+				case pageGameplay:
+					a.gameplayPage()
 				case pageItems:
 					a.itemsPage()
 				case pageLocalSkins:
 					a.localSkinsPage()
-				case pageRules:
-					a.rulesPage()
 				case pageCommands:
 					a.commandsPage()
 				default:
@@ -415,6 +412,7 @@ func (a *App) content() {
 
 func (a *App) dashboardPage() {
 	ui.Column().Style(sectionStyle()).Children(func() {
+		a.playReadinessCard()
 		a.modeCard()
 		a.difficultyCard()
 		a.aimCard()
@@ -567,8 +565,10 @@ func (a *App) modeCard() {
 				OnChange(func() { a.applyMode(a.modeIdx.Peek()) })
 			ui.PrimaryButton(a.T("mode.launch")).OnClick(func() { a.launch() })
 		})
-		ui.Show(func() bool { return a.currentMode() == "bots" }, func() {
-			ui.Dynamic(func() { a.overviewLocalSkinsRow() })
+		ui.Dynamic(func() {
+			if a.currentMode() == "bots" {
+				a.overviewLocalSkinsRow()
+			}
 		})
 	})
 }
@@ -586,6 +586,7 @@ func (a *App) overviewLocalSkinsRow() {
 				}
 				return !installed
 			}).OnChange(func() { a.localSkinsOverviewChanged() })
+			ui.Text(a.T("skins.featureEnable"))
 			if feature && pref && !installed {
 				ui.Text(a.T("skins.statusNotInstalled")).Style(s.Of(smallStyle(), s.TextColor(s.Palette.Warning)))
 			}

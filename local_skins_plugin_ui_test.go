@@ -88,8 +88,11 @@ func TestLocalSkinsEnableOnlineShowsPlanAAndLeavesCheckboxOff(t *testing.T) {
 	if a.localSkinsPlanAOpen.Peek() != true {
 		t.Fatal("Plan A dialog did not open")
 	}
-	if !tt.HasText(a.T("skins.planATitle")) || !tt.HasText(a.T("skins.planABody")) {
+	if !tt.HasText(a.T("skins.planATitle")) || !tt.HasText(a.T("skins.planABodyAction")) {
 		t.Fatalf("Plan A text missing: %v", tt.Texts())
+	}
+	if _, ok := tt.AccessByRole(ui.RoleButton, a.T("skins.planASwitch")); !ok {
+		t.Fatalf("Plan A switch button missing: %v", tt.Texts())
 	}
 	if a.localSkinsEnable.Peek() {
 		t.Fatal("checkbox stayed on in Online mode")
@@ -100,7 +103,7 @@ func TestLocalSkinsEnableOnlineShowsPlanAAndLeavesCheckboxOff(t *testing.T) {
 	if *calls != 0 {
 		t.Fatalf("service called %d times", *calls)
 	}
-	if err := tt.Click(a.T("common.dismiss")); err != nil {
+	if err := tt.Click(a.T("skins.planAStay")); err != nil {
 		t.Fatalf("dismiss: %v", err)
 	}
 	tt.Frame()

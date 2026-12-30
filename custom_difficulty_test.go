@@ -86,7 +86,7 @@ func TestCustomDifficultyUnavailableWithoutBaselinePair(t *testing.T) {
 		t.Fatal(err)
 	}
 	_, a := newCustomDifficultyApp(t, csgo, "Medium", "")
-	tt := ui.NewTester(a.view, 980, 700)
+	tt := ui.NewTester(a.view, 980, 900)
 	tt.Frame()
 	info, ok := tt.AccessByRole(ui.RoleRadio, a.T("diff.custom"))
 	if !ok || !info.Disabled {
@@ -108,7 +108,7 @@ func TestCustomDifficultyPreviewExplicitApplyAndPersistence(t *testing.T) {
 	}
 	cfgPath, a := newCustomDifficultyApp(t, csgo, "Medium", "")
 	stateDir := filepath.Dir(cfgPath)
-	tt := ui.NewTester(a.view, 980, 700)
+	tt := ui.NewTester(a.view, 980, 900)
 	tt.Frame()
 	if err := tt.Click(a.T("diff.custom")); err != nil {
 		t.Fatalf("click Custom: %v", err)
@@ -224,7 +224,7 @@ func TestCustomDifficultyPreviewExplicitApplyAndPersistence(t *testing.T) {
 	}
 
 	b := reopenCustomDifficultyApp(t, cfgPath)
-	bt := ui.NewTester(b.view, 980, 700)
+	bt := ui.NewTester(b.view, 980, 900)
 	bt.Frame()
 	if b.cfg.Difficulty != core.CustomDifficultyLevel {
 		t.Fatalf("applied Custom choice lost on reopen: %q", b.cfg.Difficulty)
@@ -254,7 +254,7 @@ func TestCustomDifficultyPreviewExplicitApplyAndPersistence(t *testing.T) {
 	}
 
 	c := reopenCustomDifficultyApp(t, cfgPath)
-	ct := ui.NewTester(c.view, 980, 700)
+	ct := ui.NewTester(c.view, 980, 900)
 	ct.Frame()
 	if err := ct.Click(c.T("diff.custom")); err != nil {
 		t.Fatalf("click Custom after reopen: %v", err)
@@ -276,7 +276,7 @@ func TestCustomDifficultyPreviewExplicitApplyAndPersistence(t *testing.T) {
 		t.Fatalf("edited timing = %v, want 0", got)
 	}
 	d := reopenCustomDifficultyApp(t, cfgPath)
-	dt := ui.NewTester(d.view, 980, 700)
+	dt := ui.NewTester(d.view, 980, 900)
 	dt.Frame()
 	if d.cfg.Difficulty != "Low" {
 		t.Fatalf("unapplied edit changed saved tier: %q", d.cfg.Difficulty)
@@ -293,7 +293,7 @@ func TestCustomDifficultyPreviewExplicitApplyAndPersistence(t *testing.T) {
 	}
 	dt.Frame()
 	e := reopenCustomDifficultyApp(t, cfgPath)
-	et := ui.NewTester(e.view, 980, 700)
+	et := ui.NewTester(e.view, 980, 900)
 	et.Frame()
 	if e.cfg.Difficulty != core.CustomDifficultyLevel || e.diff.Get().Current != core.CustomDifficultyLevel {
 		t.Fatalf("re-applied Custom not active on reopen: cfg=%q current=%q", e.cfg.Difficulty, e.diff.Get().Current)
@@ -306,7 +306,7 @@ func TestCustomDifficultyPreviewExplicitApplyAndPersistence(t *testing.T) {
 func TestCustomDifficultyResetCurrentRangeOnly(t *testing.T) {
 	csgo := customDifficultyCSGO(t)
 	_, a := newCustomDifficultyApp(t, csgo, "Medium", "")
-	tt := ui.NewTester(a.view, 980, 700)
+	tt := ui.NewTester(a.view, 980, 900)
 	tt.Frame()
 	if err := tt.Click(a.T("diff.custom")); err != nil {
 		t.Fatal(err)
@@ -352,7 +352,7 @@ func TestCustomDifficultyDirtyGuardKeepEditingAndDiscard(t *testing.T) {
 	csgo := customDifficultyCSGO(t)
 	baselineMedium, _ := os.ReadFile(filepath.Join(csgo, "overrides", "Medium", "botprofile.vpk"))
 	cfgPath, a := newCustomDifficultyApp(t, csgo, "Medium", "")
-	tt := ui.NewTester(a.view, 980, 700)
+	tt := ui.NewTester(a.view, 980, 900)
 	tt.Frame()
 	if err := tt.Click(a.T("diff.custom")); err != nil {
 		t.Fatal(err)
@@ -462,7 +462,7 @@ func TestCustomDifficultyApplyWhileCS2RunningShowsRestartNotice(t *testing.T) {
 	t.Cleanup(func() { customCS2Running = old })
 	csgo := customDifficultyCSGO(t)
 	cfgPath, a := newCustomDifficultyApp(t, csgo, "Medium", "")
-	tt := ui.NewTester(a.view, 980, 700)
+	tt := ui.NewTester(a.view, 980, 900)
 	tt.Frame()
 	if err := tt.Click(a.T("diff.custom")); err != nil {
 		t.Fatal(err)
@@ -494,7 +494,7 @@ func TestCustomDifficultyApplyWhileCS2RunningShowsRestartNotice(t *testing.T) {
 func TestCustomDifficultyUpdateFailureReporting(t *testing.T) {
 	csgo := customDifficultyCSGO(t)
 	_, a := newCustomDifficultyApp(t, csgo, "Medium", "")
-	tt := ui.NewTester(a.view, 980, 700)
+	tt := ui.NewTester(a.view, 980, 900)
 	tt.Frame()
 	err := &core.CustomDifficultyError{
 		Class:   core.CustomErrorRecipe,
@@ -537,7 +537,7 @@ func TestCustomDifficultyUpdateFailureReporting(t *testing.T) {
 
 	b, btt := func() (*App, *ui.Tester) {
 		_, b := newCustomDifficultyApp(t, csgo, "High", "")
-		btt := ui.NewTester(b.view, 980, 700)
+		btt := ui.NewTester(b.view, 980, 900)
 		btt.Frame()
 		return b, btt
 	}()
@@ -562,7 +562,7 @@ func TestCustomDifficultyUpdateFailureReporting(t *testing.T) {
 func TestCustomDifficultyApplyWhileAlreadyActiveClearsDirtyState(t *testing.T) {
 	csgo := customDifficultyCSGO(t)
 	_, a := newCustomDifficultyApp(t, csgo, "Medium", "")
-	tt := ui.NewTester(a.view, 980, 700)
+	tt := ui.NewTester(a.view, 980, 900)
 	tt.Frame()
 	if err := tt.Click(a.T("diff.custom")); err != nil {
 		t.Fatal(err)
@@ -597,7 +597,7 @@ func TestCustomDifficultyApplyWhileAlreadyActiveClearsDirtyState(t *testing.T) {
 func TestCustomDifficultyParameterInfoIcons(t *testing.T) {
 	csgo := customDifficultyCSGO(t)
 	_, a := newCustomDifficultyApp(t, csgo, "Medium", "")
-	tt := ui.NewTester(a.view, 980, 700)
+	tt := ui.NewTester(a.view, 980, 900)
 	tt.Frame()
 	if err := tt.Click(a.T("diff.custom")); err != nil {
 		t.Fatalf("click Custom: %v", err)

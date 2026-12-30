@@ -65,6 +65,12 @@ func openLocalSkins(t *testing.T, a *App, tt *ui.Tester) {
 	if a.page.Peek() != pageLocalSkins {
 		t.Fatalf("page = %q", a.page.Peek())
 	}
+	if _, ok := tt.AccessByRole(ui.RoleButton, a.T("skins.editRecord")); ok {
+		if err := tt.Click(a.T("skins.editRecord")); err != nil {
+			t.Fatalf("open skin record editor: %v", err)
+		}
+		tt.Frame()
+	}
 }
 
 func localSkinsClickSave(t *testing.T, a *App, tt *ui.Tester) error {
@@ -72,6 +78,13 @@ func localSkinsClickSave(t *testing.T, a *App, tt *ui.Tester) error {
 	bounds := tt.Image().Bounds()
 	point := ui.Point{X: float32(bounds.Dx()) / 2, Y: float32(bounds.Dy()) / 2}
 	tt.Scroll(point, 0, 10000)
+	if _, ok := tt.AccessByRole(ui.RoleButton, a.T("skins.editRecord")); ok {
+		if err := tt.Click(a.T("skins.editRecord")); err != nil {
+			t.Fatalf("open skin record editor: %v", err)
+		}
+		tt.Frame()
+		tt.Scroll(point, 0, 10000)
+	}
 	return tt.Click(a.T("skins.save"))
 }
 

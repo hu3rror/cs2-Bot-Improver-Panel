@@ -655,11 +655,15 @@ func (a *App) localSkinsLegacyCard() {
 
 func (a *App) localSkinsFeatureCard() {
 	ui.Column().Style(cardStyle()).Children(func() {
-		ui.Text(a.T("skins.featureTitle")).Style(headingStyle())
+		ui.Row().Style(s.Align(s.Center), s.Gap(currentTheme().Space(1.5))).Children(func() {
+			ui.Text(a.T("skins.featureTitle")).Style(headingStyle())
+			infoIcon(func() string { return a.T("skins.featureInfo") })
+		})
 		ui.Row().Style(s.Gap(currentTheme().Space(2.5)), s.Align(s.Center)).Children(func() {
 			ui.Checkbox(a.localSkinsFeature, "").Label(a.T("skins.featureEnable")).Disabled(func() bool {
 				return a.localSkinsInstalling.Get() || a.localSkinsUninstalling.Get() || a.localSkinsCS2Running()
 			}).OnChange(func() { a.localSkinsFeatureChanged() })
+			ui.Text(a.T("skins.featureEnable"))
 			ui.Box().Style(s.Grow(1))
 			ui.Text(func() string {
 				if a.localSkinsFeature.Get() {
@@ -667,9 +671,6 @@ func (a *App) localSkinsFeatureCard() {
 				}
 				return a.T("skins.featureOff")
 			}).Style(s.Of(smallStyle(), s.TextColor(s.Palette.TextMuted)))
-		})
-		ui.Show(func() bool { return !a.localSkinsFeature.Get() }, func() {
-			ui.Text(a.T("skins.featureHint")).Style(s.Of(smallStyle(), s.TextColor(s.Palette.TextMuted)))
 		})
 		ui.Show(func() bool {
 			return a.localSkinsCS2Running()
@@ -686,15 +687,24 @@ func (a *App) localSkinsPluginCard() {
 			ui.Text(a.T("skins.status")).Style(s.Of(smallStyle(), s.TextColor(s.Palette.TextMuted)))
 			ui.Text(a.localSkinsPluginStatusText())
 			ui.Box().Style(s.Grow(1))
-			ui.Checkbox(a.localSkinsEnable, "").Label(a.T("skins.enable")).Disabled(func() bool {
-				plugin := a.localSkins.Get().Plugin
-				return !a.localSkinsFeature.Get() || a.localSkinsInstalling.Get() || a.localSkinsUninstalling.Get() || a.localSkinsCS2Running() || (a.localSkinsFeature.Get() && a.localSkinsEnable.Get() && !plugin.Installed)
-			}).OnChange(func() { a.localSkinsEnableChanged() })
+			ui.Show(func() bool { return a.localSkinsFeature.Get() }, func() {
+				ui.Checkbox(a.localSkinsEnable, "").Label(a.T("skins.enable")).Disabled(func() bool {
+					plugin := a.localSkins.Get().Plugin
+					return a.localSkinsInstalling.Get() || a.localSkinsUninstalling.Get() || a.localSkinsCS2Running() || (a.localSkinsEnable.Get() && !plugin.Installed)
+				}).OnChange(func() { a.localSkinsEnableChanged() })
+			})
+			ui.Show(func() bool { return !a.localSkinsFeature.Get() }, func() {
+				ui.Checkbox(a.localSkinsEnableIdle, "").Label(a.T("skins.enable")).Disabled(true)
+			})
+			ui.Text(a.T("skins.enable"))
 			ui.Text(func() string {
-				if a.localSkinsEnable.Get() {
-					return a.T("skins.statusEnabled")
+				if !a.localSkinsFeature.Get() {
+					return a.T("skins.prefFeatureOff")
 				}
-				return a.T("skins.statusDisabled")
+				if a.localSkinsEnable.Get() {
+					return a.T("skins.prefOn")
+				}
+				return a.T("skins.prefOff")
 			}).Style(s.Of(smallStyle(), s.TextColor(s.Palette.TextMuted)))
 		})
 		ui.Show(func() bool {
@@ -844,66 +854,138 @@ func (a *App) localSkinsAccountCard() {
 }
 
 func (a *App) localSkinsEquipmentCard() {
+	muted := s.Of(smallStyle(), s.TextColor(s.Palette.TextMuted))
 	ui.Column().Style(cardStyle()).Children(func() {
 		ui.Text(a.T("skins.equipment")).Style(headingStyle())
-		ui.Row().Style(s.Gap(currentTheme().Space(2.5)), s.Wrap(true), s.Align(s.Center)).Children(func() {
-			ui.SelectNamed(a.localSkinsSlot, localSkinsSlotIDs(), func(id string) string {
-				return a.T("skins.slot." + id)
-			}).Label(a.T("skins.slot")).Style(s.Width(220)).OnChange(func() {
-				a.onLocalSkinsSlotChange()
-			})
-			ui.SelectNamed(a.localSkinsPreset, func() []string {
-				return localSkinsPresetIDs(a.localSkinsSlot.Get())
-			}, func(id string) string {
-				if id == "custom" {
-					return a.T("skins.presetCustom")
-				}
-				if preset, ok := core.SkinPresetByID(id); ok {
-					return a.T("skins.preset." + preset.ID)
-				}
-				return id
-			}).Label(a.T("skins.preset")).Style(s.Width(260)).OnChange(func() {
-				a.loadLocalSkinsPresetForm()
-			})
-			ui.Segmented(a.localSkinsTeam, a.T("skins.ct"), a.T("skins.t")).Label(a.T("skins.team")).Style(s.Width(160)).OnChange(func() {
-				a.onLocalSkinsTeamChange()
-			})
-		})
-		ui.Dynamic(func() {
-			_ = a.localSkinsSlot.Get()
-			slot := a.localSkinsSlotDef()
-			ui.Dynamic(func() {
-				_ = a.localSkinsSlot.Get()
-				if slot.Kind == core.SkinSlotKindWeapon || slot.Kind == core.SkinSlotKindLoadout {
-					ui.TextInput(a.localSkinsKey).InputMethod(false).Label(a.T("skins.key")).Style(s.Width(160))
-				}
-			})
-			ui.Row().Style(s.Gap(currentTheme().Space(2.5)), s.Wrap(true), s.Align(s.Center)).Children(func() {
-				for _, field := range slot.Fields {
-					field := field
-					signal := a.localSkinsFieldSignal(field)
-					if signal == nil {
-						continue
-					}
-					if field != "nametag" && field != "hash" && field != "stickers" && field != "keychains" {
-						ui.TextInput(signal).InputMethod(false).Label(a.localSkinsFieldLabel(field)).Style(s.Width(localSkinsFieldWidth(field)))
-					} else {
-						ui.TextInput(signal).Label(a.localSkinsFieldLabel(field)).Style(s.Width(localSkinsFieldWidth(field)))
-					}
-				}
-			})
-		})
 		ui.Row().Style(s.Gap(currentTheme().Space(2)), s.Align(s.Center)).Children(func() {
-			ui.PrimaryButton(a.T("skins.save")).Disabled(func() bool {
-				return a.localSkinsSelection.Get().Selected == ""
-			}).OnClick(func() { a.saveLocalSkinsEquipment() })
+			ui.Text(a.T("skins.recordSummary")).Style(s.Of(muted, s.Grow(1)))
+			ui.Button(func() string {
+				if a.localSkinsEditorOpen.Get() {
+					return a.T("skins.hideRecord")
+				}
+				return a.T("skins.editRecord")
+			}).OnClick(func() { a.localSkinsEditorOpen.Set(!a.localSkinsEditorOpen.Get()) })
 		})
-		ui.Show(func() bool { return a.localSkinsSaved.Get() }, func() {
-			ui.Text(a.T("skins.saved")).Style(s.Of(smallStyle(), s.TextColor(s.Palette.Success)))
+		ui.Show(func() bool { return a.localSkinsEditorOpen.Get() }, func() {
+			ui.Column().Style(s.Gap(currentTheme().Space(3))).Children(func() {
+				ui.Row().Style(s.Gap(currentTheme().Space(2.5)), s.Wrap(true), s.Align(s.Center)).Children(func() {
+					ui.Column().Style(s.Gap(currentTheme().Space(1))).Children(func() {
+						ui.Text(a.T("skins.slot")).Style(s.Of(tinyStyle(), s.TextColor(s.Palette.TextMuted)))
+						ui.SelectNamed(a.localSkinsSlot, localSkinsSlotIDs(), func(id string) string {
+							return a.T("skins.slot." + id)
+						}).Label(a.T("skins.slot")).Style(s.Width(220)).OnChange(func() {
+							a.onLocalSkinsSlotChange()
+						})
+					})
+					ui.Column().Style(s.Gap(currentTheme().Space(1))).Children(func() {
+						ui.Text(a.T("skins.preset")).Style(s.Of(tinyStyle(), s.TextColor(s.Palette.TextMuted)))
+						ui.SelectNamed(a.localSkinsPreset, func() []string {
+							return localSkinsPresetIDs(a.localSkinsSlot.Get())
+						}, func(id string) string {
+							if id == "custom" {
+								return a.T("skins.presetCustom")
+							}
+							if preset, ok := core.SkinPresetByID(id); ok {
+								return a.T("skins.preset." + preset.ID)
+							}
+							return id
+						}).Label(a.T("skins.preset")).Style(s.Width(260)).OnChange(func() {
+							a.loadLocalSkinsPresetForm()
+						})
+					})
+					ui.Column().Style(s.Gap(currentTheme().Space(1))).Children(func() {
+						ui.Text(a.T("skins.team")).Style(s.Of(tinyStyle(), s.TextColor(s.Palette.TextMuted)))
+						ui.Segmented(a.localSkinsTeam, a.T("skins.ct"), a.T("skins.t")).Label(a.T("skins.team")).Style(s.Width(160)).OnChange(func() {
+							a.onLocalSkinsTeamChange()
+						})
+					})
+					infoIcon(func() string { return a.T("skins.basicHint") })
+				})
+				ui.Dynamic(func() {
+					_ = a.localSkinsSlot.Get()
+					slot := a.localSkinsSlotDef()
+					ui.Dynamic(func() {
+						_ = a.localSkinsSlot.Get()
+						if slot.Kind == core.SkinSlotKindWeapon || slot.Kind == core.SkinSlotKindLoadout {
+							ui.Column().Style(s.Gap(currentTheme().Space(1))).Children(func() {
+								ui.Text(a.localSkinsFieldLabel("key")).Style(s.Of(tinyStyle(), s.TextColor(s.Palette.TextMuted)))
+								ui.TextInput(a.localSkinsKey).InputMethod(false).Label(a.T("skins.key")).Style(s.Width(160))
+							})
+						}
+					})
+					basic := make([]string, 0, len(slot.Fields))
+					advanced := make([]string, 0, len(slot.Fields))
+					for _, field := range slot.Fields {
+						if isAdvancedLocalSkinsField(field) {
+							advanced = append(advanced, field)
+						} else {
+							basic = append(basic, field)
+						}
+					}
+					if len(basic) > 0 {
+						ui.Row().Style(s.Gap(currentTheme().Space(2.5)), s.Wrap(true), s.Align(s.Center)).Children(func() {
+							for _, field := range basic {
+								a.localSkinsFieldInput(field)
+							}
+						})
+					}
+					if len(advanced) > 0 {
+						ui.Text(a.T("skins.advancedFields")).Style(s.Of(smallStyle(), s.FontWeight(s.Semibold), s.TextColor(s.Palette.TextMuted)))
+						ui.Row().Style(s.Gap(currentTheme().Space(2.5)), s.Wrap(true), s.Align(s.Center)).Children(func() {
+							for _, field := range advanced {
+								a.localSkinsFieldInput(field)
+							}
+						})
+					}
+				})
+				ui.Row().Style(s.Gap(currentTheme().Space(2)), s.Align(s.Center)).Children(func() {
+					ui.PrimaryButton(a.T("skins.save")).Disabled(func() bool {
+						return a.localSkinsSelection.Get().Selected == ""
+					}).OnClick(func() { a.saveLocalSkinsEquipment() })
+				})
+				ui.Show(func() bool { return a.localSkinsSaved.Get() }, func() {
+					ui.Text(a.T("skins.saved")).Style(s.Of(smallStyle(), s.TextColor(s.Palette.Success)))
+				})
+				ui.Show(func() bool { return a.localSkinsRestart.Get() }, func() {
+					ui.Text(a.T("skins.restartRequired")).Style(s.Of(smallStyle(), s.TextColor(s.Palette.Warning)))
+				})
+			})
 		})
-		ui.Show(func() bool { return a.localSkinsRestart.Get() }, func() {
-			ui.Text(a.T("skins.restartRequired")).Style(s.Of(smallStyle(), s.TextColor(s.Palette.Warning)))
-		})
+	})
+}
+
+func isAdvancedLocalSkinsField(field string) bool {
+	switch field {
+	case "seed", "style", "tint", "souvenir", "hash", "stickers", "keychains", "charges", "musicId", "petId", "upgradeLevel", "uid":
+		return true
+	}
+	return false
+}
+
+func (a *App) localSkinsVisibleFieldLabel(field string) string {
+	switch field {
+	case "wear":
+		return a.T("skins.wearLabel")
+	case "stattrak":
+		return a.T("skins.stattrakLabel")
+	case "nametag":
+		return a.T("skins.nametagLabel")
+	}
+	return a.localSkinsFieldLabel(field)
+}
+
+func (a *App) localSkinsFieldInput(field string) {
+	signal := a.localSkinsFieldSignal(field)
+	if signal == nil {
+		return
+	}
+	ui.Column().Style(s.Gap(currentTheme().Space(1))).Children(func() {
+		ui.Text(a.localSkinsVisibleFieldLabel(field)).Style(s.Of(tinyStyle(), s.TextColor(s.Palette.TextMuted)))
+		input := ui.TextInput(signal)
+		if field != "nametag" && field != "hash" && field != "stickers" && field != "keychains" {
+			input = input.InputMethod(false)
+		}
+		input.Label(a.localSkinsFieldLabel(field)).Style(s.Width(localSkinsFieldWidth(field)))
 	})
 }
 

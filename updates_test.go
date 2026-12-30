@@ -118,7 +118,7 @@ func showSettingsPage(t *testing.T, a *App, tt *ui.Tester) {
 	t.Helper()
 	tt.Resize(980, 1200)
 	tt.Frame()
-	if err := tt.Click(a.T("set.title")); err != nil {
+	if err := tt.Click(a.T("nav.settings")); err != nil {
 		t.Fatalf("click Settings: %v", err)
 	}
 	tt.Frame()
@@ -292,7 +292,7 @@ func TestSettingsShowsSeparatePanelAndUpstreamUpdates(t *testing.T) {
 	a, tt := updatesTestAppWithComponents(t, svc, upstream)
 	a.checkUpdatesOnce()
 	tt.Frame()
-	if err := tt.Click("Panel settings"); err != nil {
+	if err := tt.Click("Settings"); err != nil {
 		t.Fatalf("click settings: %v", err)
 	}
 	tt.Frame()
@@ -644,7 +644,7 @@ func TestUpstreamLookupFailureHidesTagAndLinkWithoutNotice(t *testing.T) {
 	a, tt := updatesTestAppWithComponents(t, svc, upstream)
 	a.checkUpdatesOnce()
 	tt.Frame()
-	if err := tt.Click("Panel settings"); err != nil {
+	if err := tt.Click("Settings"); err != nil {
 		t.Fatalf("click settings: %v", err)
 	}
 	tt.Frame()

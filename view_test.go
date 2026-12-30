@@ -33,7 +33,7 @@ func TestViewSmoke(t *testing.T) {
 	a.refresh(true)
 	tt := ui.NewTester(a.view, 980, 700)
 	tt.Frame()
-	for _, label := range []string{"Drop Knives", "Bot loadout", "Rules", "Console commands", "Panel settings", "Overview"} {
+	for _, label := range []string{"Gameplay", "Bot loadout", "Local skins", "Commands", "Settings", "Play"} {
 		if err := tt.Click(label); err != nil {
 			t.Fatalf("click %s: %v", label, err)
 		}
@@ -262,9 +262,8 @@ func TestSkinsStartupUsesCoreJSONAndSyncsConfig(t *testing.T) {
 			if box.Disabled {
 				t.Fatal("Skins checkbox should be enabled")
 			}
-			wantTip := "FollowCS2ServerGuidelines = " + strconv.FormatBool(tc.wantGuidelines)
-			if tip := skinsTip(tt); tip != wantTip {
-				t.Fatalf("tooltip = %q, want %q", tip, wantTip)
+			if tc.wantSkins != tt.HasText(a.T("bi.guidelinesOff")) {
+				t.Fatalf("guideline warning visible = %v, want %v", tt.HasText(a.T("bi.guidelinesOff")), tc.wantSkins)
 			}
 		})
 	}
@@ -287,8 +286,8 @@ func TestSkinsRefreshTracksExternalCoreJSONEdits(t *testing.T) {
 	if !skinsBox(t, tt).Checked {
 		t.Fatal("external edit did not check Skins")
 	}
-	if tip := skinsTip(tt); tip != "FollowCS2ServerGuidelines = false" {
-		t.Fatalf("tooltip after edit = %q", tip)
+	if !tt.HasText(a.T("bi.guidelinesOff")) {
+		t.Fatalf("guideline warning after edit missing: %v", tt.Texts())
 	}
 	saved, err := core.LoadConfig(cfgPath)
 	if err != nil {
@@ -365,8 +364,8 @@ func TestSkinsUnavailableCoreJSONDisablesAndPreservesPreference(t *testing.T) {
 			if box.Checked {
 				t.Fatal("saved Skins preference was not preserved")
 			}
-			if tip := skinsTip(tt); tip != "FollowCS2ServerGuidelines = true" {
-				t.Fatalf("tooltip while unavailable = %q", tip)
+			if tt.HasText(a.T("bi.guidelinesOff")) {
+				t.Fatalf("guideline warning wrong while unavailable: %v", tt.Texts())
 			}
 
 			writeSkinsCore(t, corePath, `{"FollowCS2ServerGuidelines": false}`)
@@ -386,8 +385,8 @@ func TestSkinsUnavailableCoreJSONDisablesAndPreservesPreference(t *testing.T) {
 			if !saved.BotItems.Skins {
 				t.Fatalf("saved config not synced on recovery: %+v", saved.BotItems)
 			}
-			if tip := skinsTip(tt); tip != "FollowCS2ServerGuidelines = false" {
-				t.Fatalf("tooltip after recovery = %q", tip)
+			if !tt.HasText(a.T("bi.guidelinesOff")) {
+				t.Fatalf("guideline warning missing after recovery: %v", tt.Texts())
 			}
 		})
 	}
@@ -406,6 +405,7 @@ func TestSkinsToggleUpdatesCoreJSONAndConfig(t *testing.T) {
 		t.Fatalf("click Skins: %v", err)
 	}
 	tt.Frame()
+	clickAccessButton(t, tt, a.T("bi.skinsConfirmAction"))
 	if !skinsBox(t, tt).Checked {
 		t.Fatal("Skins not checked after toggle")
 	}
@@ -419,8 +419,8 @@ func TestSkinsToggleUpdatesCoreJSONAndConfig(t *testing.T) {
 	if !saved.BotItems.Skins {
 		t.Fatalf("skins not saved on: %+v", saved.BotItems)
 	}
-	if tip := skinsTip(tt); tip != "FollowCS2ServerGuidelines = false" {
-		t.Fatalf("tooltip after toggle = %q", tip)
+	if !tt.HasText(a.T("bi.guidelinesOff")) {
+		t.Fatalf("guideline warning missing after toggle: %v", tt.Texts())
 	}
 
 	if err := tt.Click("Weapon skins"); err != nil {
@@ -462,6 +462,7 @@ func TestSkinsFailedToggleRestoresCheckboxAndKeepsConfig(t *testing.T) {
 		t.Fatalf("click Skins: %v", err)
 	}
 	tt.Frame()
+	clickAccessButton(t, tt, a.T("bi.skinsConfirmAction"))
 	if !tt.HasText("E1032") {
 		t.Fatalf("toggle failure not reported: %v", tt.Texts())
 	}
@@ -531,6 +532,7 @@ func TestSkinsToggleWhileCS2RunningMarksPendingRestart(t *testing.T) {
 		t.Fatalf("click Skins: %v", err)
 	}
 	tt.Frame()
+	clickAccessButton(t, tt, a.T("bi.skinsConfirmAction"))
 	if got := readSkinsCore(t, corePath); !strings.Contains(got, `"FollowCS2ServerGuidelines": false`) {
 		t.Fatalf("core.json not updated: %s", got)
 	}
@@ -555,8 +557,12 @@ func TestSkinsToggleWhileCS2RunningMarksPendingRestart(t *testing.T) {
 func TestDropKnivesPendingRestartMarker(t *testing.T) {
 	a, tt, _ := issue8App(t)
 	a.pendingKnives.Set(true)
-	if err := tt.Click("Drop Knives"); err != nil {
-		t.Fatalf("click Drop Knives: %v", err)
+	if err := tt.Click(a.T("nav.gameplay")); err != nil {
+		t.Fatalf("click Gameplay: %v", err)
+	}
+	tt.Frame()
+	if err := tt.Click(a.T("gameplay.knives")); err != nil {
+		t.Fatalf("click Drop knives: %v", err)
 	}
 	tt.Frame()
 	if !tt.HasText(a.T("common.restart")) {
@@ -623,7 +629,7 @@ func commandCardsTester(t *testing.T) (*App, *ui.Tester) {
 	t.Helper()
 	a, tt, _ := issue8App(t)
 	tt.Resize(980, 1500)
-	if err := tt.Click(a.T("cmd.title")); err != nil {
+	if err := tt.Click(a.T("nav.commands")); err != nil {
 		t.Fatalf("click Commands: %v", err)
 	}
 	tt.Frame()
@@ -700,11 +706,11 @@ func TestCommandsPageCardsCopyFixedCommands(t *testing.T) {
 		{"bot_nades off", "bot_nades off"},
 	}
 	for _, tc := range cases {
-		clickAccessButton(t, tt, tc.button)
+		clickAccessButton(t, tt, a.Tf("cmd.copyButton", map[string]string{"cmd": tc.button}))
 		if got := tt.Clipboard(); got != tc.want {
 			t.Fatalf("clipboard after %q = %q, want %q", tc.button, got, tc.want)
 		}
-		if !tt.HasText(a.T("common.copied")) {
+		if !tt.HasText(a.T("cmd.copied")) {
 			t.Fatalf("copy toast missing after %q: %v", tc.button, tt.Texts())
 		}
 	}
@@ -720,7 +726,8 @@ func TestCommandsPageRestartCommandBelowConnection(t *testing.T) {
 	if !ok {
 		t.Fatalf("BOT MANAGEMENT label missing: %v", tt.Texts())
 	}
-	status, ok := tt.AccessByRole(ui.RoleButton, "status")
+	statusLabel := a.Tf("cmd.copyButton", map[string]string{"cmd": "status"})
+	status, ok := tt.AccessByRole(ui.RoleButton, statusLabel)
 	if !ok {
 		t.Fatalf("status button missing: %v", tt.AccessAll())
 	}
@@ -728,7 +735,8 @@ func TestCommandsPageRestartCommandBelowConnection(t *testing.T) {
 	if !ok {
 		t.Fatalf("restart label missing: %v", tt.Texts())
 	}
-	restart, ok := tt.AccessByRole(ui.RoleButton, "mp_restartgame 1")
+	restartButtonLabel := a.Tf("cmd.copyButton", map[string]string{"cmd": "mp_restartgame 1"})
+	restart, ok := tt.AccessByRole(ui.RoleButton, restartButtonLabel)
 	if !ok {
 		t.Fatalf("mp_restartgame 1 button missing: %v", tt.AccessAll())
 	}
@@ -749,7 +757,7 @@ func TestCommandsPageRestartCommandBelowConnection(t *testing.T) {
 	}
 	restartCount := 0
 	for _, info := range tt.AccessAll() {
-		if info.Role == ui.RoleButton && info.Name == "mp_restartgame 1" {
+		if info.Role == ui.RoleButton && info.Name == restartButtonLabel {
 			restartCount++
 			if info.Bounds.Y >= botManagement.Bounds.Y {
 				t.Fatalf("mp_restartgame 1 found in BOT MANAGEMENT: %+v", info.Bounds)
@@ -759,11 +767,11 @@ func TestCommandsPageRestartCommandBelowConnection(t *testing.T) {
 	if restartCount != 1 {
 		t.Fatalf("mp_restartgame 1 buttons = %d, want 1", restartCount)
 	}
-	clickAccessButton(t, tt, "mp_restartgame 1")
+	clickAccessButton(t, tt, restartButtonLabel)
 	if got := tt.Clipboard(); got != "mp_restartgame 1" {
 		t.Fatalf("restart clipboard = %q", got)
 	}
-	if !tt.HasText(a.T("common.copied")) {
+	if !tt.HasText(a.T("cmd.copied")) {
 		t.Fatalf("copy toast missing after restart: %v", tt.Texts())
 	}
 }
@@ -771,7 +779,7 @@ func TestCommandsPageRestartCommandBelowConnection(t *testing.T) {
 func TestCommandsPageParameterizedCommands(t *testing.T) {
 	a, tt := commandCardsTester(t)
 	for _, button := range []string{"bot_kick", "bot_add", "bot_quota"} {
-		info, ok := tt.AccessByRole(ui.RoleButton, button)
+		info, ok := tt.AccessByRole(ui.RoleButton, a.Tf("cmd.copyButton", map[string]string{"cmd": button}))
 		if !ok {
 			t.Fatalf("button %q missing: %v", button, tt.Texts())
 		}
@@ -785,27 +793,27 @@ func TestCommandsPageParameterizedCommands(t *testing.T) {
 		t.Fatalf("bot name fields = %d, want 2", len(nameFields))
 	}
 	fillTextInput(t, tt, nameFields[0], "  Alpha  ")
-	if info, _ := tt.AccessByRole(ui.RoleButton, "bot_kick"); info.Disabled {
+	if info, _ := tt.AccessByRole(ui.RoleButton, a.Tf("cmd.copyButton", map[string]string{"cmd": "bot_kick"})); info.Disabled {
 		t.Fatal("bot_kick stayed disabled after input")
 	}
-	if info, _ := tt.AccessByRole(ui.RoleButton, "bot_add"); !info.Disabled {
+	if info, _ := tt.AccessByRole(ui.RoleButton, a.Tf("cmd.copyButton", map[string]string{"cmd": "bot_add"})); !info.Disabled {
 		t.Fatal("bot_add should still be disabled before its own input")
 	}
-	clickAccessButton(t, tt, "bot_kick")
+	clickAccessButton(t, tt, a.Tf("cmd.copyButton", map[string]string{"cmd": "bot_kick"}))
 	if got := tt.Clipboard(); got != "bot_kick Alpha" {
 		t.Fatalf("bot_kick clipboard = %q", got)
 	}
-	if !tt.HasText(a.T("common.copied")) {
+	if !tt.HasText(a.T("cmd.copied")) {
 		t.Fatalf("copy toast missing after bot_kick: %v", tt.Texts())
 	}
 
 	nameFields = accessTextFields(tt, "Bot name")
 	fillTextInput(t, tt, nameFields[1], "Bravo")
-	clickAccessButton(t, tt, "bot_add")
+	clickAccessButton(t, tt, a.Tf("cmd.copyButton", map[string]string{"cmd": "bot_add"}))
 	if got := tt.Clipboard(); got != "bot_add Bravo" {
 		t.Fatalf("bot_add clipboard = %q", got)
 	}
-	if !tt.HasText(a.T("common.copied")) {
+	if !tt.HasText(a.T("cmd.copied")) {
 		t.Fatalf("copy toast missing after bot_add: %v", tt.Texts())
 	}
 
@@ -814,16 +822,16 @@ func TestCommandsPageParameterizedCommands(t *testing.T) {
 		t.Fatalf("number fields = %d, want 1", len(numberFields))
 	}
 	fillTextInput(t, tt, numberFields[0], "abc")
-	if info, _ := tt.AccessByRole(ui.RoleButton, "bot_quota"); !info.Disabled {
+	if info, _ := tt.AccessByRole(ui.RoleButton, a.Tf("cmd.copyButton", map[string]string{"cmd": "bot_quota"})); !info.Disabled {
 		t.Fatal("bot_quota accepted letters instead of staying disabled")
 	}
 	numberFields = accessTextFields(tt, "Amount")
 	fillTextInput(t, tt, numberFields[0], "5abc")
-	clickAccessButton(t, tt, "bot_quota")
+	clickAccessButton(t, tt, a.Tf("cmd.copyButton", map[string]string{"cmd": "bot_quota"}))
 	if got := tt.Clipboard(); got != "bot_quota 5" {
 		t.Fatalf("bot_quota clipboard = %q", got)
 	}
-	if !tt.HasText(a.T("common.copied")) {
+	if !tt.HasText(a.T("cmd.copied")) {
 		t.Fatalf("copy toast missing after bot_quota: %v", tt.Texts())
 	}
 }
@@ -888,7 +896,7 @@ func TestCommandsPageSplitButtonMenus(t *testing.T) {
 		if got := tt.Clipboard(); got != selection.item {
 			t.Fatalf("clipboard after %q menu item = %q", selection.item, got)
 		}
-		if !tt.HasText(a.T("common.copied")) {
+		if !tt.HasText(a.T("cmd.copied")) {
 			t.Fatalf("copy toast missing after %q menu item: %v", selection.item, tt.Texts())
 		}
 		for _, other := range items {
@@ -900,11 +908,11 @@ func TestCommandsPageSplitButtonMenus(t *testing.T) {
 }
 
 func TestCommandsPageCoordinatedBuyCopiesSelectedWeapon(t *testing.T) {
-	_, tt := commandCardsTester(t)
+	a, tt := commandCardsTester(t)
 	if _, ok := tt.AccessByRole(ui.RoleButton, "elite"); ok {
 		t.Fatalf("selected weapon should not have its own copy button: %v", tt.AccessAll())
 	}
-	clickAccessButton(t, tt, "bot_buy")
+	clickAccessButton(t, tt, a.Tf("cmd.copyButton", map[string]string{"cmd": "bot_buy"}))
 	if got := tt.Clipboard(); got != "bot_buy elite" {
 		t.Fatalf("default bot_buy clipboard = %q, want %q", got, "bot_buy elite")
 	}
@@ -922,7 +930,7 @@ func TestCommandsPageCoordinatedBuyCopiesSelectedWeapon(t *testing.T) {
 	if _, ok := tt.AccessByRole(ui.RoleButton, "ak47"); ok {
 		t.Fatalf("selected weapon should not have its own copy button: %v", tt.AccessAll())
 	}
-	clickAccessButton(t, tt, "bot_buy")
+	clickAccessButton(t, tt, a.Tf("cmd.copyButton", map[string]string{"cmd": "bot_buy"}))
 	if got := tt.Clipboard(); got != "bot_buy ak47" {
 		t.Fatalf("selected bot_buy clipboard = %q, want %q", got, "bot_buy ak47")
 	}
@@ -1075,14 +1083,14 @@ func TestStatusBarAndMissingDialog(t *testing.T) {
 	if _, ok := tt.AccessByRole(ui.RoleButton, "Show missing files"); !ok {
 		t.Fatalf("files dot should be a button in the red state: %v", tt.Texts())
 	}
-	if err := tt.Click("Panel settings"); err != nil {
+	if err := tt.Click("Settings"); err != nil {
 		t.Fatalf("click Settings: %v", err)
 	}
 	tt.Frame()
 	if tt.HasText(rel) || tt.HasText(report.Missing[0]) {
 		t.Fatalf("Settings still lists missing or misplaced files: %v", tt.Texts())
 	}
-	if err := tt.Click("Overview"); err != nil {
+	if err := tt.Click("Play"); err != nil {
 		t.Fatalf("click Overview: %v", err)
 	}
 	tt.Frame()
@@ -1193,7 +1201,7 @@ func TestEmptyDirectoryPromptExemptsCommands(t *testing.T) {
 	a.refresh(true)
 	tt := ui.NewTester(a.view, 980, 800)
 	tt.Frame()
-	for _, label := range []string{"Overview", "Drop Knives", "Bot loadout", "Rules"} {
+	for _, label := range []string{"Play", "Gameplay", "Bot loadout"} {
 		if err := tt.Click(label); err != nil {
 			t.Fatalf("click %s: %v", label, err)
 		}
@@ -1203,7 +1211,7 @@ func TestEmptyDirectoryPromptExemptsCommands(t *testing.T) {
 		}
 		settingsEntries := 0
 		for _, info := range tt.AccessAll() {
-			if info.Role == ui.RoleTreeItem && info.Name == a.T("set.title") {
+			if info.Role == ui.RoleTreeItem && info.Name == a.T("nav.settings") {
 				settingsEntries++
 			}
 		}
@@ -1211,7 +1219,7 @@ func TestEmptyDirectoryPromptExemptsCommands(t *testing.T) {
 			t.Fatalf("%s Settings entries = %d, want only sidebar: %v", label, settingsEntries, tt.Texts())
 		}
 	}
-	if err := tt.Click("Console commands"); err != nil {
+	if err := tt.Click("Commands"); err != nil {
 		t.Fatalf("click Commands: %v", err)
 	}
 	tt.Frame()
@@ -1221,7 +1229,7 @@ func TestEmptyDirectoryPromptExemptsCommands(t *testing.T) {
 	if !tt.HasText(a.T("cmd.h.gameMode")) {
 		t.Fatalf("Commands page not shown without a directory: %v", tt.Texts())
 	}
-	if err := tt.Click(a.T("set.title")); err != nil {
+	if err := tt.Click(a.T("nav.settings")); err != nil {
 		t.Fatalf("click Settings: %v", err)
 	}
 	tt.Frame()
@@ -1242,7 +1250,7 @@ func TestAppearanceSettingAppliesAndPersists(t *testing.T) {
 	a.applyTheme = func(source mygo.ThemeSource) { applied = append(applied, source) }
 	tt := ui.NewTester(a.view, 980, 900)
 	tt.Frame()
-	if err := tt.Click(a.T("set.title")); err != nil {
+	if err := tt.Click(a.T("nav.settings")); err != nil {
 		t.Fatalf("click Settings: %v", err)
 	}
 	tt.Frame()
@@ -1376,8 +1384,12 @@ func openDropKnivesPage(t *testing.T, a *App) *ui.Tester {
 	t.Helper()
 	tt := ui.NewTester(a.view, 980, 1800)
 	tt.Frame()
-	if err := tt.Click("Drop Knives"); err != nil {
-		t.Fatalf("click Drop Knives: %v", err)
+	if err := tt.Click(a.T("nav.gameplay")); err != nil {
+		t.Fatalf("click Gameplay: %v", err)
+	}
+	tt.Frame()
+	if err := tt.Click(a.T("gameplay.knives")); err != nil {
+		t.Fatalf("click Drop knives: %v", err)
 	}
 	tt.Frame()
 	return tt
@@ -1390,10 +1402,7 @@ func TestDropKnivesKeyCaptureEscapeAndFocusLoss(t *testing.T) {
 		t.Fatal(err)
 	}
 	tt := openDropKnivesPage(t, a)
-	if err := tt.Click("Bind key"); err != nil {
-		t.Fatalf("click Bind key: %v", err)
-	}
-	tt.Frame()
+	clickAccessButton(t, tt, a.T("knives.triggerKey"))
 	if !tt.HasText("Press any key…") {
 		t.Fatalf("capture state not shown: %v", tt.Texts())
 	}
@@ -1413,9 +1422,7 @@ func TestDropKnivesKeyCaptureEscapeAndFocusLoss(t *testing.T) {
 		t.Fatalf("Escape changed config: %q", after)
 	}
 
-	if err := tt.Click("Bind key"); err != nil {
-		t.Fatalf("click Bind key again: %v", err)
-	}
+	clickAccessButton(t, tt, a.T("knives.triggerKey"))
 	tt.Frame()
 	if !tt.HasText("Press any key…") {
 		t.Fatalf("capture state not shown again: %v", tt.Texts())
@@ -1442,10 +1449,10 @@ func TestDropKnivesKeyCaptureEscapeAndFocusLoss(t *testing.T) {
 func TestDropKnivesCaptureAndClearAll(t *testing.T) {
 	csgo, cfgPath, a := dropKnivesViewFixture(t, `bind kp_1 "subclass_create 500;subclass_create 503"`)
 	tt := openDropKnivesPage(t, a)
-	if err := tt.Click("Bind key"); err != nil {
-		t.Fatalf("click Bind key: %v", err)
+	clickAccessButton(t, tt, a.T("knives.triggerKey"))
+	if !tt.HasText("Press any key…") {
+		t.Fatalf("capture state not shown: %v", tt.Texts())
 	}
-	tt.Frame()
 	tt.Key(0, ui.KeyP)
 	tt.Frame()
 	if tt.HasText("Press any key…") {
@@ -1596,7 +1603,10 @@ func assertBotConfigsContain(t *testing.T, csgo string, snippets ...string) {
 
 func TestRuleNumericFieldsSaveOnFocusLoss(t *testing.T) {
 	a, tt, csgo := issue8App(t)
-	if err := tt.Click(a.T("rules.title")); err != nil {
+	if err := tt.Click(a.T("nav.gameplay")); err != nil {
+		t.Fatalf("click Gameplay: %v", err)
+	}
+	if err := tt.Click(a.T("gameplay.rules")); err != nil {
 		t.Fatalf("click rules: %v", err)
 	}
 	fillRuleInput(t, tt, a.T("rules.c4"), "55")
@@ -1625,7 +1635,10 @@ func TestRuleNumericFieldsSaveOnFocusLoss(t *testing.T) {
 
 func TestRuleNumericUnchangedValueSkipsSaveFeedback(t *testing.T) {
 	a, tt, csgo := issue8App(t)
-	if err := tt.Click(a.T("rules.title")); err != nil {
+	if err := tt.Click(a.T("nav.gameplay")); err != nil {
+		t.Fatalf("click Gameplay: %v", err)
+	}
+	if err := tt.Click(a.T("gameplay.rules")); err != nil {
 		t.Fatalf("click rules: %v", err)
 	}
 	fillRuleInput(t, tt, a.T("rules.c4"), "40")
@@ -1651,7 +1664,10 @@ func TestRuleNumericUnchangedValueSkipsSaveFeedback(t *testing.T) {
 
 func TestRulesPageHasNoApplyButtons(t *testing.T) {
 	a, tt, _ := issue8App(t)
-	if err := tt.Click(a.T("rules.title")); err != nil {
+	if err := tt.Click(a.T("nav.gameplay")); err != nil {
+		t.Fatalf("click Gameplay: %v", err)
+	}
+	if err := tt.Click(a.T("gameplay.rules")); err != nil {
 		t.Fatalf("click rules: %v", err)
 	}
 	if info, ok := tt.AccessByRole(ui.RoleButton, "Apply"); ok {
@@ -1674,7 +1690,10 @@ func TestRuleNumericInvalidInputRestoredOnFocusLoss(t *testing.T) {
 	for _, tc := range cases {
 		t.Run(tc.name, func(t *testing.T) {
 			a, tt, csgo := issue8App(t)
-			if err := tt.Click(a.T("rules.title")); err != nil {
+			if err := tt.Click(a.T("nav.gameplay")); err != nil {
+				t.Fatalf("click Gameplay: %v", err)
+			}
+			if err := tt.Click(a.T("gameplay.rules")); err != nil {
 				t.Fatalf("click rules: %v", err)
 			}
 			fillRuleInput(t, tt, a.T(tc.field), tc.value)
@@ -1698,7 +1717,10 @@ func TestRuleNumericInvalidInputRestoredOnFocusLoss(t *testing.T) {
 
 func TestRuleNumericEnterThenFocusLossDoesNotRepeatFeedback(t *testing.T) {
 	a, tt, csgo := issue8App(t)
-	if err := tt.Click(a.T("rules.title")); err != nil {
+	if err := tt.Click(a.T("nav.gameplay")); err != nil {
+		t.Fatalf("click Gameplay: %v", err)
+	}
+	if err := tt.Click(a.T("gameplay.rules")); err != nil {
 		t.Fatalf("click rules: %v", err)
 	}
 	submitRuleInput(t, tt, a.T("rules.c4"), "55")
@@ -1723,9 +1745,14 @@ func TestRuleNumericEnterThenFocusLossDoesNotRepeatFeedback(t *testing.T) {
 
 func TestRuleAndDropKnivesFeedbackRestoresInvalidInput(t *testing.T) {
 	a, tt, csgo := issue8App(t)
-	if err := tt.Click(a.T("rules.title")); err != nil {
+	if err := tt.Click(a.T("nav.gameplay")); err != nil {
+		t.Fatalf("click Gameplay: %v", err)
+	}
+	if err := tt.Click(a.T("gameplay.rules")); err != nil {
 		t.Fatalf("click rules: %v", err)
 	}
+	tt.Resize(980, 1000)
+	tt.Frame()
 	submitRuleInput(t, tt, a.T("rules.c4"), "bad")
 	if a.c4Text.Get() != "40" {
 		t.Fatalf("invalid C4 input was not restored: %q", a.c4Text.Get())
@@ -1749,7 +1776,7 @@ func TestRuleAndDropKnivesFeedbackRestoresInvalidInput(t *testing.T) {
 		t.Fatalf("molotov validation notice missing: %v", tt.Texts())
 	}
 
-	if err := tt.Click(a.T("pre.dropKnives")); err != nil {
+	if err := tt.Click(a.T("gameplay.knives")); err != nil {
 		t.Fatalf("click drop knives: %v", err)
 	}
 	if err := tt.Click(a.T("pre.enabled")); err != nil {
@@ -1776,7 +1803,10 @@ func TestInconsistentConfigWarningAndNormalization(t *testing.T) {
 	if !tt.HasText(warning) {
 		t.Fatalf("inconsistency warning missing: %v", tt.Texts())
 	}
-	if err := tt.Click(a.T("rules.title")); err != nil {
+	if err := tt.Click(a.T("nav.gameplay")); err != nil {
+		t.Fatalf("click Gameplay: %v", err)
+	}
+	if err := tt.Click(a.T("gameplay.rules")); err != nil {
 		t.Fatalf("click rules: %v", err)
 	}
 	submitRuleInput(t, tt, a.T("rules.c4"), "55")

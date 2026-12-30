@@ -247,9 +247,6 @@ func TestLocalSkinsOverviewStatesAndNavigation(t *testing.T) {
 		if a.page.Peek() != pageLocalSkins {
 			t.Fatalf("page = %q, want local skins", a.page.Peek())
 		}
-		if !tt.HasText(a.T("skins.featureHint")) {
-			t.Fatalf("feature hint missing: %v", tt.Texts())
-		}
 		pluginBox := localSkinsFeatureCheckbox(t, tt, a.T("skins.enable"))
 		if !pluginBox.Disabled {
 			t.Fatalf("plugin preference checkbox disabled=%v", pluginBox.Disabled)
@@ -314,7 +311,7 @@ func TestLocalSkinsShowsExplicitBotLoadPreferenceStatus(t *testing.T) {
 		a.refresh(true)
 		tt := localSkinsFeatureTester(a)
 		openLocalSkins(t, a, tt)
-		if !tt.HasText(a.T("skins.statusDisabled")) {
+		if !tt.HasText(a.T("skins.prefOff")) {
 			t.Fatalf("disabled preference status missing: %v", tt.Texts())
 		}
 	})
@@ -325,7 +322,7 @@ func TestLocalSkinsShowsExplicitBotLoadPreferenceStatus(t *testing.T) {
 		a.refreshLocalSkins(false)
 		tt := localSkinsFeatureTester(a)
 		openLocalSkins(t, a, tt)
-		if !tt.HasText(a.T("skins.statusEnabled")) {
+		if !tt.HasText(a.T("skins.prefOn")) {
 			t.Fatalf("enabled preference status missing: %v", tt.Texts())
 		}
 	})

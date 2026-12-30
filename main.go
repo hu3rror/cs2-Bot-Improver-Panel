@@ -27,6 +27,8 @@ type App struct {
 	cfg                            core.Config
 	notice                         *ui.Signal[string]
 	page                           *ui.Signal[string]
+	gameplayTab                    *ui.Signal[int]
+	knifeSearch                    *ui.Signal[string]
 	csgo                           *ui.Signal[string]
 	dir                            *ui.Signal[core.Directory]
 	files                          *ui.Signal[core.FilesReport]
@@ -74,6 +76,7 @@ type App struct {
 	localSkinsRestart              *ui.Signal[bool]
 	localSkinsFeature              *ui.Signal[bool]
 	localSkinsEnable               *ui.Signal[bool]
+	localSkinsEnableIdle           *ui.Signal[bool]
 	localSkinsOverview             *ui.Signal[bool]
 	localSkinsPlanAOpen            *ui.Signal[bool]
 	localSkinsInstalling           *ui.Signal[bool]
@@ -152,6 +155,9 @@ type App struct {
 	pendingBot                                                       map[string]*ui.Signal[bool]
 	capturing                                                        *ui.Signal[bool]
 	errOpen                                                          *ui.Signal[bool]
+	rulesResetOpen                                                   *ui.Signal[bool]
+	botSkinsConfirmOpen                                              *ui.Signal[bool]
+	localSkinsEditorOpen                                             *ui.Signal[bool]
 	errValue                                                         *ui.Signal[appError]
 	missingOpen                                                      *ui.Signal[bool]
 	startupCleanupDone                                               bool
@@ -209,6 +215,8 @@ func newApp(cfgPath string, cfg core.Config) *App {
 		applyTheme:                  mygo.Theme.SetSource,
 		notice:                      ui.NewSignal(""),
 		page:                        ui.NewSignal(pageDashboard),
+		gameplayTab:                 ui.NewSignal(0),
+		knifeSearch:                 ui.NewSignal(""),
 		csgo:                        ui.NewSignal(cfg.CSGOPath),
 		dir:                         ui.NewSignalFunc(core.Directory{}, equalValue[core.Directory]),
 		files:                       ui.NewSignalFunc(core.FilesReport{}, equalValue[core.FilesReport]),
@@ -256,6 +264,7 @@ func newApp(cfgPath string, cfg core.Config) *App {
 		localSkinsRestart:           ui.NewSignal(false),
 		localSkinsFeature:           ui.NewSignal(cfg.LocalSkinsFeatureEnabled),
 		localSkinsEnable:            ui.NewSignal(cfg.LocalSkinsBotLoad),
+		localSkinsEnableIdle:        ui.NewSignal(false),
 		localSkinsOverview:          ui.NewSignal(cfg.LocalSkinsFeatureEnabled && cfg.LocalSkinsBotLoad),
 		localSkinsPlanAOpen:         ui.NewSignal(false),
 		localSkinsInstalling:        ui.NewSignal(false),
@@ -338,19 +347,22 @@ func newApp(cfgPath string, cfg core.Config) *App {
 		c4Text:       ui.NewSignal(strconv.Itoa(cfg.Rules.C4Timer)),
 		molotovText:  ui.NewSignal(strconv.FormatFloat(cfg.Rules.MolotovMultiplier, 'f', -1, 64)),
 
-		pendingMode:       ui.NewSignal(cfg.Pending.Mode),
-		pendingModeTarget: cfg.Pending.ModeTarget,
-		pendingDiff:       ui.NewSignal(cfg.Pending.Difficulty),
-		pendingAim:        ui.NewSignal(cfg.Pending.Aim),
-		pendingNades:      ui.NewSignal(cfg.Pending.Nades),
-		pendingItems:      ui.NewSignal(cfg.Pending.Items),
-		pendingRules:      ui.NewSignal(cfg.Pending.Rules),
-		pendingKnives:     ui.NewSignal(cfg.Pending.Knives),
-		pendingBot:        map[string]*ui.Signal[bool]{},
-		capturing:         ui.NewSignal(false),
-		errOpen:           ui.NewSignal(false),
-		errValue:          ui.NewSignal(appError{}),
-		missingOpen:       ui.NewSignal(false),
+		pendingMode:          ui.NewSignal(cfg.Pending.Mode),
+		pendingModeTarget:    cfg.Pending.ModeTarget,
+		pendingDiff:          ui.NewSignal(cfg.Pending.Difficulty),
+		pendingAim:           ui.NewSignal(cfg.Pending.Aim),
+		pendingNades:         ui.NewSignal(cfg.Pending.Nades),
+		pendingItems:         ui.NewSignal(cfg.Pending.Items),
+		pendingRules:         ui.NewSignal(cfg.Pending.Rules),
+		pendingKnives:        ui.NewSignal(cfg.Pending.Knives),
+		pendingBot:           map[string]*ui.Signal[bool]{},
+		capturing:            ui.NewSignal(false),
+		errOpen:              ui.NewSignal(false),
+		rulesResetOpen:       ui.NewSignal(false),
+		botSkinsConfirmOpen:  ui.NewSignal(false),
+		localSkinsEditorOpen: ui.NewSignal(false),
+		errValue:             ui.NewSignal(appError{}),
+		missingOpen:          ui.NewSignal(false),
 	}
 	for _, key := range core.BotItemKeys {
 		a.pendingBot[key] = ui.NewSignal(cfg.Pending.BotItems[key])
@@ -1180,6 +1192,9 @@ func (a *App) applyC4() {
 		a.fail(err)
 		return
 	}
+	if msg := a.notice.Peek(); msg == a.T("notice.c4Invalid") || msg == a.T("notice.molotovInvalid") {
+		a.notice.Set("")
+	}
 	if core.CS2Running() {
 		a.pendingRules.Set(true)
 	} else {
@@ -1215,6 +1230,9 @@ func (a *App) applyMolotov() {
 		}
 		a.fail(err)
 		return
+	}
+	if msg := a.notice.Peek(); msg == a.T("notice.c4Invalid") || msg == a.T("notice.molotovInvalid") {
+		a.notice.Set("")
 	}
 	if core.CS2Running() {
 		a.pendingRules.Set(true)

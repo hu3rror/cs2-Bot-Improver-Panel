@@ -55,7 +55,7 @@ func openSettingsPage(t *testing.T, a *App) *ui.Tester {
 	t.Helper()
 	tt := ui.NewTester(a.view, 980, 1000)
 	tt.Frame()
-	if err := tt.Click(a.T("set.title")); err != nil {
+	if err := tt.Click(a.T("nav.settings")); err != nil {
 		t.Fatalf("click Settings: %v", err)
 	}
 	tt.Frame()
@@ -340,7 +340,7 @@ func TestPeriodicRefreshInvalidatesAndRestoresDirectory(t *testing.T) {
 	if !tt.HasText("The configured CS2 directory is not valid.") {
 		t.Fatalf("invalid directory notice not shown: %v", tt.Texts())
 	}
-	if err := tt.Click("Panel settings"); err != nil {
+	if err := tt.Click("Settings"); err != nil {
 		t.Fatalf("click Settings: %v", err)
 	}
 	tt.Frame()
