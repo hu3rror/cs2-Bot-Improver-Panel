@@ -82,7 +82,7 @@ func TestModeToggleSwitchesGameInfoAndPersistsConfig(t *testing.T) {
 		t.Fatalf("bot mode config = %+v", saved)
 	}
 
-	if err := tt.Click("Online play"); err != nil {
+	if err := tt.Click("Online mode"); err != nil {
 		t.Fatalf("click Online Mode: %v", err)
 	}
 	tt.Frame()

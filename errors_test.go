@@ -148,12 +148,12 @@ func TestLocalizedVisibleLabels(t *testing.T) {
 	a.csgo.Set("/some/csgo")
 	a.mode.Set(core.ModeInfo{OnlinePresent: true, BotsPresent: true, UserCount: 2})
 	tt.Frame()
-	if !hasAccessDescription(tt, "online file ready, bot file ready") {
+	if !hasAccessDescription(tt, "Online file ready, bot file ready") {
 		t.Fatalf("english mode info missing: %v", tt.Texts())
 	}
 	a.setLanguage("schinese")
 	tt.Frame()
-	if !hasAccessDescription(tt, "在线文件就绪，电脑玩家文件就绪") {
+	if !hasAccessDescription(tt, "在线模式文件就绪，电脑玩家文件就绪") {
 		t.Fatalf("schinese mode info missing: %v", tt.Texts())
 	}
 	for _, lang := range Languages {

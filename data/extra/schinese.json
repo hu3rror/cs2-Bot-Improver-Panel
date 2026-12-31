@@ -10,7 +10,7 @@
   "mode.desc": "在线模式保留正常游戏设置。电脑玩家模式会加载电脑玩家插件并使用 -insecure。",
   "mode.info": "游戏信息：{text}",
   "mode.separator": "，",
-  "mode.onlineReady": "在线文件就绪",
+  "mode.onlineReady": "在线模式文件就绪",
   "mode.botsReady": "电脑玩家文件就绪",
   "mode.steamUsers": "{n} 个 Steam 账号",
   "mode.noFiles": "未找到在线模式或电脑玩家模式的 gameinfo 备份。",

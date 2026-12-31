@@ -146,7 +146,7 @@ func TestOnlineModeTransitionUnlinksLocalSkinPluginAndKeepsStore(t *testing.T) {
 
 	tt := ui.NewTester(a.view, 980, 700)
 	tt.Frame()
-	if err := tt.Click("Online play"); err != nil {
+	if err := tt.Click("Online mode"); err != nil {
 		t.Fatalf("click Online Mode: %v", err)
 	}
 	tt.Frame()
@@ -226,7 +226,7 @@ func TestOnlineModeTransitionReportsUnlinkFailureWithoutRevertingSwitch(t *testi
 
 	tt := ui.NewTester(a.view, 980, 700)
 	tt.Frame()
-	if err := tt.Click("Online play"); err != nil {
+	if err := tt.Click("Online mode"); err != nil {
 		t.Fatalf("click Online Mode: %v", err)
 	}
 	tt.Frame()
@@ -280,7 +280,7 @@ func TestOnlineModeTransitionUnlinkFailureAllowsRetry(t *testing.T) {
 	}
 	tt := ui.NewTester(a.view, 980, 700)
 	tt.Frame()
-	if err := tt.Click("Online play"); err != nil {
+	if err := tt.Click("Online mode"); err != nil {
 		t.Fatalf("click Online Mode: %v", err)
 	}
 	tt.Frame()
@@ -314,7 +314,7 @@ func TestOnlineModeTransitionWithoutPluginSkipsUninstall(t *testing.T) {
 
 	tt := ui.NewTester(a.view, 980, 700)
 	tt.Frame()
-	if err := tt.Click("Online play"); err != nil {
+	if err := tt.Click("Online mode"); err != nil {
 		t.Fatalf("click Online Mode: %v", err)
 	}
 	tt.Frame()
@@ -344,7 +344,7 @@ func TestOnlineTransitionSetModeFailureKeepsSavedAndRuntimeModeConsistent(t *tes
 	setGameMode = func(string, string) error { return errors.New("set mode failed") }
 	tt := ui.NewTester(a.view, 980, 700)
 	tt.Frame()
-	if err := tt.Click("Online play"); err != nil {
+	if err := tt.Click("Online mode"); err != nil {
 		t.Fatalf("click Online Mode: %v", err)
 	}
 	tt.Frame()
@@ -427,7 +427,7 @@ func TestOnlineTransitionLaunchOptionsFailureKeepsSavedAndRuntimeModeConsistent(
 	syncAppLaunchOptions = func(*App, string) (int, error) { return 0, errors.New("launch options failed") }
 	tt := ui.NewTester(a.view, 980, 700)
 	tt.Frame()
-	if err := tt.Click("Online play"); err != nil {
+	if err := tt.Click("Online mode"); err != nil {
 		t.Fatalf("click Online Mode: %v", err)
 	}
 	tt.Frame()
@@ -461,7 +461,7 @@ func TestOnlineTransitionLaunchOptionsFailureRestoresPartialLaunchOptionWrite(t 
 	}
 	tt := ui.NewTester(a.view, 980, 700)
 	tt.Frame()
-	if err := tt.Click("Online play"); err != nil {
+	if err := tt.Click("Online mode"); err != nil {
 		t.Fatalf("click Online Mode: %v", err)
 	}
 	tt.Frame()
@@ -576,7 +576,7 @@ func TestInitialModeRadioFollowsGameInfoOverStaleConfig(t *testing.T) {
 	if _, ok := tt.AccessByRole(ui.RoleCheckBox, "Enable local skins in Bot mode"); ok {
 		t.Fatalf("local skins page exposes removed bot load preference: %v", tt.Texts())
 	}
-	if err := tt.Click("Play"); err != nil {
+	if err := tt.Click("Start"); err != nil {
 		t.Fatalf("click Overview: %v", err)
 	}
 	tt.Frame()

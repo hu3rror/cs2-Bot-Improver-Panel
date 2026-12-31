@@ -33,7 +33,7 @@ func TestViewSmoke(t *testing.T) {
 	a.refresh(true)
 	tt := ui.NewTester(a.view, 980, 700)
 	tt.Frame()
-	for _, label := range []string{"Gameplay", "Bot loadout", "Local skins", "Commands", "Settings", "Play"} {
+	for _, label := range []string{"Rules & knives", "Bot items", "Local skins", "Commands", "Settings", "Start"} {
 		if err := tt.Click(label); err != nil {
 			t.Fatalf("click %s: %v", label, err)
 		}
@@ -124,7 +124,7 @@ func skinsTip(tt *ui.Tester) string {
 func openSkinsPage(t *testing.T, tt *ui.Tester) {
 	t.Helper()
 	tt.Frame()
-	if err := tt.Click("Bot loadout"); err != nil {
+	if err := tt.Click("Bot items"); err != nil {
 		t.Fatalf("click Bot Items: %v", err)
 	}
 	tt.Frame()
@@ -669,7 +669,7 @@ func fillTextInput(t *testing.T, tt *ui.Tester, info ui.AccessInfo, value string
 
 func TestCommandsPageCardsCopyFixedCommands(t *testing.T) {
 	a, tt := commandCardsTester(t)
-	titles := []string{"MATCH MODE", "SERVER LINK", "BOT CONTROL", "ADD ROSTERS", "TEAM BUY", "AIM BEHAVIOR", "GRENADE THROWING"}
+	titles := []string{"MATCH MODE", "SERVER LINK", "BOT CONTROL", "ADD ROSTERS", "TEAM BUY", "BOT AIM TARGET", "GRENADE PRESET"}
 	texts := tt.Texts()
 	next := 0
 	for _, title := range titles {
@@ -1090,7 +1090,7 @@ func TestStatusBarAndMissingDialog(t *testing.T) {
 	if tt.HasText(rel) || tt.HasText(report.Missing[0]) {
 		t.Fatalf("Settings still lists missing or misplaced files: %v", tt.Texts())
 	}
-	if err := tt.Click("Play"); err != nil {
+	if err := tt.Click("Start"); err != nil {
 		t.Fatalf("click Overview: %v", err)
 	}
 	tt.Frame()
@@ -1201,7 +1201,7 @@ func TestEmptyDirectoryPromptExemptsCommands(t *testing.T) {
 	a.refresh(true)
 	tt := ui.NewTester(a.view, 980, 800)
 	tt.Frame()
-	for _, label := range []string{"Play", "Gameplay", "Bot loadout"} {
+	for _, label := range []string{"Start", "Rules & knives", "Bot items"} {
 		if err := tt.Click(label); err != nil {
 			t.Fatalf("click %s: %v", label, err)
 		}

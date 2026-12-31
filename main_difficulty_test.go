@@ -60,7 +60,7 @@ func TestModeFallbackSelectionUsesConfiguredMode(t *testing.T) {
 		want     string
 	}{
 		{"missing bots", "", "bots", "Play against bots"},
-		{"missing online", "", "online", "Online play"},
+		{"missing online", "", "online", "Online mode"},
 		{"unknown bots", "SearchPaths\n{\n\tGame\tcsgo/overrides/botprofile.vpk\n}\n", "bots", "Play against bots"},
 	}
 	for _, tc := range cases {

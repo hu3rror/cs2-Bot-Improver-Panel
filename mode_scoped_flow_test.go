@@ -360,7 +360,7 @@ func TestBotToOnlineUnlinksPluginAndKeepsPatch(t *testing.T) {
 	a.refresh(true)
 	tt := ui.NewTester(a.view, 1000, 1200)
 	tt.Frame()
-	if err := tt.Click("Online play"); err != nil {
+	if err := tt.Click("Online mode"); err != nil {
 		t.Fatalf("switch online: %v", err)
 	}
 	if st.unlinkCalls != 1 || st.pluginUninstallCalls != 0 || st.patchUninstallCalls != 0 {
@@ -398,7 +398,7 @@ func TestBotToOnlineUnlinkFailureKeepsPatchAndReports(t *testing.T) {
 	a.refresh(true)
 	tt := ui.NewTester(a.view, 1000, 1200)
 	tt.Frame()
-	if err := tt.Click("Online play"); err != nil {
+	if err := tt.Click("Online mode"); err != nil {
 		t.Fatalf("switch online: %v", err)
 	}
 	if a.currentMode() != "online" || currentGameInfoMode(t, gameinfo) != "online" {
@@ -535,7 +535,7 @@ func TestModeSwitchesKeepUpstreamPatchAcrossRounds(t *testing.T) {
 	a.refresh(true)
 	tt := ui.NewTester(a.view, 1000, 1200)
 	tt.Frame()
-	if err := tt.Click("Online play"); err != nil {
+	if err := tt.Click("Online mode"); err != nil {
 		t.Fatalf("switch online: %v", err)
 	}
 	if err := tt.Click("Play against bots"); err != nil {

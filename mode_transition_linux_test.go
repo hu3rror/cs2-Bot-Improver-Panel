@@ -149,7 +149,7 @@ func TestDeferredModeTransitionUnlinksAfterCS2Exits(t *testing.T) {
 	cmd := startDeferredModeCS2Process(t)
 	tt, ctx := newDeferredModeTester(a)
 	tt.Frame()
-	if err := tt.Click("Online play"); err != nil {
+	if err := tt.Click("Online mode"); err != nil {
 		t.Fatalf("click Online Mode: %v", err)
 	}
 	tt.Frame()
@@ -257,7 +257,7 @@ func TestDeferredModeTransitionReportsUnlinkFailureAfterCS2Exits(t *testing.T) {
 	cmd := startDeferredModeCS2Process(t)
 	tt, ctx := newDeferredModeTester(a)
 	tt.Frame()
-	if err := tt.Click("Online play"); err != nil {
+	if err := tt.Click("Online mode"); err != nil {
 		t.Fatalf("click Online Mode: %v", err)
 	}
 	tt.Frame()

@@ -662,7 +662,7 @@ func TestLocalSkinsUninstallDisablesControlsWhileInProgress(t *testing.T) {
 	if !a.localSkinsUninstalling.Peek() {
 		t.Fatal("uninstalling signal not set")
 	}
-	if err := tt.Click("Play"); err != nil {
+	if err := tt.Click("Start"); err != nil {
 		t.Fatalf("go to Play: %v", err)
 	}
 	tt.Frame()
@@ -761,7 +761,7 @@ func TestLocalSkinsOnlineSwitchUnlinksAndKeepsStoredPlugin(t *testing.T) {
 		a.refresh(true)
 		tt := localSkinsFeatureTester(a)
 		q := queueUpdates(a)
-		if err := tt.Click("Online play"); err != nil {
+		if err := tt.Click("Online mode"); err != nil {
 			t.Fatalf("switch online: %v", err)
 		}
 		drainLocalSkinsFeatureUI(t, a, q, "online unlink", func() bool {
@@ -793,7 +793,7 @@ func TestLocalSkinsOnlineSwitchUnlinksAndKeepsStoredPlugin(t *testing.T) {
 		a.refresh(true)
 		tt := localSkinsFeatureTester(a)
 		q := queueUpdates(a)
-		if err := tt.Click("Online play"); err != nil {
+		if err := tt.Click("Online mode"); err != nil {
 			t.Fatalf("switch online: %v", err)
 		}
 		drainLocalSkinsFeatureUI(t, a, q, "failed online unlink", func() bool {

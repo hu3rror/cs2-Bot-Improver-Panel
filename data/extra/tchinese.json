@@ -10,7 +10,7 @@
   "mode.desc": "線上模式保留正常遊戲設定。電腦人模式會載入電腦人外掛並使用 -insecure。",
   "mode.info": "遊戲資訊：{text}",
   "mode.separator": "，",
-  "mode.onlineReady": "線上檔案就緒",
+  "mode.onlineReady": "線上模式檔案就緒",
   "mode.botsReady": "電腦人檔案就緒",
   "mode.steamUsers": "{n} 個 Steam 賬號",
   "mode.noFiles": "未找到線上模式或電腦人模式的 gameinfo 備份。",
