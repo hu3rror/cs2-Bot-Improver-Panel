@@ -59,7 +59,7 @@ func (a *App) teamsCard() {
 		})
 		ui.Row().Style(s.Gap(currentTheme().Space(2.5)), s.Wrap(true), s.Align(s.Center)).Children(func() {
 			ui.Select(teamName, names).Label(a.T("pre.team")).Style(s.Width(300))
-			ui.Segmented(side, "CT", "T").Label(a.T("side.label")).Style(s.Width(120))
+			ui.Segmented(side, a.T("team.ct"), a.T("team.t")).Label(a.T("side.label")).Style(s.Width(120))
 			ui.Button(a.T("pre.copyBlock")).OnClick(func() {
 				t := byName[teamName.Peek()]
 				text := t.CT
@@ -90,11 +90,15 @@ func sortKnives(ids []string) []string {
 	return ids
 }
 
-func visibleKnifeIDs(query string) []string {
+func (a *App) knifeName(id string) string {
+	return a.T("knife." + id)
+}
+
+func (a *App) visibleKnifeIDs(query string) []string {
 	query = strings.ToLower(strings.TrimSpace(query))
 	ids := make([]string, 0, len(core.KnifeIDs))
 	for _, id := range core.KnifeIDs {
-		if query == "" || strings.Contains(strings.ToLower(knifeNames[id]), query) || strings.Contains(id, query) {
+		if query == "" || strings.Contains(strings.ToLower(a.knifeName(id)), query) || strings.Contains(strings.ToLower(knifeNames[id]), query) || strings.Contains(id, query) {
 			ids = append(ids, id)
 		}
 	}
@@ -190,14 +194,14 @@ func (a *App) dropKnivesCard() {
 				applySelection(nil)
 			})
 			ui.Button(a.T("knives.selectAll")).Disabled(func() bool {
-				visible := visibleKnifeIDs(a.knifeSearch.Get())
+				visible := a.visibleKnifeIDs(a.knifeSearch.Get())
 				if len(visible) == 0 {
 					return true
 				}
 				return len(selected.Get()) >= len(visible) && allKnivesSelected(selected.Get(), visible)
 			}).OnClick(func() {
 				ids := append([]string{}, selected.Peek()...)
-				for _, id := range visibleKnifeIDs(a.knifeSearch.Peek()) {
+				for _, id := range a.visibleKnifeIDs(a.knifeSearch.Peek()) {
 					if !knifeSelected(ids, id) {
 						ids = append(ids, id)
 					}
@@ -209,7 +213,7 @@ func (a *App) dropKnivesCard() {
 			ui.Text(a.T("pre.noKnives")).Style(muted)
 		})
 		ui.Dynamic(func() {
-			visible := visibleKnifeIDs(a.knifeSearch.Get())
+			visible := a.visibleKnifeIDs(a.knifeSearch.Get())
 			if len(visible) == 0 {
 				ui.Text(a.T("knives.noMatches")).Style(muted)
 				return
@@ -226,7 +230,7 @@ func (a *App) dropKnivesCard() {
 								s.Background(t.Resolve(s.Palette.Accent).Mix(t.Resolve(s.Palette.SurfaceHover), 0.88)))
 						}
 						return s.Of(st, s.Hover(s.Background(s.Palette.SurfaceHover)))
-					})).Role(ui.RoleButton).Focusable().Checked(func() bool { return knifeSelected(selected.Get(), knife) }).Label(knifeNames[knife] + " (" + knife + ")").OnClick(func() {
+					})).Role(ui.RoleButton).Focusable().Checked(func() bool { return knifeSelected(selected.Get(), knife) }).Label(a.knifeName(knife) + " (" + knife + ")").OnClick(func() {
 						if !a.knives.Get().CfgPresent {
 							return
 						}
@@ -255,7 +259,7 @@ func (a *App) dropKnivesCard() {
 							})
 						})
 						ui.Column().Style(s.Gap(currentTheme().Space(0.5))).Children(func() {
-							ui.Text(knifeNames[knife]).Style(s.Of(s.FontWeight(s.Semibold), s.NoWrap(true)))
+							ui.Text(a.knifeName(knife)).Style(s.Of(s.FontWeight(s.Semibold), s.NoWrap(true)))
 						})
 					})
 				}

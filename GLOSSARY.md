@@ -9,8 +9,8 @@ A CS2 knife model identified by its numeric `subclass_create` ID.
 _Avoid_: Knife ID, knife code
 
 **Knife name**:
-The official CS2 English item name of a **Knife subclass**.
-_Avoid_: Localized knife name, skin name
+The official CS2 item name of a **Knife subclass**, shown in the active UI language; the official English item name remains the canonical search alias.
+_Avoid_: Unofficial knife name, skin name
 
 **Bind key**:
 The single console key bound to create the selected **Knife subclasses**.

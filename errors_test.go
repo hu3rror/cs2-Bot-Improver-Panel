@@ -153,7 +153,7 @@ func TestLocalizedVisibleLabels(t *testing.T) {
 	}
 	a.setLanguage("schinese")
 	tt.Frame()
-	if !hasAccessDescription(tt, "在线文件就绪，机器人文件就绪") {
+	if !hasAccessDescription(tt, "在线文件就绪，电脑玩家文件就绪") {
 		t.Fatalf("schinese mode info missing: %v", tt.Texts())
 	}
 	for _, lang := range Languages {

@@ -81,7 +81,9 @@ func (a *App) settingsMaintenanceCard() {
 		})
 		ui.Dynamic(func() {
 			ui.Text(func() string { return a.upstreamInstalledLabel() }).Style(muted)
-			ui.Text(func() string { return a.upstreamVerifiedLabel() }).Style(muted)
+			if verified := a.upstreamVerifiedLabel(); verified != "" {
+				ui.Text(verified).Style(muted)
+			}
 			if platform := a.upstreamPlatformLabel(); platform != "" {
 				ui.Text(platform).Style(muted)
 			}

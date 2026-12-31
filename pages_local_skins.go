@@ -66,7 +66,7 @@ func (a *App) localSkinsDependencyText(installed bool) string {
 }
 
 func (a *App) localSkinsCompatibilityReasonText(reason core.LocalSkinBlockingReason) string {
-	if strings.TrimSpace(reason.Message) != "" {
+	if a.language.Get() == "english" && strings.TrimSpace(reason.Message) != "" {
 		return reason.Message
 	}
 	switch reason.Code {
@@ -74,14 +74,31 @@ func (a *App) localSkinsCompatibilityReasonText(reason core.LocalSkinBlockingRea
 		return a.T("skins.reasonMissingUpstreamPatch")
 	case core.LocalSkinCompatibilityReasonMissingRuntime:
 		return a.T("skins.reasonMissingRuntime")
+	case core.LocalSkinCompatibilityReasonRuntimeIncompatible:
+		return a.T("skins.reasonRuntimeIncompatible")
 	case core.LocalSkinCompatibilityReasonPlatformMismatch:
 		return a.T("skins.reasonPlatformMismatch")
 	case core.LocalSkinCompatibilityReasonBuildMismatch:
 		return a.T("skins.reasonBuildMismatch")
 	case core.LocalSkinCompatibilityReasonProbeFailure:
 		return a.T("skins.reasonProbeFailure")
+	case core.LocalSkinCompatibilityReasonDescriptorUnavailable:
+		return a.T("skins.reasonDescriptorUnavailable")
+	case core.LocalSkinCompatibilityReasonPluginStateInvalid:
+		return a.T("skins.reasonPluginStateInvalid")
 	default:
 		return a.T("skins.compatibilityBlocked")
+	}
+}
+
+func (a *App) modeShortLabel(mode string) string {
+	switch mode {
+	case "online":
+		return a.T("mode.shortOnline")
+	case "bots":
+		return a.T("mode.shortBots")
+	default:
+		return mode
 	}
 }
 
@@ -800,7 +817,7 @@ func (a *App) localSkinsPluginCard() {
 		ui.Show(func() bool { return a.mode.Get().Current != "" }, func() {
 			ui.Row().Style(s.Gap(currentTheme().Space(2)), s.Align(s.Center)).Children(func() {
 				ui.Text(a.T("skins.mode")).Style(s.Of(smallStyle(), s.TextColor(s.Palette.TextMuted)))
-				ui.Text(func() string { return a.mode.Get().Current })
+				ui.Text(func() string { return a.modeShortLabel(a.mode.Get().Current) })
 			})
 		})
 	})
@@ -895,7 +912,7 @@ func (a *App) localSkinsEquipmentCard() {
 					})
 					ui.Column().Style(s.Gap(currentTheme().Space(1))).Children(func() {
 						ui.Text(a.T("skins.team")).Style(s.Of(tinyStyle(), s.TextColor(s.Palette.TextMuted)))
-						ui.Segmented(a.localSkinsTeam, a.T("skins.ct"), a.T("skins.t")).Label(a.T("skins.team")).Style(s.Width(160)).OnChange(func() {
+						ui.Segmented(a.localSkinsTeam, a.T("team.ct"), a.T("team.t")).Label(a.T("skins.team")).Style(s.Width(160)).OnChange(func() {
 							a.onLocalSkinsTeamChange()
 						})
 					})
