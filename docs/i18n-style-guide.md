@@ -68,25 +68,25 @@ The terminology below follows these primary sources in this order:
 - **Placeholders** keep the exact `{name}` spelling and the same placeholder set as the English source. Do not translate placeholder names. Keep one space around Latin tokens where Chinese typography needs separation (`CS2 构建 ID：{buildID}`), and use ASCII punctuation inside commands, paths, and versions.
 - **Punctuation**: use Chinese full-width punctuation in Chinese sentences (`，。；：？！`), the Chinese ellipsis `…` instead of `...`, and keep `game\csgo`, `addons`, and command syntax untouched.
 - **English source is the source of truth for keys.** The D5 source wording review is applied: `nav.gameplay` = `Rules & knives`, `nav.play` = `Start`, `bi.title` = `Bot items`, `pre.aim` = `Aim target`, `pre.nades` = `Grenade preset`, `mode.online` = `Online mode`, `custom.*` expanded to `Reaction timing` / `Movement tracking` / `Aim precision`, and `skins.installedNotice` = `Local skin plugin installed.`. Key names stay stable.
-- **New strings**: add the key to `extraEN` in `i18n.go` and to every `data/extra/*.json` file (non-Chinese locales may carry the English source copy until translated, matching the existing fallback convention). Add the Chinese and Traditional Chinese translations. Run `go test ./...`; `TestAllLocalesCoverAddedKeys`, `TestBaseDictionaryKeysAndPlaceholders`, `TestChineseHasNoUntranslatedKeys`, `TestChineseTerminology`, `TestSourceTranslationKeysExist`, and `TestUILiteralsUseTranslation` guard the contract.
+- **New strings**: add the key to `extraEN` in `i18n.go` and to every `data/extra/*.json` file (non-Chinese locales may carry the English source copy until translated, matching the existing fallback convention). Add the Chinese and Traditional Chinese translations. Run `go test ./...`; `TestAllLocalesCoverAddedKeys`, `TestBaseDictionaryKeysAndPlaceholders`, `TestChineseHasNoUntranslatedKeys`, `TestChineseTerminology`, `TestSourceTranslationKeysExist`, `TestDictionaryKeysAreUniqueAndReferenced`, and `TestUILiteralsUseTranslation` guard the contract.
 - **Do not put visible text directly in Go UI calls.** Use `a.T(...)`/`a.Tf(...)`. The only allowed literal UI glyphs/numbers are listed in `docs/i18n-inventory.md`; data-driven proper nouns (knife names, command tokens, preset names, release notes, paths, IDs) are documented there.
 
 ## English source and key review
 
-Status: the D5 wording changes are applied in `i18n.go`, the base dictionary, the extra locale files, and test expectations. Key names are unchanged. Duplicate/dead-key cleanup remains a separate task.
+Status: the D5 wording changes are applied in `i18n.go`, the base dictionary, the extra locale files, and test expectations. Dead-key cleanup is applied: 32 duplicate or unreachable keys were removed from all dictionaries, and `TestDictionaryKeysAreUniqueAndReferenced` prevents new duplicates and unreferenced keys.
 
 | Issue | Previous source | Applied source / action | Chinese handling |
 |---|---|---|---|
 | Page name does not match page content | `nav.gameplay` = "Gameplay" | "Rules & knives" | `规则与刀具` |
-| "Play" is vague for a dashboard page | `nav.play` = "Play" | "Start"; unused `nav.overview` remains unreferenced | `开始游戏` |
+| "Play" is vague for a dashboard page | `nav.play` = "Play" | "Start"; unused `nav.overview` removed | `开始游戏` |
 | Bot loadout vs bot items | `bi.title` = "Bot loadout" | "Bot items"; related keys already used "Bot items" | `电脑玩家物品` |
 | Aim style vs aim target | `pre.aim` = "Aim style"; `cmd.h.aimStyle` = "AIM BEHAVIOR" | `pre.aim` = "Aim target"; command heading = "BOT AIM TARGET" | `瞄准部位` |
 | Grenade style/preset/nades | `pre.nades` = "Grenade style"; `err.unknownNades` = "Unknown nades preset: {value}"; `cmd.h.nadeThrowing` = "GRENADE THROWING" | "Grenade preset"; "Unknown Grenade preset: {value}"; "GRENADE PRESET" | `投掷物预设` |
-| Online naming drift | `mode.online` = "Online play"; `mode.desc`/`mode.onlineReady`/`mode.noFiles`/`skins.planAStay` used lower-case online wording | "Online mode"; accompanying online strings aligned to Online mode | `在线模式` |
+| Online naming drift | `mode.online` = "Online play"; `mode.desc`/`mode.onlineReady`/`mode.noFiles` used lower-case online wording | "Online mode"; accompanying online strings aligned to Online mode | `在线模式` |
 | Boosting description mismatch | `rules.boosting` = "Boosting / solid enemies" | "Boosting / solid teammates" | `踩人 / 实体队友` |
 | Ambiguous single-word sliders | `custom.timing/motion/precision` = "Timing" / "Motion" / "Precision" | "Reaction timing" / "Movement tracking" / "Aim precision" | `反应时机` / `移动追踪` / `瞄准精度` |
 | Jargon labels | `skins.def` = "Item def"; `skins.key` = "Item key"; `skins.charges` = "Charges" | "Item definition"; "Item key (ID)"; "Uses"; related validation errors updated | `物品定义` / `物品键` / `使用次数` |
-| Duplicate key and dead keys | `upstream.installRequiresBots` duplicated in base and extra dictionaries; several unreferenced keys remain | Deferred as a separate cleanup; inventory marks unreferenced keys | Not changed |
+| Duplicate key and dead keys | `upstream.installRequiresBots` duplicated in base and extra dictionaries; 31 more unreferenced keys remained | Removed 32 duplicate or unreachable keys from all dictionaries; kept 7 test-only legacy labels used by existing absence tests; inventory counts synced | Not changed (removed keys had no visible UI) |
 | Inconsistent feature title case | `pre.enabled`, `toast.dropKnivesChanged`, `gameplay.knives` used "Drop knives" | "Drop Knives"; UI sources already use "Upstream patch" capitalization | `丢弃刀具` |
 | Technical core messages shown directly | Core messages contain English paths/details | Keep English diagnostics in English; map by reason code for localized UI (implemented for compatibility reasons) | `skins.reason*` keys |
 | Item names localized | `knives.go`, `pages.go`, and 16 `skins.preset.*` keys | D4 option (b) accepted: verified official CS2 item names; English canonical alias kept for knife search | Knife names use `knife.*` keys and Chinese display; presets use verified Chinese names; panel-only presets use descriptive Chinese |
@@ -95,7 +95,7 @@ Status: the D5 wording changes are applied in `i18n.go`, the base dictionary, th
 
 ## Decisions
 
-Accepted and applied: D1 = (a), D2 = (a), D3 = (a), D4 = (b), D5 = (a). English source wording, locale fallback values, and test expectations are synced; dead-key cleanup remains separate.
+Accepted and applied: D1 = (a), D2 = (a), D3 = (a), D4 = (b), D5 = (a). English source wording, locale fallback values, and test expectations are synced; dead-key cleanup is complete.
 
 These are product/preference choices, not bugs. Defaults implemented in this change are marked (current default).
 
@@ -103,4 +103,4 @@ These are product/preference choices, not bugs. Defaults implemented in this cha
 - **D2 — `nav.gameplay` page name:** (a) 规则与刀具 (current default; describes Rules + Drop Knives, 5 characters); (b) 游戏玩法 (literal, rejected as too vague for this page); (c) 玩法设置 (generic, 4 characters; may be confused with Settings). Recommendation: (a), paired with English source "Rules & knives".
 - **D3 — Tone:** (a) formal neutral (current default; uses 请 for required actions, 无法/未 for states); (b) concise imperative with less politeness (for example 关闭 CS2 后重试); (c) colloquial community tone (for example 丢刀, 人机; not recommended for error/confirmation dialogs). Recommendation: (a).
 - **D4 — CS2 item names (knife names and preset names):** (a) keep official English item names as proper nouns; (b) use verified official CS2 Chinese item names (accepted; knife names are now in `knife.*` keys and search still accepts the English official alias; presets use official Chinese names where a verified token exists); (c) show English with Chinese in parentheses in presets only.
-- **D5 — English source meaning changes:** (a) accept the source review table above in a later change and update tests/locales together (applied; English sources, locale fallback values, and tests are synced; dead-key cleanup is separate); (b) keep all English source strings unchanged and keep only contextual Chinese translations.
+- **D5 — English source meaning changes:** (a) accept the source review table above in a later change and update tests/locales together (applied; English sources, locale fallback values, and tests are synced); (b) keep all English source strings unchanged and keep only contextual Chinese translations.

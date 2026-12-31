@@ -4,12 +4,12 @@ Generated from the Go source, `i18n.go` (`extraEN`), `data/i18n.json`, and `data
 
 ## Summary
 
-- Total keys: 575 (113 base keys in `data/i18n.json`, 463 extra keys in `extraEN`; `upstream.installRequiresBots` exists in both stores).
-- Keys referenced by Go source: 548 (including dynamic prefixes).
-- Keys not referenced by Go source: 27.
-- Simplified Chinese: 568 translated, 7 kept as proper nouns, 0 untranslated, 0 missing.
-- Traditional Chinese: 568 translated, 7 kept as proper nouns, 0 untranslated, 0 missing.
-- Pre-existing coverage note: 26 non-Chinese, non-Japanese locales in `data/i18n.json` contain 51 of the 113 base keys and rely on the runtime English fallback for the remaining 62 base keys. Their `data/extra/*.json` files are complete. This change keeps those files structurally complete and does not add new missing keys.
+- Total keys: 543 (101 base keys in `data/i18n.json`, 442 extra keys in `extraEN`; no duplicate keys across stores).
+- Keys referenced by production Go source: 536 (including dynamic keys resolved through UI helpers).
+- Test-only legacy keys referenced by existing absence tests: 7. Keys not referenced by production source or tests: 0.
+- Simplified Chinese: 536 translated, 7 kept as proper nouns, 0 untranslated, 0 missing.
+- Traditional Chinese: 536 translated, 7 kept as proper nouns, 0 untranslated, 0 missing.
+- Pre-existing coverage note: 25 non-Chinese, non-Japanese locales in `data/i18n.json` contain 46 of the 101 base keys and rely on the runtime English fallback for the remaining 55 base keys. Their `data/extra/*.json` files are complete. This change keeps those files structurally complete and does not add new missing keys.
 
 ## Key table
 
@@ -29,7 +29,6 @@ Generated from the Go source, `i18n.go` (`extraEN`), `data/i18n.json`, and `data
 | `bi.agentsDesc` | Randomize which agent models bots use. | pages.go:282（descKey 动态键） | 随机化电脑玩家使用的探员模型。 | 已翻译 | 已翻译 |
 | `bi.charms` | Charms | pages.go:339, view.go:347 | 挂件 | 已翻译 | 已翻译 |
 | `bi.charmsDesc` | Add random weapon charms. | pages.go:282（descKey 动态键） | 为电脑玩家武器随机添加挂件。 | 已翻译 | 已翻译 |
-| `bi.desc` | Each toggle writes a bot_randomizer line into all three bot configs. Profiles uses bh_identity_mode. | pages.go:327（Bot loadout 行动态键） | 每个开关都会向三份电脑玩家配置写入一行 bot_randomizer。档案使用 bh_identity_mode。 | 已翻译 | 已翻译 |
 | `bi.gloves` | Gloves | pages.go:337, view.go:343 | 手套 | 已翻译 | 已翻译 |
 | `bi.glovesDesc` | Randomize bot gloves. | pages.go:282（descKey 动态键） | 随机化电脑玩家的手套。 | 已翻译 | 已翻译 |
 | `bi.guidelinesOff` | Server-guideline check is OFF. Weapon skins are enabled; some servers may flag this configuration. | pages.go:342 | 服务器规范检查已关闭。武器皮肤已开启；部分服务器可能会标记此配置。 | 已翻译 | 已翻译 |
@@ -67,7 +66,6 @@ Generated from the Go source, `i18n.go` (`extraEN`), `data/i18n.json`, and `data
 | `cmd.hint.number` | Amount | pages.go:534 | 数量 | 已翻译 | 已翻译 |
 | `cmd.nadeHint` | Preset shortcuts. Change the saved grenade preset on Start. | pages.go:423 | 预设快捷指令。投掷物预设请在「开始游戏」页面修改。 | 已翻译 | 已翻译 |
 | `cmd.title` | Console commands | view.go:80 | 控制台指令 | 已翻译 | 已翻译 |
-| `common.cancel` | Cancel | data/i18n.json（基础词典） | 取消 | 已翻译 | 已翻译 |
 | `common.copied` | Copied to clipboard | pages.go:578 | 已复制到剪贴板 | 已翻译 | 已翻译 |
 | `common.copyFailed` | Could not copy | pages.go:575, pages_play.go:83 | 复制到剪贴板失败 | 已翻译 | 已翻译 |
 | `common.dismiss` | Dismiss | updates.go:694, updates.go:942, view.go:387 | 关闭 | 已翻译 | 已翻译 |
@@ -100,7 +98,6 @@ Generated from the Go source, `i18n.go` (`extraEN`), `data/i18n.json`, and `data
 | `custom.timingInfo` | Controls reaction time, attack delay, and target acquisition speed. Lower values react and acquire more slowly; higher values react and acquire faster. Lower it if bots react too quickly, or raise it if they feel sluggish. | custom_ui.go:352 | 控制反应时间、开火延迟和目标捕捉速度。数值越低，反应和捕捉越慢；数值越高，反应和捕捉越快。电脑玩家反应太快时调低；电脑玩家显得迟钝时调高。 | 已翻译 | 已翻译 |
 | `custom.unavailable` | Custom difficulty requires installed Low/Medium or Medium/High profiles. | custom_ui.go:371 | 自定义难度需要先安装低/中或中/高配置。 | 已翻译 | 已翻译 |
 | `custom.unsaved` | Unsaved changes | custom_ui.go:358 | 未保存的更改 | 已翻译 | 已翻译 |
-| `diff.active` | Active: {level} | view.go:209（动态键） | 当前：{level} | 已翻译 | 已翻译 |
 | `diff.custom` | Custom | custom_ui.go:165, view.go:606 | 自定义 | 已翻译 | 已翻译 |
 | `diff.desc` | Switches the bot profile packed into overrides/botprofile.vpk. | view.go:565, view.go:567 | 切换打包在 overrides/botprofile.vpk 中的电脑玩家配置。 | 已翻译 | 已翻译 |
 | `diff.high` | High | custom_ui.go:163, view.go:606 | 高 | 已翻译 | 已翻译 |
@@ -199,7 +196,6 @@ Generated from the Go source, `i18n.go` (`extraEN`), `data/i18n.json`, and `data
 | `nades.off` | Off | pages.go:35 | 关闭 | 已翻译 | 已翻译 |
 | `nav.commands` | Commands | view.go:151 | 控制台指令 | 已翻译 | 已翻译 |
 | `nav.gameplay` | Rules & knives | pages_play.go:32, view.go:77, view.go:148 | 规则与刀具 | 已翻译 | 已翻译 |
-| `nav.overview` | Overview | i18n.go:55（extraEN 定义，源码未直接引用） | 概览 | 已翻译 | 已翻译 |
 | `nav.play` | Start | view.go:76, view.go:147 | 开始游戏 | 已翻译 | 已翻译 |
 | `nav.settings` | Settings | view.go:81, view.go:152 | 设置 | 已翻译 | 已翻译 |
 | `notice.c4Invalid` | C4 timer must be a whole number from 10 to 999. | main.go:1146, main.go:1155, main.go:1162, main.go:1201 | C4 倒计时必须是 10 到 999 的整数。 | 已翻译 | 已翻译 |
@@ -227,7 +223,6 @@ Generated from the Go source, `i18n.go` (`extraEN`), `data/i18n.json`, and `data
 | `play.ready` | Everything needed for bot mode is ready | pages_play.go:16 | 电脑玩家模式所需内容已就绪 | 已翻译 | 已翻译 |
 | `pre.aim` | Aim target | pages.go:26, pages.go:27, view.go:329 | 瞄准部位 | 已翻译 | 已翻译 |
 | `pre.aimDesc` | Written as bot_aim in all three bot configs. | pages.go:26 | 在三个电脑玩家配置中写入 bot_aim。 | 已翻译 | 已翻译 |
-| `pre.bindKey` | Bind key | i18n.go:165（extraEN 定义，源码未直接引用） | 绑定按键 | 已翻译 | 已翻译 |
 | `pre.cancel` | Cancel | pages.go:188 | 取消 | 已翻译 | 已翻译 |
 | `pre.copyBlock` | Copy block | pages.go:63 | 复制命令块 | 已翻译 | 已翻译 |
 | `pre.dropKnives` | Drop Knives | pages.go:125, view.go:361 | 丢弃刀具 | 已翻译 | 已翻译 |
@@ -238,9 +233,7 @@ Generated from the Go source, `i18n.go` (`extraEN`), `data/i18n.json`, and `data
 | `pre.pressKey` | Press any key… | pages.go:182 | 按任意键… | 已翻译 | 已翻译 |
 | `pre.selectedCount` | {n} selected | pages.go:129 | 已选 {n} | 已翻译 | 已翻译 |
 | `pre.team` | Roster | pages.go:61 | 选择队伍 | 已翻译 | 已翻译 |
-| `pre.teams` | Team rosters | data/i18n.json（基础词典） | 队伍阵容 | 已翻译 | 已翻译 |
 | `pre.teamsDesc` | Copy a ready-made bot_add block into the CS2 console. | pages.go:58 | 复制现成的 bot_add 命令块到 CS2 控制台。 | 已翻译 | 已翻译 |
-| `pre.title` | Saved presets | data/i18n.json（基础词典） | 已保存预设 | 已翻译 | 已翻译 |
 | `rules.bhop` | Bunny hopping | pages.go:365, view.go:355 | 连跳 | 已翻译 | 已翻译 |
 | `rules.bhopDesc` | Players and bots keep momentum when jumping repeatedly. | pages.go:365 | 玩家和电脑玩家连续跳跃时可保持移动速度。 | 已翻译 | 已翻译 |
 | `rules.boosting` | Boosting / solid teammates | pages.go:364, view.go:353 | 踩人 / 实体队友 | 已翻译 | 已翻译 |
@@ -262,8 +255,6 @@ Generated from the Go source, `i18n.go` (`extraEN`), `data/i18n.json`, and `data
 | `rules.resetConfirmAction` | Reset all rules | pages_play.go:51 | 重置所有规则 | 已翻译 | 已翻译 |
 | `rules.resetConfirmBody` | This restores the panel defaults for every rule and number, and rewrites all three bot configs. This cannot be undone from the panel. | pages_play.go:47 | 这会恢复每条规则和数值的面板默认值，并重写三份电脑玩家配置。无法在面板中撤销此操作。 | 已翻译 | 已翻译 |
 | `rules.resetConfirmTitle` | Reset all rules? | pages_play.go:46 | 重置所有规则？ | 已翻译 | 已翻译 |
-| `rules.title` | Rules | i18n.go:126（extraEN 定义，源码未直接引用） | 规则 | 已翻译 | 已翻译 |
-| `set.title` | Panel settings | data/i18n.json（基础词典） | 面板设置 | 已翻译 | 已翻译 |
 | `settings.about` | About | pages_settings.go:121 | 关于 | 已翻译 | 已翻译 |
 | `settings.aboutText` | CS2 Bot Improver panel, rewritten with mygo native UI. | pages_settings.go:134 | CS2 Bot Improver 面板，使用 mygo 原生界面重写。 | 已翻译 | 已翻译 |
 | `settings.appearance` | Appearance | pages_settings.go:25, pages_settings.go:27 | 外观 | 已翻译 | 已翻译 |
@@ -339,7 +330,6 @@ Generated from the Go source, `i18n.go` (`extraEN`), `data/i18n.json`, and `data
 | `skins.invalidSteamID` | Enter a valid 17-digit SteamID64. | pages_local_skins.go:427 | 请输入有效的 17 位 SteamID64。 | 已翻译 | 已翻译 |
 | `skins.key` | Item key (ID) | pages_local_skins.go:929 | 物品键 | 已翻译 | 已翻译 |
 | `skins.keychains` | Keychains JSON | pages_local_skins.go:229（动态键） | 挂件 JSON | 已翻译 | 已翻译 |
-| `skins.knife` | Knife record | pages_local_skins.go:229（动态键） | 刀具记录 | 已翻译 | 已翻译 |
 | `skins.legacyAction` | Migrate legacy inventories | pages_local_skins.go:695 | 迁移旧版库存 | 已翻译 | 已翻译 |
 | `skins.legacyBody` | An old relative inventories.json was found in the game directory. Back it up, import its valid records, and remove it from the game directory only after you confirm. | local_skins_migration_ui.go:35, local_skins_migration_ui.go:132 | 游戏目录中存在旧的相对路径 inventories.json。确认后，面板会先备份、导入有效记录，再从游戏目录移除该文件。 | 已翻译 | 已翻译 |
 | `skins.legacyConfirm` | The Panel backs up these files before changing anything, validates every record, saves records to the Panel skin store, and removes the legacy files from the game directory. Cancel leaves the files unchanged. | local_skins_migration_ui.go:141 | 面板会先备份这些文件，验证每条记录，将记录保存到面板皮肤记录库，然后从游戏目录移除旧版文件。取消不会更改任何文件。 | 已翻译 | 已翻译 |
@@ -387,18 +377,10 @@ Generated from the Go source, `i18n.go` (`extraEN`), `data/i18n.json`, and `data
 | `skins.paint` | Paint | pages_local_skins.go:229（动态键） | 涂装 | 已翻译 | 已翻译 |
 | `skins.payloadVersion` | Payload version | pages_local_skins.go:796 | 插件包版本 | 已翻译 | 已翻译 |
 | `skins.petId` | Pet ID | pages_local_skins.go:225 | 宠物 ID | 已翻译 | 已翻译 |
-| `skins.planABody` | The local skin plugin only works in Bot mode. Switch this profile to Bot mode before enabling it. No changes were made. | pages_local_skins.go:229（动态键） | 本地皮肤插件只在电脑玩家模式下工作。请先将此配置切换到电脑玩家模式，再启用插件。未做任何更改。 | 已翻译 | 已翻译 |
-| `skins.planABodyAction` | The local skin plugin only loads in Bot mode. Switching to Bot mode changes the profile mode, then installs the plugin. | pages_local_skins.go:229（动态键） | 本地皮肤插件只在电脑玩家模式下加载。切换后会改成电脑玩家模式，随后安装插件。 | 已翻译 | 已翻译 |
-| `skins.planAStay` | Stay in Online mode | pages_local_skins.go:229（动态键） | 保持在线模式 | 已翻译 | 已翻译 |
-| `skins.planASwitch` | Switch to Bot mode & install | pages_local_skins.go:229（动态键） | 切换到电脑玩家模式并安装 | 已翻译 | 已翻译 |
-| `skins.planATitle` | Switch to Bot mode | pages_local_skins.go:229（动态键） | 切换到电脑玩家模式 | 已翻译 | 已翻译 |
 | `skins.plugin` | Local skin plugin | pages_local_skins.go:732 | 本地皮肤插件 | 已翻译 | 已翻译 |
 | `skins.pluginBroken` | Installed Local skin plugin files are missing or modified. Repair or reinstall the Local skin plugin. | pages_local_skins.go:672 | 已安装的本地皮肤插件文件缺失或被修改。请修复或重新安装本地皮肤插件。 | 已翻译 | 已翻译 |
 | `skins.pluginBrokenDetail` | Installed Local skin plugin files are missing or modified: {paths}. Repair or reinstall the Local skin plugin. | pages_local_skins.go:670 | 已安装的本地皮肤插件文件缺失或被修改：{paths}。请修复或重新安装本地皮肤插件。 | 已翻译 | 已翻译 |
 | `skins.pluginOutdatedDetail` | The installed Local skin plugin is outdated. Enable it to update to the bundled version. | pages_local_skins.go:664 | 已安装的本地皮肤插件已过时。启用即可更新到内置版本。 | 已翻译 | 已翻译 |
-| `skins.prefFeatureOff` | Feature off — this preference has no effect. | pages_local_skins.go:229（动态键） | 功能已关闭 — 此偏好不生效。 | 已翻译 | 已翻译 |
-| `skins.prefOff` | Off — keep the plugin installed, do not load | pages_local_skins.go:229（动态键） | 关闭 — 保留插件但不加载 | 已翻译 | 已翻译 |
-| `skins.prefOn` | On — load the plugin in Bot mode | pages_local_skins.go:229（动态键） | 开启 — 在电脑玩家模式下加载插件 | 已翻译 | 已翻译 |
 | `skins.preset` | Preset | pages_local_skins.go:898, pages_local_skins.go:909 | 预设 | 已翻译 | 已翻译 |
 | `skins.preset.agents-phoenix` | Phoenix Connexion Agent | pages_local_skins.go:906（动态键） | 凤凰商号探员 | 已翻译 | 已翻译 |
 | `skins.preset.agents-sas` | SAS Agent | pages_local_skins.go:906（动态键） | SAS 探员 | 已翻译 | 已翻译 |
@@ -468,14 +450,7 @@ Generated from the Go source, `i18n.go` (`extraEN`), `data/i18n.json`, and `data
 | `skins.uninstallConfirm` | Uninstall the local skin plugin? | pages_local_skins.go:229（动态键） | 确定卸载本地皮肤插件？ | 已翻译 | 已翻译 |
 | `skins.uninstallCs2Running` | Close Counter-Strike 2 before uninstalling the local skin plugin. | local_skins_plugin_ui.go:248, local_skins_plugin_ui.go:269, main.go:782 | 卸载本地皮肤插件前请关闭 Counter-Strike 2。 | 已翻译 | 已翻译 |
 | `skins.uninstallFailed` | Could not uninstall the local skin plugin. | local_skins_plugin_ui.go:252, local_skins_plugin_ui.go:275 | 无法卸载本地皮肤插件。 | 已翻译 | 已翻译 |
-| `skins.uninstallFeatureAction` | Disabling the Local skins feature will also uninstall the local skin plugin and turn off the Bot load preference. Skin records, the Upstream patch, shared runtime, and unowned files are preserved. | pages_local_skins.go:229（动态键） | 关闭本地皮肤功能也会卸载本地皮肤插件，并关闭电脑玩家模式加载偏好。皮肤记录、上游补丁、共享运行时和非受管文件都会保留。 | 已翻译 | 已翻译 |
 | `skins.uninstallIncomplete` | Uninstall incomplete. Remove these residual files before retrying: {paths} | local_skins_plugin_ui.go:258, main.go:847 | 卸载未完成。请先移除以下残留文件，然后重试：{paths} | 已翻译 | 已翻译 |
-| `skins.uninstallPreferenceAction` | Turning off the Bot load preference will uninstall the local skin plugin while keeping the Local skins feature enabled. Skin records, the Upstream patch, shared runtime, and unowned files are preserved. | pages_local_skins.go:229（动态键） | 关闭电脑玩家模式加载偏好会卸载本地皮肤插件，但本地皮肤功能保持开启。皮肤记录、上游补丁、共享运行时和非受管文件都会保留。 | 已翻译 | 已翻译 |
-| `skins.uninstallProgress` | Uninstalling local skin plugin... | pages_local_skins.go:229（动态键） | 正在卸载本地皮肤插件… | 已翻译 | 已翻译 |
-| `skins.uninstallRequirement` | Close CS2 before continuing. Only plugin-owned files, the dedicated config, generated runtime inventory, and empty created directories are removed. Skin records, the Upstream patch, shared runtime, and unowned files are preserved. | pages_local_skins.go:229（动态键） | 继续前请关闭 CS2。只会移除插件自有文件、专用配置、生成的运行时库存和新建的空目录。皮肤记录、上游补丁、共享运行时和非受管文件都会保留。 | 已翻译 | 已翻译 |
-| `skins.uninstallRetry` | Retry uninstall | pages_local_skins.go:229（动态键） | 重试卸载 | 已翻译 | 已翻译 |
-| `skins.uninstallSuccess` | Local skin plugin uninstalled. | pages_local_skins.go:229（动态键） | 本地皮肤插件已卸载。 | 已翻译 | 已翻译 |
-| `skins.uninstallTitle` | Uninstall local skin plugin | pages_local_skins.go:229（动态键） | 卸载本地皮肤插件 | 已翻译 | 已翻译 |
 | `skins.uninstalledNotice` | Local skin plugin uninstalled. | local_skins_plugin_ui.go:301 | 本地皮肤插件已卸载。 | 已翻译 | 已翻译 |
 | `skins.updatePlugin` | Update plugin | pages_local_skins.go:745 | 更新插件 | 已翻译 | 已翻译 |
 | `skins.upgradeLevel` | Upgrade level | pages_local_skins.go:227 | 升级等级 | 已翻译 | 已翻译 |
@@ -484,7 +459,6 @@ Generated from the Go source, `i18n.go` (`extraEN`), `data/i18n.json`, and `data
 | `skins.vacNotice` | Third-party local skin plugins and counter-strike inventory tools can be detected by VAC or game servers. Validate every plugin and inventory source manually before use in Counter-Strike 2; this panel cannot guarantee account safety. | pages_local_skins.go:677 | 第三方本地皮肤插件和 Counter-Strike 库存工具可能会被 VAC 或游戏服务器检测。在 Counter-Strike 2 中使用前，请手动验证每个插件和库存来源；面板无法保证账号安全。 | 已翻译 | 已翻译 |
 | `skins.wear` | Wear | pages_local_skins.go:229（动态键） | 磨损度 | 已翻译 | 已翻译 |
 | `skins.wearLabel` | Wear (0.00–1.00, optional) | pages_local_skins.go:985 | 磨损度（0.00–1.00，可选） | 已翻译 | 已翻译 |
-| `st.allPresent` | Every file is in place | data/i18n.json（基础词典） | 全部文件齐全 | 已翻译 | 已翻译 |
 | `st.cs2` | CS2 | view.go:268 | CS2 | 保留原文 | 保留原文 |
 | `st.files` | File check | view.go:277 | 文件检查 | 已翻译 | 已翻译 |
 | `st.filesPresent` | {present}/{total} present | view.go:249 | {present}/{total} 个文件已就位 | 已翻译 | 已翻译 |
@@ -523,12 +497,8 @@ Generated from the Go source, `i18n.go` (`extraEN`), `data/i18n.json`, and `data
 | `updates.installFailed` | Could not install the Panel software update. | updates.go:197 | 无法安装面板软件更新。 | 已翻译 | 已翻译 |
 | `updates.managed` | Panel updates are managed by your package manager. | pages_settings.go:154 | 面板更新由包管理器管理。 | 已翻译 | 已翻译 |
 | `updates.open` | Open release page | pages_settings.go:98 | 打开发布页面 | 已翻译 | 已翻译 |
-| `updates.panel` | Panel software | i18n.go:76（extraEN 定义，源码未直接引用） | 面板软件 | 已翻译 | 已翻译 |
 | `updates.progress` | Downloading update... | updates.go:232, updates.go:233 | 正在下载更新… | 已翻译 | 已翻译 |
-| `updates.title` | Updates | i18n.go:75（extraEN 定义，源码未直接引用） | 更新 | 已翻译 | 已翻译 |
 | `updates.upToDate` | Up to date | pages_settings.go:147 | 已是最新 | 已翻译 | 已翻译 |
-| `updates.upstream` | Upstream patch | i18n.go:77（extraEN 定义，源码未直接引用） | 上游补丁 | 已翻译 | 已翻译 |
-| `updates.upstreamLatest` | Latest: {tag} | i18n.go:78（extraEN 定义，源码未直接引用） | 最新：{tag} | 已翻译 | 已翻译 |
 | `upstream.adopt` | Adopt legacy install | pages_settings.go:95 | 接管旧版安装 | 已翻译 | 已翻译 |
 | `upstream.adoptAction` | Adopt and uninstall | updates.go:948 | 接管并卸载 | 已翻译 | 已翻译 |
 | `upstream.adoptBackup` | Back up current files | updates.go:945 | 备份当前文件 | 已翻译 | 已翻译 |
@@ -557,7 +527,6 @@ Generated from the Go source, `i18n.go` (`extraEN`), `data/i18n.json`, and `data
 | `upstream.confirmUpdate` | Update Upstream patch to {tag}? | updates.go:389 | 将上游补丁更新至 {tag}？ | 已翻译 | 已翻译 |
 | `upstream.failed` | Could not install the Upstream patch. | updates.go:410, updates.go:416, updates.go:450 | 无法安装上游补丁。 | 已翻译 | 已翻译 |
 | `upstream.install` | Install {tag} | updates.go:345 | 安装 {tag} | 已翻译 | 已翻译 |
-| `upstream.installRequiresBots` | Switch Game mode to Play against bots before installing or updating the Upstream patch. | i18n.go:244（extraEN 定义，源码未直接引用） | 安装或更新上游补丁前，请先将游戏模式切换到电脑玩家对战。 | 已翻译 | 已翻译 |
 | `upstream.installed` | Installed Upstream patch: {tag} | updates.go:356, updates.go:360, updates.go:1001 | 已安装的上游补丁：{tag} | 已翻译 | 已翻译 |
 | `upstream.noVerified` | No verified Upstream patch for this CS2 build. | updates.go:374 | 此 CS2 版本没有已验证的上游补丁。 | 已翻译 | 已翻译 |
 | `upstream.notInstalled` | Installed Upstream patch: Not installed | updates.go:364, updates.go:1005 | 已安装的上游补丁：未安装 | 已翻译 | 已翻译 |
@@ -588,7 +557,6 @@ Generated from the Go source, `i18n.go` (`extraEN`), `data/i18n.json`, and `data
 | `upstream.uninstallTitle` | Uninstall Upstream patch | updates.go:659 | 卸载上游补丁 | 已翻译 | 已翻译 |
 | `upstream.unknownInstalled` | Installed Upstream patch: Unknown | updates.go:362, updates.go:1003 | 已安装的上游补丁：未知 | 已翻译 | 已翻译 |
 | `upstream.update` | Update to {tag} | updates.go:347 | 更新至 {tag} | 已翻译 | 已翻译 |
-| `upstream.updateBlockedLocalSkin` | Remove the Local skin plugin before updating the Upstream patch. | i18n.go:246（extraEN 定义，源码未直接引用） | 更新上游补丁前，请先移除本地皮肤插件。 | 已翻译 | 已翻译 |
 | `upstream.verified` | Verified for this CS2 build: {tag} | updates.go:376 | 已针对此 CS2 版本验证：{tag} | 已翻译 | 已翻译 |
 
 ## User-visible literals outside the translation table
@@ -720,7 +688,8 @@ Data-driven literals that are intentionally not in the dictionary:
 
 Quick commands use a separate `RESTART MATCH` heading in code (`cmd.h.restart`) and copy `mp_restartgame 1`.
 
-## Keys not referenced by Go source
+## Test-only legacy keys
 
-`bi.agentsDesc`, `bi.charmsDesc`, `bi.desc`, `bi.glovesDesc`, `bi.knivesDesc`, `bi.musicDesc`, `bi.profilesDesc`, `bi.skinsDesc`, `bi.stickersDesc`, `bi.weaponsDesc`, `common.cancel`, `nav.overview`, `pre.bindKey`, `pre.teams`, `pre.title`, `rules.title`, `set.title`, `st.allPresent`, `tb.close`, `tb.maximize`, `tb.minimize`, `updates.panel`, `updates.title`, `updates.upstream`, `updates.upstreamLatest`, `upstream.installRequiresBots`, `upstream.updateBlockedLocalSkin`
+No unreferenced keys remain. The following 7 keys are kept only because existing tests assert that the removed legacy UI labels do not appear:
 
+`tb.close`, `tb.minimize`, `tb.maximize`, `skins.installNow`, `skins.uninstall`, `skins.uninstallAction`, `skins.uninstallConfirm`

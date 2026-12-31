@@ -444,3 +444,82 @@ func TestMergedTooltipKeysUseExtraDictionary(t *testing.T) {
 		}
 	}
 }
+
+func TestDictionaryKeysAreUniqueAndReferenced(t *testing.T) {
+	base := baseDictionaries(t)
+	for key := range extraEN {
+		if _, ok := base["english"][key]; ok {
+			t.Errorf("key %q is duplicated in data/i18n.json and extraEN", key)
+		}
+	}
+
+	files, err := filepath.Glob("*.go")
+	if err != nil {
+		t.Fatal(err)
+	}
+	fset := token.NewFileSet()
+	used := map[string]bool{}
+	for _, path := range files {
+		if path == "i18n.go" || strings.HasSuffix(path, "_test.go") {
+			continue
+		}
+		file, err := parser.ParseFile(fset, path, nil, 0)
+		if err != nil {
+			t.Fatal(err)
+		}
+		ast.Inspect(file, func(n ast.Node) bool {
+			lit, ok := n.(*ast.BasicLit)
+			if !ok || lit.Kind != token.STRING {
+				return true
+			}
+			if value, ok := stringLiteralValue(lit); ok {
+				used[value] = true
+			}
+			return true
+		})
+	}
+
+	for _, item := range []string{"skins", "profiles", "agents", "music", "weapons", "knives", "gloves", "stickers", "charms"} {
+		used["bi."+item+"Desc"] = true
+	}
+	for _, slot := range core.SupportedSkinSlots {
+		used["skins.slot."+slot.ID] = true
+		for _, field := range slot.Fields {
+			used["skins."+field] = true
+		}
+	}
+	for _, preset := range core.SkinPresets {
+		used["skins.preset."+preset.ID] = true
+	}
+	for id := range knifeNames {
+		used["knife."+id] = true
+	}
+	for _, key := range []string{"platform.linux", "platform.windows", "custom.outcome.last_good", "custom.outcome.medium", "custom.outcome.unchanged"} {
+		used[key] = true
+	}
+	for _, category := range []string{"config", "internal", "io", "parse", "path", "permission", "steam", "custom_baseline", "custom_generation", "custom_recipe", "custom_validation", "custom_verification"} {
+		used["errcat."+category] = true
+	}
+
+	legacyTestOnlyKeys := map[string]bool{
+		"tb.close":               true,
+		"tb.minimize":            true,
+		"tb.maximize":            true,
+		"skins.installNow":       true,
+		"skins.uninstall":        true,
+		"skins.uninstallAction":  true,
+		"skins.uninstallConfirm": true,
+	}
+	all := allEnglishKeys(base)
+	for key := range legacyTestOnlyKeys {
+		if _, ok := all[key]; !ok {
+			t.Errorf("legacy test-only key %q is missing from dictionaries", key)
+		}
+	}
+	for key := range all {
+		if used[key] || legacyTestOnlyKeys[key] {
+			continue
+		}
+		t.Errorf("translation key %q is not referenced by production source or tests", key)
+	}
+}
