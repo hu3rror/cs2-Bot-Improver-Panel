@@ -5,27 +5,6 @@ import (
 	"github.com/egoist/mygo/ui"
 )
 
-func (a *App) playReadinessCard() {
-	ui.Column().Style(cardStyle()).Children(func() {
-		ui.Text(a.T("play.checkTitle")).Style(headingStyle())
-		ui.Dynamic(func() {
-			ready := a.csgo.Get() != "" && a.filesStatus() == "green" && a.patchStatus() == "green"
-			title := a.T("play.notReady")
-			status := func() string { return "yellow" }
-			if ready {
-				title = a.T("play.ready")
-				status = func() string { return "green" }
-			}
-			ui.Row().Style(s.Gap(currentTheme().Space(2.5)), s.Align(s.Center)).Children(func() {
-				statusDot(status)
-				ui.Text(title).Style(s.FontWeight(s.Semibold))
-				ui.Box().Style(s.Grow(1))
-				ui.Button(a.T("play.openSettings")).OnClick(func() { a.page.Set(pageSettings) })
-			})
-		})
-	})
-}
-
 func (a *App) gameplayPage() {
 	ui.Column().Style(sectionStyle()).Children(func() {
 		seg := ui.Segmented(a.gameplayTab,

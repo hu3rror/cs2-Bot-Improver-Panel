@@ -4,12 +4,12 @@ Generated from the Go source, `i18n.go` (`extraEN`), `data/i18n.json`, and `data
 
 ## Summary
 
-- Total keys: 543 (101 base keys in `data/i18n.json`, 442 extra keys in `extraEN`; no duplicate keys across stores).
-- Keys referenced by production Go source: 536 (including dynamic keys resolved through UI helpers).
+- Total keys: 547 (98 base keys in `data/i18n.json`, 449 extra keys in `extraEN`; no duplicate keys across stores).
+- Keys referenced by production Go source: 540 (including dynamic keys resolved through UI helpers).
 - Test-only legacy keys referenced by existing absence tests: 7. Keys not referenced by production source or tests: 0.
-- Simplified Chinese: 536 translated, 7 kept as proper nouns, 0 untranslated, 0 missing.
-- Traditional Chinese: 536 translated, 7 kept as proper nouns, 0 untranslated, 0 missing.
-- Pre-existing coverage note: 25 non-Chinese, non-Japanese locales in `data/i18n.json` contain 48 of the 101 base keys and rely on the runtime English fallback for the remaining 53 base keys. Their `data/extra/*.json` files are complete. This change keeps those files structurally complete and does not add new missing keys.
+- Simplified Chinese: 540 translated, 7 kept as proper nouns, 0 untranslated, 0 missing.
+- Traditional Chinese: 540 translated, 7 kept as proper nouns, 0 untranslated, 0 missing.
+- Pre-existing coverage note: 25 non-Chinese, non-Japanese locales in `data/i18n.json` contain 48 of the 98 base keys and rely on the runtime English fallback for the remaining 50 base keys. Their `data/extra/*.json` files are complete. This change keeps those files structurally complete and does not add new missing keys.
 
 ## Key table
 
@@ -41,17 +41,17 @@ Generated from the Go source, `i18n.go` (`extraEN`), `data/i18n.json`, and `data
 | `bi.profiles` | Bot profiles | pages.go:332, view.go:334 | 电脑玩家档案 | 已翻译 | 已翻译 |
 | `bi.profilesDesc` | Randomize bot profile names and avatars. | pages.go:282（descKey 动态键） | 随机化电脑玩家档案的名称和头像。 | 已翻译 | 已翻译 |
 | `bi.skins` | Weapon skins | pages.go:331 | 武器皮肤 | 已翻译 | 已翻译 |
-| `bi.skinsConfirmAction` | Turn off guideline check and enable | pages_play.go:82 | 关闭检查并开启 | 已翻译 | 已翻译 |
-| `bi.skinsConfirmBody` | Enabling Weapon skins writes FollowCS2ServerGuidelines = false to core.json. Some community servers and anti-cheat systems may flag this setting. The panel can turn it back off when you disable Weapon skins. | pages_play.go:78 | 开启武器皮肤会向 core.json 写入 FollowCS2ServerGuidelines = false。部分社区服务器和反作弊系统可能会标记此设置。关闭武器皮肤时面板会将其恢复。 | 已翻译 | 已翻译 |
-| `bi.skinsConfirmTitle` | Enable random weapon skins? | pages_play.go:77 | 开启随机武器皮肤？ | 已翻译 | 已翻译 |
+| `bi.skinsConfirmAction` | Turn off guideline check and enable | pages_play.go:61 | 关闭检查并开启 | 已翻译 | 已翻译 |
+| `bi.skinsConfirmBody` | Enabling Weapon skins writes FollowCS2ServerGuidelines = false to core.json. Some community servers and anti-cheat systems may flag this setting. The panel can turn it back off when you disable Weapon skins. | pages_play.go:57 | 开启武器皮肤会向 core.json 写入 FollowCS2ServerGuidelines = false。部分社区服务器和反作弊系统可能会标记此设置。关闭武器皮肤时面板会将其恢复。 | 已翻译 | 已翻译 |
+| `bi.skinsConfirmTitle` | Enable random weapon skins? | pages_play.go:56 | 开启随机武器皮肤？ | 已翻译 | 已翻译 |
 | `bi.skinsDesc` | Randomize weapon finishes for bots. Requires turning off CS2's server-guideline check. | pages.go:282（descKey 动态键） | 随机化电脑玩家的武器皮肤。需要关闭 CS2 的服务器规范检查。 | 已翻译 | 已翻译 |
 | `bi.stickers` | Stickers | pages.go:338, view.go:346 | 印花 | 已翻译 | 已翻译 |
 | `bi.stickersDesc` | Apply random stickers to bot weapons. | pages.go:282（descKey 动态键） | 为电脑玩家武器随机应用印花。 | 已翻译 | 已翻译 |
-| `bi.title` | Bot items | pages.go:330, pages_play.go:35 | 电脑玩家物品 | 已翻译 | 已翻译 |
+| `bi.title` | Bot items | pages.go:330, pages_play.go:14 | 电脑玩家物品 | 已翻译 | 已翻译 |
 | `bi.weapons` | Weapons | pages.go:335, view.go:340 | 武器 | 已翻译 | 已翻译 |
 | `bi.weaponsDesc` | Randomize primary and secondary weapons. | pages.go:282（descKey 动态键） | 随机化主武器和副武器。 | 已翻译 | 已翻译 |
 | `cmd.aimHint` | Preset shortcuts. Change the saved aim target on Start. | pages.go:422 | 预设快捷指令。瞄准部位请在「开始游戏」页面修改。 | 已翻译 | 已翻译 |
-| `cmd.copied` | Copied. In CS2, press ~ to open the console, then Ctrl+V and Enter. | pages_play.go:100 | 已复制。进入 CS2 后按 ~ 打开控制台，再按 Ctrl+V 粘贴并按 Enter。 | 已翻译 | 已翻译 |
+| `cmd.copied` | Copied. In CS2, press ~ to open the console, then Ctrl+V and Enter. | pages_play.go:79 | 已复制。进入 CS2 后按 ~ 打开控制台，再按 Ctrl+V 粘贴并按 Enter。 | 已翻译 | 已翻译 |
 | `cmd.copyButton` | Copy {cmd} | pages.go:459, pages.go:487, pages.go:500, pages.go:560 | 复制 {cmd} | 已翻译 | 已翻译 |
 | `cmd.currentNote` | These buttons only copy commands to the clipboard; they do not run them or change saved presets. Saved aim target, grenade preset, difficulty, and bot items are on Start and Bot items. | view.go:381 | 这些按钮只会把指令复制到剪贴板，不会执行指令或更改已保存预设。瞄准部位、投掷物预设、难度和电脑玩家物品在「开始游戏」与「电脑玩家物品」页面。 | 已翻译 | 已翻译 |
 | `cmd.h.addTeams` | ADD ROSTERS | pages.go:57 | 添加队伍阵容 | 已翻译 | 已翻译 |
@@ -67,14 +67,14 @@ Generated from the Go source, `i18n.go` (`extraEN`), `data/i18n.json`, and `data
 | `cmd.nadeHint` | Preset shortcuts. Change the saved grenade preset on Start. | pages.go:423 | 预设快捷指令。投掷物预设请在「开始游戏」页面修改。 | 已翻译 | 已翻译 |
 | `cmd.title` | Console commands | view.go:83 | 控制台指令 | 已翻译 | 已翻译 |
 | `common.copied` | Copied to clipboard | pages.go:578 | 已复制到剪贴板 | 已翻译 | 已翻译 |
-| `common.copyFailed` | Could not copy | pages.go:575, pages_play.go:97 | 复制到剪贴板失败 | 已翻译 | 已翻译 |
+| `common.copyFailed` | Could not copy | pages.go:575, pages_play.go:76 | 复制到剪贴板失败 | 已翻译 | 已翻译 |
 | `common.dismiss` | Dismiss | updates.go:694, updates.go:942, view.go:388 | 关闭 | 已翻译 | 已翻译 |
 | `common.ok` | Got it | local_skins_migration_ui.go:125, pages_local_skins.go:402, updates.go:709, updates.go:960, updates.go:1075, view.go:190 等 | 知道了 | 已翻译 | 已翻译 |
-| `common.restart` | Saved — restart CS2 | pages.go:133, view.go:542 | 已保存 — 请重启 CS2 | 已翻译 | 已翻译 |
+| `common.restart` | Saved — restart CS2 | pages.go:133, view.go:648 | 已保存 — 请重启 CS2 | 已翻译 | 已翻译 |
 | `custom.applied` | Applied Custom settings: {range} | custom_ui.go:174 | 已应用自定义设置：{range} | 已翻译 | 已翻译 |
 | `custom.appliedToast` | Custom profile applied for {range}. | custom_ui.go:267 | 已应用 {range} 的自定义配置。 | 已翻译 | 已翻译 |
 | `custom.apply` | Apply | custom_ui.go:362 | 应用 | 已翻译 | 已翻译 |
-| `custom.context.update` | The update kept or restored a usable difficulty. | main.go:725 | 更新保留了可用的难度配置。 | 已翻译 | 已翻译 |
+| `custom.context.update` | The update kept or restored a usable difficulty. | main.go:730 | 更新保留了可用的难度配置。 | 已翻译 | 已翻译 |
 | `custom.currentActive` | Currently active: {level} | custom_ui.go:177 | 当前生效：{level} | 已翻译 | 已翻译 |
 | `custom.discard` | Discard changes | custom_ui.go:317 | 丢弃更改 | 已翻译 | 已翻译 |
 | `custom.guardBody` | Your Custom settings have unsaved changes. Keep editing or discard them before switching. | custom_ui.go:313 | 自定义设置中有未保存的更改。请选择继续编辑，或丢弃更改后再切换。 | 已翻译 | 已翻译 |
@@ -98,42 +98,42 @@ Generated from the Go source, `i18n.go` (`extraEN`), `data/i18n.json`, and `data
 | `custom.timingInfo` | Controls reaction time, attack delay, and target acquisition speed. Lower values react and acquire more slowly; higher values react and acquire faster. Lower it if bots react too quickly, or raise it if they feel sluggish. | custom_ui.go:352 | 控制反应时间、开火延迟和目标捕捉速度。数值越低，反应和捕捉越慢；数值越高，反应和捕捉越快。电脑玩家反应太快时调低；电脑玩家显得迟钝时调高。 | 已翻译 | 已翻译 |
 | `custom.unavailable` | Custom difficulty requires installed Low/Medium or Medium/High profiles. | custom_ui.go:371 | 自定义难度需要先安装低/中或中/高配置。 | 已翻译 | 已翻译 |
 | `custom.unsaved` | Unsaved changes | custom_ui.go:358 | 未保存的更改 | 已翻译 | 已翻译 |
-| `diff.custom` | Custom | custom_ui.go:165, view.go:608 | 自定义 | 已翻译 | 已翻译 |
-| `diff.desc` | Switches the bot profile packed into overrides/botprofile.vpk. | view.go:567, view.go:569 | 切换打包在 overrides/botprofile.vpk 中的电脑玩家配置。 | 已翻译 | 已翻译 |
-| `diff.high` | High | custom_ui.go:163, view.go:608 | 高 | 已翻译 | 已翻译 |
-| `diff.low` | Low | custom_ui.go:159, view.go:608 | 低 | 已翻译 | 已翻译 |
-| `diff.medium` | Medium | custom_ui.go:161, view.go:608 | 中 | 已翻译 | 已翻译 |
-| `diff.none` | No active bot profile. | view.go:567 | 没有活动中的电脑玩家配置。 | 已翻译 | 已翻译 |
-| `diff.title` | Bot difficulty | view.go:607, view.go:609 | 电脑玩家难度 | 已翻译 | 已翻译 |
+| `diff.custom` | Custom | custom_ui.go:165, view.go:728 | 自定义 | 已翻译 | 已翻译 |
+| `diff.desc` | Switches the bot profile packed into overrides/botprofile.vpk. | view.go:673, view.go:675 | 切换打包在 overrides/botprofile.vpk 中的电脑玩家配置。 | 已翻译 | 已翻译 |
+| `diff.high` | High | custom_ui.go:163, view.go:728 | 高 | 已翻译 | 已翻译 |
+| `diff.low` | Low | custom_ui.go:159, view.go:728 | 低 | 已翻译 | 已翻译 |
+| `diff.medium` | Medium | custom_ui.go:161, view.go:728 | 中 | 已翻译 | 已翻译 |
+| `diff.none` | No active bot profile. | view.go:673 | 没有活动中的电脑玩家配置。 | 已翻译 | 已翻译 |
+| `diff.title` | Bot difficulty | view.go:727, view.go:729 | 电脑玩家难度 | 已翻译 | 已翻译 |
 | `dir.candidates` | Found more than one installation. Pick one: | pages_settings.go:62 | 找到多个安装，请选择一个： | 已翻译 | 已翻译 |
-| `dir.chooseTitle` | Choose Counter-Strike 2 game/csgo folder | main.go:1279 | 选择 Counter-Strike 2 的 game/csgo 文件夹 | 已翻译 | 已翻译 |
-| `err.botsNoPaths` | backup/WithBots/gameinfo.gi has no bot search paths. | main.go:764 | backup/WithBots/gameinfo.gi 缺少电脑玩家搜索路径。 | 已翻译 | 已翻译 |
-| `err.c4Range` | C4 timer must be between 10 and 999. | main.go:770 | C4 倒计时必须在 10 到 999 之间。 | 已翻译 | 已翻译 |
-| `err.cfgMissing` | Bot config files were not found. | main.go:752 | 未找到电脑玩家配置文件。 | 已翻译 | 已翻译 |
+| `dir.chooseTitle` | Choose Counter-Strike 2 game/csgo folder | main.go:1284 | 选择 Counter-Strike 2 的 game/csgo 文件夹 | 已翻译 | 已翻译 |
+| `err.botsNoPaths` | backup/WithBots/gameinfo.gi has no bot search paths. | main.go:769 | backup/WithBots/gameinfo.gi 缺少电脑玩家搜索路径。 | 已翻译 | 已翻译 |
+| `err.c4Range` | C4 timer must be between 10 and 999. | main.go:775 | C4 倒计时必须在 10 到 999 之间。 | 已翻译 | 已翻译 |
+| `err.cfgMissing` | Bot config files were not found. | main.go:757 | 未找到电脑玩家配置文件。 | 已翻译 | 已翻译 |
 | `err.copyCode` | Copy diagnostics code | view.go:184, view.go:185 | 复制诊断码 | 已翻译 | 已翻译 |
-| `err.diffVerify` | Difficulty copy verification failed. | main.go:756 | 难度文件复制校验失败。 | 已翻译 | 已翻译 |
-| `err.difficultyMissing` | Difficulty source is missing: {err} | main.go:832 | 难度源文件缺失：{err} | 已翻译 | 已翻译 |
-| `err.dirNotSet` | CS2 directory is not set. | main.go:750 | 未设置 CS2 目录。 | 已翻译 | 已翻译 |
-| `err.invalidBind` | Invalid bind key: {value} | main.go:826 | 无效的绑定按键：{value} | 已翻译 | 已翻译 |
-| `err.launchSteam` | Could not launch Steam: {err} | main.go:835 | 启动 Steam 失败：{err} | 已翻译 | 已翻译 |
+| `err.diffVerify` | Difficulty copy verification failed. | main.go:761 | 难度文件复制校验失败。 | 已翻译 | 已翻译 |
+| `err.difficultyMissing` | Difficulty source is missing: {err} | main.go:837 | 难度源文件缺失：{err} | 已翻译 | 已翻译 |
+| `err.dirNotSet` | CS2 directory is not set. | main.go:755 | 未设置 CS2 目录。 | 已翻译 | 已翻译 |
+| `err.invalidBind` | Invalid bind key: {value} | main.go:831 | 无效的绑定按键：{value} | 已翻译 | 已翻译 |
+| `err.launchSteam` | Could not launch Steam: {err} | main.go:840 | 启动 Steam 失败：{err} | 已翻译 | 已翻译 |
 | `err.missingFiles` | Files not found | view.go:303 | 缺失的文件 | 已翻译 | 已翻译 |
-| `err.modeSourceMissing` | Mode source is missing: {err} | main.go:829 | 模式源文件缺失：{err} | 已翻译 | 已翻译 |
-| `err.modeSwitchBots` | gameinfo.gi did not switch to bots. | main.go:766 | gameinfo.gi 未切换到电脑玩家模式。 | 已翻译 | 已翻译 |
-| `err.modeSwitchOnline` | gameinfo.gi did not switch to online. | main.go:768 | gameinfo.gi 未切换到在线模式。 | 已翻译 | 已翻译 |
-| `err.modeUnknown` | The current game mode is unknown. | main.go:754 | 未确认当前游戏模式。 | 已翻译 | 已翻译 |
-| `err.molotovRange` | Molotov multiplier must be 0 or more. | main.go:772 | 燃烧瓶伤害倍率必须大于或等于 0。 | 已翻译 | 已翻译 |
-| `err.onlineHasBots` | backup/Online/gameinfo.gi still has bot search paths. | main.go:762 | backup/Online/gameinfo.gi 仍包含电脑玩家搜索路径。 | 已翻译 | 已翻译 |
-| `err.steamNotFound` | Steam executable was not found. | main.go:758 | 未找到 Steam 程序。 | 已翻译 | 已翻译 |
-| `err.steamRootNotFound` | Steam root was not found. | main.go:760 | 未找到 Steam 根目录。 | 已翻译 | 已翻译 |
+| `err.modeSourceMissing` | Mode source is missing: {err} | main.go:834 | 模式源文件缺失：{err} | 已翻译 | 已翻译 |
+| `err.modeSwitchBots` | gameinfo.gi did not switch to bots. | main.go:771 | gameinfo.gi 未切换到电脑玩家模式。 | 已翻译 | 已翻译 |
+| `err.modeSwitchOnline` | gameinfo.gi did not switch to online. | main.go:773 | gameinfo.gi 未切换到在线模式。 | 已翻译 | 已翻译 |
+| `err.modeUnknown` | The current game mode is unknown. | main.go:759 | 未确认当前游戏模式。 | 已翻译 | 已翻译 |
+| `err.molotovRange` | Molotov multiplier must be 0 or more. | main.go:777 | 燃烧瓶伤害倍率必须大于或等于 0。 | 已翻译 | 已翻译 |
+| `err.onlineHasBots` | backup/Online/gameinfo.gi still has bot search paths. | main.go:767 | backup/Online/gameinfo.gi 仍包含电脑玩家搜索路径。 | 已翻译 | 已翻译 |
+| `err.steamNotFound` | Steam executable was not found. | main.go:763 | 未找到 Steam 程序。 | 已翻译 | 已翻译 |
+| `err.steamRootNotFound` | Steam root was not found. | main.go:765 | 未找到 Steam 根目录。 | 已翻译 | 已翻译 |
 | `err.title` | Panel error | view.go:181 | 面板错误 | 已翻译 | 已翻译 |
-| `err.unknownAim` | Unknown aim preset: {value} | main.go:811 | 未知瞄准部位：{value} | 已翻译 | 已翻译 |
-| `err.unknownBotItem` | Unknown bot item: {value} | main.go:817 | 未知电脑玩家物品：{value} | 已翻译 | 已翻译 |
-| `err.unknownDifficulty` | Unknown difficulty: {value} | main.go:808 | 未知难度：{value} | 已翻译 | 已翻译 |
-| `err.unknownKnife` | Unknown knife: {value} | main.go:823 | 未知刀具：{value} | 已翻译 | 已翻译 |
-| `err.unknownMode` | Unknown mode: {value} | main.go:805 | 未知模式：{value} | 已翻译 | 已翻译 |
-| `err.unknownNades` | Unknown Grenade preset: {value} | main.go:814 | 未知投掷物预设：{value} | 已翻译 | 已翻译 |
-| `err.unknownRule` | Unknown rule: {value} | main.go:820 | 未知规则：{value} | 已翻译 | 已翻译 |
-| `err.updateLaunchOptions` | Could not update Steam launch options: {err} | main.go:838 | 更新 Steam 启动选项失败：{err} | 已翻译 | 已翻译 |
+| `err.unknownAim` | Unknown aim preset: {value} | main.go:816 | 未知瞄准部位：{value} | 已翻译 | 已翻译 |
+| `err.unknownBotItem` | Unknown bot item: {value} | main.go:822 | 未知电脑玩家物品：{value} | 已翻译 | 已翻译 |
+| `err.unknownDifficulty` | Unknown difficulty: {value} | main.go:813 | 未知难度：{value} | 已翻译 | 已翻译 |
+| `err.unknownKnife` | Unknown knife: {value} | main.go:828 | 未知刀具：{value} | 已翻译 | 已翻译 |
+| `err.unknownMode` | Unknown mode: {value} | main.go:810 | 未知模式：{value} | 已翻译 | 已翻译 |
+| `err.unknownNades` | Unknown Grenade preset: {value} | main.go:819 | 未知投掷物预设：{value} | 已翻译 | 已翻译 |
+| `err.unknownRule` | Unknown rule: {value} | main.go:825 | 未知规则：{value} | 已翻译 | 已翻译 |
+| `err.updateLaunchOptions` | Could not update Steam launch options: {err} | main.go:843 | 更新 Steam 启动选项失败：{err} | 已翻译 | 已翻译 |
 | `errcat.config` | Could not save settings. | main.go:723, main.go:730（动态键） | 无法保存设置。 | 已翻译 | 已翻译 |
 | `errcat.custom_baseline` | Custom difficulty baseline is unavailable. | main.go:723, main.go:730（动态键） | 自定义难度基准不可用。 | 已翻译 | 已翻译 |
 | `errcat.custom_generation` | Could not generate the Custom profile. | main.go:723, main.go:730（动态键） | 无法生成自定义配置。 | 已翻译 | 已翻译 |
@@ -147,8 +147,8 @@ Generated from the Go source, `i18n.go` (`extraEN`), `data/i18n.json`, and `data
 | `errcat.permission` | Access is denied. Run the panel as administrator. | main.go:723, main.go:730（动态键） | 访问被拒绝。请以管理员身份运行面板。 | 已翻译 | 已翻译 |
 | `errcat.steam` | Steam installation was not found. | main.go:723, main.go:730（动态键） | 未找到 Steam 安装。 | 已翻译 | 已翻译 |
 | `first.title` | Choose your language | view.go:162 | 选择语言 | 已翻译 | 已翻译 |
-| `gameplay.knives` | Knife hotkey | pages_play.go:34 | 刀具快捷键 | 已翻译 | 已翻译 |
-| `gameplay.rules` | Rules | pages_play.go:32 | 游戏规则 | 已翻译 | 已翻译 |
+| `gameplay.knives` | Knife hotkey | pages_play.go:13 | 刀具快捷键 | 已翻译 | 已翻译 |
+| `gameplay.rules` | Rules | pages_play.go:11 | 游戏规则 | 已翻译 | 已翻译 |
 | `knife.500` | Bayonet | pages.go:94（动态键） | 刺刀 | 已翻译 | 已翻译 |
 | `knife.503` | Classic Knife | pages.go:94（动态键） | 海豹短刀 | 已翻译 | 已翻译 |
 | `knife.505` | Flip Knife | pages.go:94（动态键） | 折叠刀 | 已翻译 | 已翻译 |
@@ -175,37 +175,44 @@ Generated from the Go source, `i18n.go` (`extraEN`), `data/i18n.json`, and `data
 | `knives.searchPlaceholder` | Search knives | pages.go:192 | 搜索刀具 | 已翻译 | 已翻译 |
 | `knives.selectAll` | Select all shown | pages.go:196 | 全选当前列表 | 已翻译 | 已翻译 |
 | `knives.triggerKey` | Trigger key | pages.go:141, pages.go:151 | 触发键 | 已翻译 | 已翻译 |
-| `mode.bot` | Play against bots | view.go:576 | 电脑玩家对战 | 已翻译 | 已翻译 |
-| `mode.botsReady` | bot file ready | view.go:554 | 电脑玩家文件就绪 | 已翻译 | 已翻译 |
-| `mode.desc` | Online mode keeps the normal game mode. Bot mode loads the bot addons and uses -insecure. | view.go:560, view.go:562 | 在线模式保留正常游戏设置。电脑玩家模式会加载电脑玩家插件并使用 -insecure。 | 已翻译 | 已翻译 |
-| `mode.info` | Game info: {text} | view.go:562 | 游戏信息：{text} | 已翻译 | 已翻译 |
-| `mode.launch` | Start CS2 | view.go:578 | 启动 CS2 | 已翻译 | 已翻译 |
-| `mode.noFiles` | No Online mode or Bot mode gameinfo backup was found. | view.go:560 | 未找到在线模式或电脑玩家模式的 gameinfo 备份。 | 已翻译 | 已翻译 |
-| `mode.online` | Online mode | view.go:576 | 在线模式 | 已翻译 | 已翻译 |
-| `mode.onlineReady` | Online file ready | view.go:551 | 在线模式文件就绪 | 已翻译 | 已翻译 |
-| `mode.requiresUpstreamPatch` | Install the Upstream patch before switching to Bot mode. | main.go:794 | 切换到电脑玩家模式前，请先安装上游补丁。 | 已翻译 | 已翻译 |
-| `mode.separator` | ,  | view.go:562 | ， | 已翻译 | 已翻译 |
+| `mode.bot` | Play against bots | view.go:686 | 电脑玩家对战 | 已翻译 | 已翻译 |
+| `mode.botsReady` | bot file ready | view.go:660 | 电脑玩家文件就绪 | 已翻译 | 已翻译 |
+| `mode.desc` | Online mode keeps the normal game mode. Bot mode loads the bot addons and uses -insecure. | view.go:666, view.go:668 | 在线模式保留正常游戏设置。电脑玩家模式会加载电脑玩家插件并使用 -insecure。 | 已翻译 | 已翻译 |
+| `mode.info` | Game info: {text} | view.go:668 | 游戏信息：{text} | 已翻译 | 已翻译 |
+| `mode.launch` | Start CS2 | view.go:698 | 启动 CS2 | 已翻译 | 已翻译 |
+| `mode.noFiles` | No Online mode or Bot mode gameinfo backup was found. | view.go:666 | 未找到在线模式或电脑玩家模式的 gameinfo 备份。 | 已翻译 | 已翻译 |
+| `mode.online` | Online mode | view.go:686 | 在线模式 | 已翻译 | 已翻译 |
+| `mode.onlineReady` | Online file ready | view.go:657 | 在线模式文件就绪 | 已翻译 | 已翻译 |
+| `mode.reasonNoMode` | Game mode not detected | view.go:474 | 未识别游戏模式 | 已翻译 | 已翻译 |
+| `mode.reasonPatchMissing` | Upstream patch not installed | view.go:500 | 未安装上游补丁 | 已翻译 | 已翻译 |
+| `mode.reasonPatchUnverified` | Upstream patch not verified | view.go:502 | 上游补丁未验证 | 已翻译 | 已翻译 |
+| `mode.requiresUpstreamPatch` | Install the Upstream patch before switching to Bot mode. | main.go:799 | 切换到电脑玩家模式前，请先安装上游补丁。 | 已翻译 | 已翻译 |
+| `mode.separator` | ,  | view.go:514, view.go:668 | ， | 已翻译 | 已翻译 |
 | `mode.shortBots` | Bot mode | pages_local_skins.go:99 | 电脑玩家模式 | 已翻译 | 已翻译 |
 | `mode.shortOnline` | Online mode | pages_local_skins.go:97 | 在线模式 | 已翻译 | 已翻译 |
-| `mode.steamUsers` | {n} Steam users | view.go:557 | {n} 个 Steam 账号 | 已翻译 | 已翻译 |
-| `mode.title` | Game mode | view.go:574, view.go:576 | 游戏模式 | 已翻译 | 已翻译 |
+| `mode.statusBlocked` | Needs attention: {reason} | view.go:445, view.go:474, view.go:514 | 还需要处理：{reason} | 已翻译 | 已翻译 |
+| `mode.statusPending` | Current: {current}; restart CS2 to switch to {target} | view.go:461 | 当前：{current}；重启 CS2 后切换到{target} | 已翻译 | 已翻译 |
+| `mode.statusReady` | Ready | view.go:482, view.go:521 | 已就绪 | 已翻译 | 已翻译 |
+| `mode.statusRunning` | CS2 is running | view.go:467 | CS2 正在运行 | 已翻译 | 已翻译 |
+| `mode.steamUsers` | {n} Steam users | view.go:663 | {n} 个 Steam 账号 | 已翻译 | 已翻译 |
+| `mode.title` | Game mode | view.go:682, view.go:686 | 游戏模式 | 已翻译 | 已翻译 |
 | `nades.less` | Less | pages.go:35 | 较少 | 已翻译 | 已翻译 |
 | `nades.max` | Max | pages.go:35 | 最大 | 已翻译 | 已翻译 |
 | `nades.more` | More | pages.go:35 | 较多 | 已翻译 | 已翻译 |
 | `nades.normal` | Normal | pages.go:35 | 正常 | 已翻译 | 已翻译 |
 | `nades.off` | Off | pages.go:35 | 关闭 | 已翻译 | 已翻译 |
 | `nav.commands` | Commands | view.go:152 | 控制台指令 | 已翻译 | 已翻译 |
-| `nav.gameplay` | Customize | pages_play.go:36, view.go:82, view.go:151 | 自定义 | 已翻译 | 已翻译 |
+| `nav.gameplay` | Customize | pages_play.go:15, view.go:82, view.go:151 | 自定义 | 已翻译 | 已翻译 |
 | `nav.play` | Start | view.go:81, view.go:150 | 开始游戏 | 已翻译 | 已翻译 |
 | `nav.settings` | Settings | view.go:84, view.go:153 | 设置 | 已翻译 | 已翻译 |
-| `notice.c4Invalid` | C4 timer must be a whole number from 10 to 999. | main.go:1146, main.go:1155, main.go:1162, main.go:1201 | C4 倒计时必须是 10 到 999 的整数。 | 已翻译 | 已翻译 |
+| `notice.c4Invalid` | C4 timer must be a whole number from 10 to 999. | main.go:1151, main.go:1160, main.go:1167, main.go:1206 | C4 倒计时必须是 10 到 999 的整数。 | 已翻译 | 已翻译 |
 | `notice.cfgInconsistent` | Bot config files are inconsistent: {fields} | view.go:394 | 电脑玩家配置文件不一致：{fields} | 已翻译 | 已翻译 |
-| `notice.chooseDirFirst` | Choose the CS2 directory first. | main.go:1255, view.go:628 | 请先选择 CS2 目录。 | 已翻译 | 已翻译 |
-| `notice.invalidDir` | The configured CS2 directory is not valid. | main.go:683, main.go:690 | 配置的 CS2 目录无效。 | 已翻译 | 已翻译 |
-| `notice.invalidFolder` | That is not a valid CS2 game/csgo folder. | main.go:1300 | 这不是有效的 CS2 game/csgo 文件夹。 | 已翻译 | 已翻译 |
-| `notice.launchOptionsFailed` | Mode changed, but Steam launch options were not updated: {err} | main.go:878, mode_scoped_install.go:164 | 模式已切换，但 Steam 启动选项未更新：{err} | 已翻译 | 已翻译 |
-| `notice.molotovInvalid` | Molotov damage must be a number of 0 or more. | main.go:1162, main.go:1185, main.go:1194, main.go:1201 | 燃烧瓶伤害倍率必须是大于或等于 0 的数字。 | 已翻译 | 已翻译 |
-| `notice.steamRunningLaunchOptions` | Steam is running. Launch options were updated, but Steam may overwrite them when it exits. The panel will apply them again. | main.go:871, main.go:891, main.go:1024, main.go:1266 | Steam 正在运行。启动选项已更新，但 Steam 退出时可能覆盖这些更改。面板会在 Steam 退出后重新应用。 | 已翻译 | 已翻译 |
+| `notice.chooseDirFirst` | Choose the CS2 directory first. | main.go:1260, view.go:445, view.go:748 | 请先选择 CS2 目录。 | 已翻译 | 已翻译 |
+| `notice.invalidDir` | The configured CS2 directory is not valid. | main.go:688, main.go:695 | 配置的 CS2 目录无效。 | 已翻译 | 已翻译 |
+| `notice.invalidFolder` | That is not a valid CS2 game/csgo folder. | main.go:1305 | 这不是有效的 CS2 game/csgo 文件夹。 | 已翻译 | 已翻译 |
+| `notice.launchOptionsFailed` | Mode changed, but Steam launch options were not updated: {err} | main.go:883, mode_scoped_install.go:164 | 模式已切换，但 Steam 启动选项未更新：{err} | 已翻译 | 已翻译 |
+| `notice.molotovInvalid` | Molotov damage must be a number of 0 or more. | main.go:1167, main.go:1190, main.go:1199, main.go:1206 | 燃烧瓶伤害倍率必须是大于或等于 0 的数字。 | 已翻译 | 已翻译 |
+| `notice.steamRunningLaunchOptions` | Steam is running. Launch options were updated, but Steam may overwrite them when it exits. The panel will apply them again. | main.go:876, main.go:896, main.go:1029, main.go:1271 | Steam 正在运行。启动选项已更新，但 Steam 退出时可能覆盖这些更改。面板会在 Steam 退出后重新应用。 | 已翻译 | 已翻译 |
 | `patch.buildID` | CS2 build ID: {buildID} | updates.go:1016 | CS2 构建 ID：{buildID} | 已翻译 | 已翻译 |
 | `patch.failed` | Failed checks | updates.go:1047 | 未通过的检查 | 已翻译 | 已翻译 |
 | `patch.matched` | Matched | updates.go:1024 | 匹配 | 已翻译 | 已翻译 |
@@ -217,10 +224,7 @@ Generated from the Go source, `i18n.go` (`extraEN`), `data/i18n.json`, and `data
 | `patch.unknown` | Unknown | updates.go:1018 | 未知 | 已翻译 | 已翻译 |
 | `platform.linux` | Linux | updates.go:384（动态键） | Linux | 保留原文 | 保留原文 |
 | `platform.windows` | Windows | updates.go:384（动态键） | Windows | 保留原文 | 保留原文 |
-| `play.checkTitle` | Before you start | pages_play.go:10 | 开始前检查 | 已翻译 | 已翻译 |
-| `play.notReady` | Setup needs attention | pages_play.go:13 | 需要处理的设置 | 已翻译 | 已翻译 |
-| `play.openSettings` | Open Settings | pages_play.go:23 | 打开设置 | 已翻译 | 已翻译 |
-| `play.ready` | Everything needed for bot mode is ready | pages_play.go:16 | 电脑玩家模式所需内容已就绪 | 已翻译 | 已翻译 |
+| `play.openSettings` | Open Settings | view.go:446, view.go:475, view.go:506 | 打开设置 | 已翻译 | 已翻译 |
 | `pre.aim` | Aim target | pages.go:26, pages.go:27, view.go:330 | 瞄准部位 | 已翻译 | 已翻译 |
 | `pre.aimDesc` | Written as bot_aim in all three bot configs. | pages.go:26 | 在三个电脑玩家配置中写入 bot_aim。 | 已翻译 | 已翻译 |
 | `pre.cancel` | Cancel | pages.go:188 | 取消 | 已翻译 | 已翻译 |
@@ -252,9 +256,9 @@ Generated from the Go source, `i18n.go` (`extraEN`), `data/i18n.json`, and `data
 | `rules.overtime` | Overtime | pages.go:362, view.go:350 | 加时赛 | 已翻译 | 已翻译 |
 | `rules.overtimeDesc` | Overtime continues the match instead of ending in a draw. | pages.go:362 | 开启后，比赛会进入加时赛，而不是以平局结束。 | 已翻译 | 已翻译 |
 | `rules.reset` | Reset all rules | pages.go:388 | 重置所有规则 | 已翻译 | 已翻译 |
-| `rules.resetConfirmAction` | Reset all rules | pages_play.go:65 | 重置所有规则 | 已翻译 | 已翻译 |
-| `rules.resetConfirmBody` | This restores the panel defaults for every rule and number, and rewrites all three bot configs. This cannot be undone from the panel. | pages_play.go:61 | 这会恢复每条规则和数值的面板默认值，并重写三份电脑玩家配置。无法在面板中撤销此操作。 | 已翻译 | 已翻译 |
-| `rules.resetConfirmTitle` | Reset all rules? | pages_play.go:60 | 重置所有规则？ | 已翻译 | 已翻译 |
+| `rules.resetConfirmAction` | Reset all rules | pages_play.go:44 | 重置所有规则 | 已翻译 | 已翻译 |
+| `rules.resetConfirmBody` | This restores the panel defaults for every rule and number, and rewrites all three bot configs. This cannot be undone from the panel. | pages_play.go:40 | 这会恢复每条规则和数值的面板默认值，并重写三份电脑玩家配置。无法在面板中撤销此操作。 | 已翻译 | 已翻译 |
+| `rules.resetConfirmTitle` | Reset all rules? | pages_play.go:39 | 重置所有规则？ | 已翻译 | 已翻译 |
 | `settings.about` | About | pages_settings.go:121 | 关于 | 已翻译 | 已翻译 |
 | `settings.aboutText` | CS2 Bot Improver panel, rewritten with mygo native UI. | pages_settings.go:134 | CS2 Bot Improver 面板，使用 mygo 原生界面重写。 | 已翻译 | 已翻译 |
 | `settings.appearance` | Appearance | pages_settings.go:25, pages_settings.go:27 | 外观 | 已翻译 | 已翻译 |
@@ -293,16 +297,16 @@ Generated from the Go source, `i18n.go` (`extraEN`), `data/i18n.json`, and `data
 | `skins.dependencyMissing` | Missing | pages_local_skins.go:65 | 缺失 | 已翻译 | 已翻译 |
 | `skins.editRecord` | Edit skin record | pages_local_skins.go:883 | 编辑皮肤记录 | 已翻译 | 已翻译 |
 | `skins.equipment` | Equipment record | pages_local_skins.go:874 | 装备记录 | 已翻译 | 已翻译 |
-| `skins.errorBlocked` | Local skin plugin requirements are not met. Check the Upstream patch, CounterStrikeSharp runtime, CS2 build, and plugin probes. | local_skins_plugin_ui.go:231, main.go:850 | 未满足本地皮肤插件的要求。请检查上游补丁、CounterStrikeSharp 运行时、CS2 构建和插件检查项。 | 已翻译 | 已翻译 |
+| `skins.errorBlocked` | Local skin plugin requirements are not met. Check the Upstream patch, CounterStrikeSharp runtime, CS2 build, and plugin probes. | local_skins_plugin_ui.go:231, main.go:855 | 未满足本地皮肤插件的要求。请检查上游补丁、CounterStrikeSharp 运行时、CS2 构建和插件检查项。 | 已翻译 | 已翻译 |
 | `skins.errorCharges` | Uses must be 0 or more. | pages_local_skins.go:468, pages_local_skins.go:517 | 使用次数必须大于或等于 0。 | 已翻译 | 已翻译 |
-| `skins.errorChecksum` | The bundled local skin plugin payload checksum is invalid. | local_skins_plugin_ui.go:227, main.go:778 | 内置本地皮肤插件数据包的校验和无效。 | 已翻译 | 已翻译 |
-| `skins.errorCs2Running` | Close Counter-Strike 2 before installing the local skin plugin. | local_skins_plugin_ui.go:225, main.go:776 | 安装本地皮肤插件前请关闭 Counter-Strike 2。 | 已翻译 | 已翻译 |
+| `skins.errorChecksum` | The bundled local skin plugin payload checksum is invalid. | local_skins_plugin_ui.go:227, main.go:783 | 内置本地皮肤插件数据包的校验和无效。 | 已翻译 | 已翻译 |
+| `skins.errorCs2Running` | Close Counter-Strike 2 before installing the local skin plugin. | local_skins_plugin_ui.go:225, main.go:781 | 安装本地皮肤插件前请关闭 Counter-Strike 2。 | 已翻译 | 已翻译 |
 | `skins.errorDef` | Item definition must be 1 to 65535. | pages_local_skins.go:452, pages_local_skins.go:489, pages_local_skins.go:610 | 物品定义编号必须在 1 到 65535 之间。 | 已翻译 | 已翻译 |
-| `skins.errorInstallFailed` | Could not install the local skin plugin. | local_skins_plugin_ui.go:179, local_skins_plugin_ui.go:241, main.go:792 | 无法安装本地皮肤插件。 | 已翻译 | 已翻译 |
+| `skins.errorInstallFailed` | Could not install the local skin plugin. | local_skins_plugin_ui.go:179, local_skins_plugin_ui.go:241, main.go:797 | 无法安装本地皮肤插件。 | 已翻译 | 已翻译 |
 | `skins.errorKey` | Item key (ID) must be a valid positive number. | pages_local_skins.go:596, pages_local_skins.go:603 | 物品键必须是有效的正数。 | 已翻译 | 已翻译 |
 | `skins.errorKeychains` | Keychains must be valid JSON. | pages_local_skins.go:480, pages_local_skins.go:552 | 挂件必须是有效的 JSON。 | 已翻译 | 已翻译 |
 | `skins.errorLegacyInventories` | Legacy relative inventories.json files exist. The Upstream plugin prefers them over the Panel runtime inventory. Migrate or remove those files before enabling Local skins. | local_skins_plugin_ui.go:229 | 存在旧的相对路径 inventories.json 文件。上游插件会优先使用它们，而不是面板的运行时库存。请先迁移或移除这些文件，再启用本地皮肤。 | 已翻译 | 已翻译 |
-| `skins.errorLocked` | Another component operation is already running. Wait for it to finish. | local_skins_migration_ui.go:17, local_skins_plugin_ui.go:239, local_skins_plugin_ui.go:250, main.go:780 | 另一个组件操作正在运行。请等待其完成。 | 已翻译 | 已翻译 |
+| `skins.errorLocked` | Another component operation is already running. Wait for it to finish. | local_skins_migration_ui.go:17, local_skins_plugin_ui.go:239, local_skins_plugin_ui.go:250, main.go:785 | 另一个组件操作正在运行。请等待其完成。 | 已翻译 | 已翻译 |
 | `skins.errorMusicID` | Music ID must be 0 or more. | pages_local_skins.go:470, pages_local_skins.go:521 | 音乐盒 ID 必须大于或等于 0。 | 已翻译 | 已翻译 |
 | `skins.errorNametag` | Name tag must be valid UTF-8 and at most 64 characters. | pages_local_skins.go:462 | 名称标签必须是有效的 UTF-8 编码，且不超过 64 个字符。 | 已翻译 | 已翻译 |
 | `skins.errorPaint` | Paint must be 0 to 1000000. | pages_local_skins.go:454, pages_local_skins.go:493 | 涂装编号必须在 0 到 1000000 之间。 | 已翻译 | 已翻译 |
@@ -342,7 +346,7 @@ Generated from the Go source, `i18n.go` (`extraEN`), `data/i18n.json`, and `data
 | `skins.legacyErrorRead` | The legacy inventories file could not be read. The original file and its backup were kept. | local_skins_migration_ui.go:23 | 无法读取旧版库存文件。原始文件及其备份均已保留。 | 已翻译 | 已翻译 |
 | `skins.legacyErrorRemove` | The legacy inventories file records were imported, but the game-directory file could not be removed. The backup was kept. | local_skins_migration_ui.go:27 | 已导入旧版库存文件中的记录，但无法从游戏目录移除该文件。备份已保留。 | 已翻译 | 已翻译 |
 | `skins.legacyFiles` | Detected files | local_skins_migration_ui.go:36, local_skins_migration_ui.go:133 | 检测到的文件 | 已翻译 | 已翻译 |
-| `skins.legacyLayoutBody` | The Local skin plugin is installed directly in addons. Turn Enable local skins off, then on again to reinstall it in .cs2-panel-skins. The Panel does not move the old files automatically. | main.go:790, pages_local_skins.go:399, pages_local_skins.go:738 | 本地皮肤插件当前直接安装在 addons 中。请先关闭再开启“开启本地皮肤”，以便重新安装到 .cs2-panel-skins。面板不会自动移动旧文件。 | 已翻译 | 已翻译 |
+| `skins.legacyLayoutBody` | The Local skin plugin is installed directly in addons. Turn Enable local skins off, then on again to reinstall it in .cs2-panel-skins. The Panel does not move the old files automatically. | main.go:795, pages_local_skins.go:399, pages_local_skins.go:738 | 本地皮肤插件当前直接安装在 addons 中。请先关闭再开启“开启本地皮肤”，以便重新安装到 .cs2-panel-skins。面板不会自动移动旧文件。 | 已翻译 | 已翻译 |
 | `skins.legacyLayoutTitle` | Old Local skin plugin layout detected | pages_local_skins.go:398 | 检测到旧版本地皮肤插件布局 | 已翻译 | 已翻译 |
 | `skins.legacyProgress` | Migrating legacy inventories... | local_skins_migration_ui.go:118, local_skins_migration_ui.go:119 | 正在迁移旧版库存… | 已翻译 | 已翻译 |
 | `skins.legacyResultBackedUp` | Backups | local_skins_migration_ui.go:106 | 备份文件 | 已翻译 | 已翻译 |
@@ -350,10 +354,10 @@ Generated from the Go source, `i18n.go` (`extraEN`), `data/i18n.json`, and `data
 | `skins.legacyResultRemoved` | Removed from game directory | local_skins_migration_ui.go:105 | 已从游戏目录移除 | 已翻译 | 已翻译 |
 | `skins.legacySuccess` | Legacy inventories imported. | local_skins_migration_ui.go:90, local_skins_migration_ui.go:103 | 旧版库存已导入。 | 已翻译 | 已翻译 |
 | `skins.legacyTitle` | Legacy inventory file found | pages_local_skins.go:689 | 发现旧版库存文件 | 已翻译 | 已翻译 |
-| `skins.linkConflict` | A file or folder blocks the Local skin plugin link path. Remove it and retry. | local_skins_plugin_ui.go:235, main.go:786 | 有文件或文件夹占用了本地皮肤插件链接路径。请移除后重试。 | 已翻译 | 已翻译 |
-| `skins.linkCs2Running` | Close Counter-Strike 2 before changing local skin plugin links. | local_skins_plugin_ui.go:233, main.go:784 | 更改本地皮肤插件链接前请关闭 Counter-Strike 2。 | 已翻译 | 已翻译 |
-| `skins.linkFailed` | Could not change the Local skin plugin links. Close CS2 and retry. | local_skins_plugin_ui.go:237, main.go:788 | 无法更改本地皮肤插件链接。请关闭 CS2 后重试。 | 已翻译 | 已翻译 |
-| `skins.manageLocalSkins` | Manage local skins | view.go:601 | 管理本地皮肤 | 已翻译 | 已翻译 |
+| `skins.linkConflict` | A file or folder blocks the Local skin plugin link path. Remove it and retry. | local_skins_plugin_ui.go:235, main.go:791 | 有文件或文件夹占用了本地皮肤插件链接路径。请移除后重试。 | 已翻译 | 已翻译 |
+| `skins.linkCs2Running` | Close Counter-Strike 2 before changing local skin plugin links. | local_skins_plugin_ui.go:233, main.go:789 | 更改本地皮肤插件链接前请关闭 Counter-Strike 2。 | 已翻译 | 已翻译 |
+| `skins.linkFailed` | Could not change the Local skin plugin links. Close CS2 and retry. | local_skins_plugin_ui.go:237, main.go:793 | 无法更改本地皮肤插件链接。请关闭 CS2 后重试。 | 已翻译 | 已翻译 |
+| `skins.manageLocalSkins` | Manage local skins | view.go:721 | 管理本地皮肤 | 已翻译 | 已翻译 |
 | `skins.manualHint` | 17-digit SteamID64 | pages_local_skins.go:853 | 17 位 SteamID64 | 已翻译 | 已翻译 |
 | `skins.manualLabel` | Manual SteamID64 | pages_local_skins.go:853 | 手动输入 SteamID64 | 已翻译 | 已翻译 |
 | `skins.mode` | Game mode | pages_local_skins.go:819 | 游戏模式 | 已翻译 | 已翻译 |
@@ -385,19 +389,19 @@ Generated from the Go source, `i18n.go` (`extraEN`), `data/i18n.json`, and `data
 | `skins.preset.agents-phoenix` | Phoenix Connexion Agent | pages_local_skins.go:906（动态键） | 凤凰商号探员 | 已翻译 | 已翻译 |
 | `skins.preset.agents-sas` | SAS Agent | pages_local_skins.go:906（动态键） | SAS 探员 | 已翻译 | 已翻译 |
 | `skins.preset.collectible-pin` | Genuine Collectible Pin | pages_local_skins.go:906（动态键） | 纯正收藏胸章 | 已翻译 | 已翻译 |
-| `skins.preset.ct-awp-dragon-lore` | AWP \| Dragon Lore | pages_local_skins.go:906（动态键） | AWP \| 巨龙传说 | 已翻译 | 已翻译 |
-| `skins.preset.ct-m4a1s-printstream` | M4A1-S \| Printstream | pages_local_skins.go:906（动态键） | M4A1消音版 \| 印花集 | 已翻译 | 已翻译 |
-| `skins.preset.gloves-moto-cobalt` | Moto Gloves \| Cobalt | pages_local_skins.go:906（动态键） | 摩托手套 \| 钴蓝 | 已翻译 | 已翻译 |
-| `skins.preset.gloves-sport-vice` | Sport Gloves \| Vice | pages_local_skins.go:906（动态键） | 运动手套 \| 迈阿密风云 | 已翻译 | 已翻译 |
-| `skins.preset.graffiti-spray` | Spray \| Default | pages_local_skins.go:906（动态键） | 涂鸦 \| 默认 | 已翻译 | 已翻译 |
-| `skins.preset.knife-butterfly-fade` | Butterfly Knife \| Fade | pages_local_skins.go:906（动态键） | 蝴蝶刀 \| 渐变之色 | 已翻译 | 已翻译 |
-| `skins.preset.knife-karambit-doppler` | Karambit \| Doppler | pages_local_skins.go:906（动态键） | 爪子刀 \| 多普勒 | 已翻译 | 已翻译 |
+| `skins.preset.ct-awp-dragon-lore` | AWP | Dragon Lore | pages_local_skins.go:906（动态键） | AWP | 巨龙传说 | 已翻译 | 已翻译 |
+| `skins.preset.ct-m4a1s-printstream` | M4A1-S | Printstream | pages_local_skins.go:906（动态键） | M4A1消音版 | 印花集 | 已翻译 | 已翻译 |
+| `skins.preset.gloves-moto-cobalt` | Moto Gloves | Cobalt | pages_local_skins.go:906（动态键） | 摩托手套 | 钴蓝 | 已翻译 | 已翻译 |
+| `skins.preset.gloves-sport-vice` | Sport Gloves | Vice | pages_local_skins.go:906（动态键） | 运动手套 | 迈阿密风云 | 已翻译 | 已翻译 |
+| `skins.preset.graffiti-spray` | Spray | Default | pages_local_skins.go:906（动态键） | 涂鸦 | 默认 | 已翻译 | 已翻译 |
+| `skins.preset.knife-butterfly-fade` | Butterfly Knife | Fade | pages_local_skins.go:906（动态键） | 蝴蝶刀 | 渐变之色 | 已翻译 | 已翻译 |
+| `skins.preset.knife-karambit-doppler` | Karambit | Doppler | pages_local_skins.go:906（动态键） | 爪子刀 | 多普勒 | 已翻译 | 已翻译 |
 | `skins.preset.loadout-ct-rifle` | CT Rifle Loadout | pages_local_skins.go:906（动态键） | CT 步枪配置 | 已翻译 | 已翻译 |
 | `skins.preset.loadout-t-rifle` | T Rifle Loadout | pages_local_skins.go:906（动态键） | T 步枪配置 | 已翻译 | 已翻译 |
 | `skins.preset.music-kit` | Music Kit | pages_local_skins.go:906（动态键） | 音乐盒 | 已翻译 | 已翻译 |
-| `skins.preset.pet-chicken` | Pet \| Chicken | pages_local_skins.go:906（动态键） | 宠物鸡 | 已翻译 | 已翻译 |
-| `skins.preset.t-ak47-redline` | AK-47 \| Redline | pages_local_skins.go:906（动态键） | AK-47 \| 红线 | 已翻译 | 已翻译 |
-| `skins.preset.t-glock-fade` | Glock-18 \| Fade | pages_local_skins.go:906（动态键） | 格洛克18型 \| 渐变之色 | 已翻译 | 已翻译 |
+| `skins.preset.pet-chicken` | Pet | Chicken | pages_local_skins.go:906（动态键） | 宠物鸡 | 已翻译 | 已翻译 |
+| `skins.preset.t-ak47-redline` | AK-47 | Redline | pages_local_skins.go:906（动态键） | AK-47 | 红线 | 已翻译 | 已翻译 |
+| `skins.preset.t-glock-fade` | Glock-18 | Fade | pages_local_skins.go:906（动态键） | 格洛克18型 | 渐变之色 | 已翻译 | 已翻译 |
 | `skins.presetCustom` | Custom | pages_local_skins.go:903 | 自定义 | 已翻译 | 已翻译 |
 | `skins.reasonBuildMismatch` | This CS2 build is not supported by the bundled Local skins plugin. Use the supported build or update the plugin. | pages_local_skins.go:82 | 内置本地皮肤插件不支持此 CS2 构建版本。请使用受支持的版本或更新插件。 | 已翻译 | 已翻译 |
 | `skins.reasonDescriptorUnavailable` | The bundled Local skins compatibility descriptor could not be loaded. Reinstall the Panel. | pages_local_skins.go:86 | 无法读取内置本地皮肤兼容性描述。请重新安装面板。 | 已翻译 | 已翻译 |
@@ -443,14 +447,14 @@ Generated from the Go source, `i18n.go` (`extraEN`), `data/i18n.json`, and `data
 | `skins.style` | Style | pages_local_skins.go:229（动态键） | 样式 | 已翻译 | 已翻译 |
 | `skins.team` | Team | pages_local_skins.go:914, pages_local_skins.go:915 | 队伍 | 已翻译 | 已翻译 |
 | `skins.tint` | Tint | pages_local_skins.go:229（动态键） | 色调 | 已翻译 | 已翻译 |
-| `skins.title` | Local skins | pages_play.go:33 | 本地皮肤 | 已翻译 | 已翻译 |
+| `skins.title` | Local skins | pages_play.go:12 | 本地皮肤 | 已翻译 | 已翻译 |
 | `skins.uid` | UID | pages_local_skins.go:229（动态键） | UID | 保留原文 | 保留原文 |
 | `skins.uninstall` | Uninstall | pages_local_skins.go:229（动态键） | 卸载 | 已翻译 | 已翻译 |
 | `skins.uninstallAction` | Uninstall plugin | pages_local_skins.go:229（动态键） | 卸载插件 | 已翻译 | 已翻译 |
 | `skins.uninstallConfirm` | Uninstall the local skin plugin? | pages_local_skins.go:229（动态键） | 确定卸载本地皮肤插件？ | 已翻译 | 已翻译 |
-| `skins.uninstallCs2Running` | Close Counter-Strike 2 before uninstalling the local skin plugin. | local_skins_plugin_ui.go:248, local_skins_plugin_ui.go:269, main.go:782 | 卸载本地皮肤插件前请关闭 Counter-Strike 2。 | 已翻译 | 已翻译 |
+| `skins.uninstallCs2Running` | Close Counter-Strike 2 before uninstalling the local skin plugin. | local_skins_plugin_ui.go:248, local_skins_plugin_ui.go:269, main.go:787 | 卸载本地皮肤插件前请关闭 Counter-Strike 2。 | 已翻译 | 已翻译 |
 | `skins.uninstallFailed` | Could not uninstall the local skin plugin. | local_skins_plugin_ui.go:252, local_skins_plugin_ui.go:275 | 无法卸载本地皮肤插件。 | 已翻译 | 已翻译 |
-| `skins.uninstallIncomplete` | Uninstall incomplete. Remove these residual files before retrying: {paths} | local_skins_plugin_ui.go:258, main.go:847 | 卸载未完成。请先移除以下残留文件，然后重试：{paths} | 已翻译 | 已翻译 |
+| `skins.uninstallIncomplete` | Uninstall incomplete. Remove these residual files before retrying: {paths} | local_skins_plugin_ui.go:258, main.go:852 | 卸载未完成。请先移除以下残留文件，然后重试：{paths} | 已翻译 | 已翻译 |
 | `skins.uninstalledNotice` | Local skin plugin uninstalled. | local_skins_plugin_ui.go:301 | 本地皮肤插件已卸载。 | 已翻译 | 已翻译 |
 | `skins.updatePlugin` | Update plugin | pages_local_skins.go:745 | 更新插件 | 已翻译 | 已翻译 |
 | `skins.upgradeLevel` | Upgrade level | pages_local_skins.go:227 | 升级等级 | 已翻译 | 已翻译 |
@@ -462,33 +466,33 @@ Generated from the Go source, `i18n.go` (`extraEN`), `data/i18n.json`, and `data
 | `st.cs2` | CS2 | view.go:269 | CS2 | 保留原文 | 保留原文 |
 | `st.files` | File check | view.go:278 | 文件检查 | 已翻译 | 已翻译 |
 | `st.filesPresent` | {present}/{total} present | view.go:250 | {present}/{total} 个文件已就位 | 已翻译 | 已翻译 |
-| `st.missing` | {n} not found | view.go:255 | {n} 个文件缺失 | 已翻译 | 已翻译 |
+| `st.missing` | {n} not found | view.go:255, view.go:493 | {n} 个文件缺失 | 已翻译 | 已翻译 |
 | `st.notInstalled` | Not installed | updates.go:989 | 未安装 | 已翻译 | 已翻译 |
 | `st.patch` | Patch | view.go:290 | 补丁 | 已翻译 | 已翻译 |
 | `st.patchLabel` | Patch: {state} · open check details | view.go:289 | 补丁：{state} · 打开检查详情 | 已翻译 | 已翻译 |
 | `st.unverified` | Unverified | pages_local_skins.go:46, pages_local_skins.go:56, pages_local_skins.go:106, updates.go:994 | 未验证 | 已翻译 | 已翻译 |
 | `st.verified` | Verified | updates.go:992 | 已验证 | 已翻译 | 已翻译 |
-| `st.viewMissing` | Show missing files | view.go:274 | 打开缺失文件列表 | 已翻译 | 已翻译 |
-| `st.wrongLocation` | Wrong folder — move these files to game\csgo | view.go:253, view.go:309 | 位置错误 — 请将这些文件移到 game\csgo | 已翻译 | 已翻译 |
+| `st.viewMissing` | Show missing files | view.go:274, view.go:509 | 打开缺失文件列表 | 已翻译 | 已翻译 |
+| `st.wrongLocation` | Wrong folder — move these files to game\csgo | view.go:253, view.go:309, view.go:491 | 位置错误 — 请将这些文件移到 game\csgo | 已翻译 | 已翻译 |
 | `tb.close` | Close panel | data/i18n.json（基础词典） | 关闭窗口 | 已翻译 | 已翻译 |
 | `tb.maximize` | Maximize | i18n.go:172（extraEN 定义，源码未直接引用） | 最大化 | 已翻译 | 已翻译 |
 | `tb.minimize` | Minimize panel | data/i18n.json（基础词典） | 最小化窗口 | 已翻译 | 已翻译 |
 | `team.ct` | CT | pages.go:62, pages_local_skins.go:915 | CT | 保留原文 | 保留原文 |
 | `team.t` | T | pages.go:62, pages_local_skins.go:915 | T | 保留原文 | 保留原文 |
-| `toast.aimChanged` | Aim preset changed | main.go:1066 | 瞄准部位已更改 | 已翻译 | 已翻译 |
-| `toast.botItemsChanged` | Bot items changed | main.go:1110 | 电脑玩家物品已更改 | 已翻译 | 已翻译 |
-| `toast.difficultyChanged` | Bot difficulty changed | main.go:1047 | 电脑玩家难度已更改 | 已翻译 | 已翻译 |
-| `toast.dropKnivesChanged` | Knife hotkey changed | main.go:1226, main.go:1246 | 刀具快捷键已更改 | 已翻译 | 已翻译 |
-| `toast.folderSet` | CS2 folder set | main.go:1318 | CS2 文件夹已设置 | 已翻译 | 已翻译 |
-| `toast.launching` | Launching CS2 | main.go:1271 | 正在启动 CS2 | 已翻译 | 已翻译 |
-| `toast.launchingBot` | Launching CS2 in bot mode | main.go:1269 | 正在以电脑玩家模式启动 CS2 | 已翻译 | 已翻译 |
-| `toast.modeChanged` | Mode changed | main.go:1020 | 模式已更改 | 已翻译 | 已翻译 |
-| `toast.nadesChanged` | Grenade preset changed | main.go:1085 | 投掷物预设已更改 | 已翻译 | 已翻译 |
-| `toast.rulesChanged` | Rules changed | main.go:1129, main.go:1168, main.go:1207 | 规则已更改 | 已翻译 | 已翻译 |
+| `toast.aimChanged` | Aim preset changed | main.go:1071 | 瞄准部位已更改 | 已翻译 | 已翻译 |
+| `toast.botItemsChanged` | Bot items changed | main.go:1115 | 电脑玩家物品已更改 | 已翻译 | 已翻译 |
+| `toast.difficultyChanged` | Bot difficulty changed | main.go:1052 | 电脑玩家难度已更改 | 已翻译 | 已翻译 |
+| `toast.dropKnivesChanged` | Knife hotkey changed | main.go:1231, main.go:1251 | 刀具快捷键已更改 | 已翻译 | 已翻译 |
+| `toast.folderSet` | CS2 folder set | main.go:1323 | CS2 文件夹已设置 | 已翻译 | 已翻译 |
+| `toast.launching` | Launching CS2 | main.go:1276 | 正在启动 CS2 | 已翻译 | 已翻译 |
+| `toast.launchingBot` | Launching CS2 in bot mode | main.go:1274 | 正在以电脑玩家模式启动 CS2 | 已翻译 | 已翻译 |
+| `toast.modeChanged` | Mode changed | main.go:1025 | 模式已更改 | 已翻译 | 已翻译 |
+| `toast.nadesChanged` | Grenade preset changed | main.go:1090 | 投掷物预设已更改 | 已翻译 | 已翻译 |
+| `toast.rulesChanged` | Rules changed | main.go:1134, main.go:1173, main.go:1212 | 规则已更改 | 已翻译 | 已翻译 |
 | `toast.rulesReset` | Rules reset | pages.go:403 | 规则已重置 | 已翻译 | 已翻译 |
 | `tray.quit` | Quit | tray.go:17 | 退出 | 已翻译 | 已翻译 |
 | `tray.show` | Show panel | tray.go:15 | 显示面板 | 已翻译 | 已翻译 |
-| `updates.cancel` | Cancel | local_skins_migration_ui.go:148, pages_play.go:64, pages_play.go:81, updates.go:226, updates.go:509, updates.go:692 等 | 取消 | 已翻译 | 已翻译 |
+| `updates.cancel` | Cancel | local_skins_migration_ui.go:148, pages_play.go:43, pages_play.go:60, updates.go:226, updates.go:509, updates.go:692 等 | 取消 | 已翻译 | 已翻译 |
 | `updates.check` | Check for updates | pages_settings.go:127 | 检查更新 | 已翻译 | 已翻译 |
 | `updates.checkFailed` | Could not check for Panel software updates. | pages_settings.go:150 | 无法检查面板软件更新。 | 已翻译 | 已翻译 |
 | `updates.checking` | Checking... | pages_settings.go:125 | 正在检查… | 已翻译 | 已翻译 |
@@ -537,15 +541,15 @@ Generated from the Go source, `i18n.go` (`extraEN`), `data/i18n.json`, and `data
 | `upstream.uninstall` | Uninstall patch | updates.go:1077 | 卸载补丁 | 已翻译 | 已翻译 |
 | `upstream.uninstallAction` | Uninstall patch | updates.go:697 | 卸载补丁 | 已翻译 | 已翻译 |
 | `upstream.uninstallBackupArchive` | Backup archive: {path} | updates.go:648, updates.go:866 | 备份归档：{path} | 已翻译 | 已翻译 |
-| `upstream.uninstallBlockedDependents` | Cannot uninstall while these components require the Upstream patch: {components}. Remove them first. | main.go:841, updates.go:677, updates.go:927 | 以下组件需要上游补丁，因此无法卸载：{components}。请先移除这些组件。 | 已翻译 | 已翻译 |
+| `upstream.uninstallBlockedDependents` | Cannot uninstall while these components require the Upstream patch: {components}. Remove them first. | main.go:846, updates.go:677, updates.go:927 | 以下组件需要上游补丁，因此无法卸载：{components}。请先移除这些组件。 | 已翻译 | 已翻译 |
 | `upstream.uninstallConfirm` | Uninstall Upstream patch {tag}? | updates.go:679 | 卸载上游补丁 {tag}？ | 已翻译 | 已翻译 |
-| `upstream.uninstallCs2Running` | Close Counter-Strike 2 before uninstalling the Upstream patch. | main.go:774, updates.go:543, updates.go:672, updates.go:922 | 卸载上游补丁前请关闭 Counter-Strike 2。 | 已翻译 | 已翻译 |
+| `upstream.uninstallCs2Running` | Close Counter-Strike 2 before uninstalling the Upstream patch. | main.go:779, updates.go:543, updates.go:672, updates.go:922 | 卸载上游补丁前请关闭 Counter-Strike 2。 | 已翻译 | 已翻译 |
 | `upstream.uninstallFailed` | Could not uninstall the Upstream patch. | updates.go:553, updates.go:563, updates.go:591 | 无法卸载上游补丁。 | 已翻译 | 已翻译 |
-| `upstream.uninstallIncomplete` | Uninstall incomplete. Remove these residual files before retrying: {paths} | main.go:844, updates.go:638, updates.go:850 | 卸载未完成。请先移除以下残留文件，然后重试：{paths} | 已翻译 | 已翻译 |
-| `upstream.uninstallManualSwitch` | Open the Overview page and switch Game mode to Online yourself. The Panel will not change the mode automatically. | main.go:796, updates.go:545, updates.go:675, updates.go:925 | 请打开「开始游戏」页面，并手动将游戏模式切换到在线模式。面板不会自动切换模式。 | 已翻译 | 已翻译 |
+| `upstream.uninstallIncomplete` | Uninstall incomplete. Remove these residual files before retrying: {paths} | main.go:849, updates.go:638, updates.go:850 | 卸载未完成。请先移除以下残留文件，然后重试：{paths} | 已翻译 | 已翻译 |
+| `upstream.uninstallManualSwitch` | Open the Overview page and switch Game mode to Online yourself. The Panel will not change the mode automatically. | main.go:801, updates.go:545, updates.go:675, updates.go:925 | 请打开「开始游戏」页面，并手动将游戏模式切换到在线模式。面板不会自动切换模式。 | 已翻译 | 已翻译 |
 | `upstream.uninstallProgress` | Uninstalling Upstream patch... | updates.go:661, updates.go:662 | 正在卸载上游补丁… | 已翻译 | 已翻译 |
 | `upstream.uninstallRequirement` | Close CS2 before continuing. Only files owned by the Upstream patch are removed; pre-existing originals are restored when backups exist, modified owned files are saved to the Panel backup area, and unowned files are left untouched. | updates.go:680 | 继续前请关闭 CS2。只会移除属于上游补丁的文件；存在备份时会恢复原有文件，修改过的受管文件会保存到面板备份区，非受管文件保持不动。 | 已翻译 | 已翻译 |
-| `upstream.uninstallRequiresOnline` | Switch CS2 to Online mode before uninstalling the Upstream patch. | main.go:796, updates.go:545, updates.go:674, updates.go:924 | 卸载上游补丁前，请先将 CS2 切换到在线模式。 | 已翻译 | 已翻译 |
+| `upstream.uninstallRequiresOnline` | Switch CS2 to Online mode before uninstalling the Upstream patch. | main.go:801, updates.go:545, updates.go:674, updates.go:924 | 卸载上游补丁前，请先将 CS2 切换到在线模式。 | 已翻译 | 已翻译 |
 | `upstream.uninstallResetsLocalSkins` | Uninstalling also turns off the Local skins feature and removes the Local skin plugin hidden store. Skin records are kept. | updates.go:682 | 卸载也会关闭本地皮肤功能并删除本地皮肤插件隐藏存储区。皮肤记录会保留。 | 已翻译 | 已翻译 |
 | `upstream.uninstallResultBackedUp` | Modified files backed up | updates.go:645, updates.go:863 | 已备份的修改文件 | 已翻译 | 已翻译 |
 | `upstream.uninstallResultRemoved` | Removed files | updates.go:643, updates.go:861 | 已移除的文件 | 已翻译 | 已翻译 |

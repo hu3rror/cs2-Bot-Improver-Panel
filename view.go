@@ -400,10 +400,6 @@ func (a *App) content() {
 					a.settingsPage()
 					return
 				}
-				if a.csgo.Get() == "" && a.page.Get() != pageCommands && a.page.Get() != pageGameplay {
-					a.directoryPromptCard()
-					return
-				}
 				switch a.page.Get() {
 				case pageGameplay:
 					a.gameplayPage()
@@ -424,12 +420,122 @@ func (a *App) openGameplayTab(tab int) {
 
 func (a *App) dashboardPage() {
 	ui.Column().Style(sectionStyle()).Children(func() {
-		a.playReadinessCard()
 		a.modeCard()
+		if a.csgo.Get() == "" {
+			return
+		}
 		a.difficultyCard()
 		a.aimCard()
 		a.nadesCard()
 	})
+}
+
+type modeReadinessState struct {
+	status      string
+	text        string
+	actionLabel string
+	action      func()
+	canStart    bool
+}
+
+func (a *App) modeReadiness() modeReadinessState {
+	if a.csgo.Get() == "" {
+		return modeReadinessState{
+			status:      "yellow",
+			text:        a.Tf("mode.statusBlocked", map[string]string{"reason": a.T("notice.chooseDirFirst")}),
+			actionLabel: a.T("play.openSettings"),
+			action:      func() { a.page.Set(pageSettings) },
+		}
+	}
+	if a.pendingMode.Get() || a.mode.Get().Pending {
+		current := a.mode.Get().Current
+		if current != "online" && current != "bots" {
+			current = a.cfg.Mode
+		}
+		target := a.pendingModeTarget
+		if target != "online" && target != "bots" {
+			target = a.cfg.Mode
+		}
+		return modeReadinessState{
+			status: "yellow",
+			text:   a.Tf("mode.statusPending", map[string]string{"current": a.modeShortLabel(current), "target": a.modeShortLabel(target)}),
+		}
+	}
+	if a.mode.Get().CS2Running || core.CS2Running() {
+		return modeReadinessState{
+			status: "green",
+			text:   a.T("mode.statusRunning"),
+		}
+	}
+	mode := a.mode.Get().Current
+	if mode == "" {
+		return modeReadinessState{
+			status:      "red",
+			text:        a.Tf("mode.statusBlocked", map[string]string{"reason": a.T("mode.reasonNoMode")}),
+			actionLabel: a.T("play.openSettings"),
+			action:      func() { a.page.Set(pageSettings) },
+		}
+	}
+	if mode == "online" {
+		return modeReadinessState{
+			status:   "green",
+			text:     a.T("mode.statusReady"),
+			canStart: true,
+		}
+	}
+	files := a.files.Get()
+	var reasons []string
+	filesIssue := a.filesStatus() != "green"
+	if filesIssue {
+		if len(files.Misplaced) > 0 {
+			reasons = append(reasons, a.T("st.wrongLocation"))
+		} else if len(files.Missing) > 0 {
+			reasons = append(reasons, a.Tf("st.missing", map[string]string{"n": strconv.Itoa(len(files.Missing))}))
+		}
+	}
+	patch := a.upstreamPatchCheck.Get()
+	patchIssue := a.patchStatus() != "green"
+	if patchIssue {
+		if patch.Installed.State == core.InstalledStateNotInstalled {
+			reasons = append(reasons, a.T("mode.reasonPatchMissing"))
+		} else {
+			reasons = append(reasons, a.T("mode.reasonPatchUnverified"))
+		}
+	}
+	if len(reasons) > 0 {
+		label := a.T("play.openSettings")
+		action := func() { a.page.Set(pageSettings) }
+		if filesIssue && !patchIssue {
+			label = a.T("st.viewMissing")
+			action = func() { a.missingOpen.Set(true) }
+		}
+		return modeReadinessState{
+			status:      "yellow",
+			text:        a.Tf("mode.statusBlocked", map[string]string{"reason": strings.Join(reasons, a.T("mode.separator"))}),
+			actionLabel: label,
+			action:      action,
+		}
+	}
+	return modeReadinessState{
+		status:   "green",
+		text:     a.T("mode.statusReady"),
+		canStart: true,
+	}
+}
+
+func readinessTextStyle(status string) s.Attr {
+	col := s.Palette.Text
+	switch status {
+	case "green":
+		col = s.Palette.Success
+	case "yellow":
+		col = s.Palette.Warning
+	case "red":
+		col = s.Palette.Danger
+	default:
+		col = s.Palette.TextMuted
+	}
+	return s.Of(smallStyle(), s.TextColor(col))
 }
 
 func (a *App) modeStatus() string {
@@ -571,18 +677,32 @@ func (a *App) diffInfo() string {
 
 func (a *App) modeCard() {
 	ui.Column().Style(cardStyle()).Children(func() {
-		a.cardTitle(a.T("mode.title"), a.modeInfo, func() bool { return a.pendingMode.Get() || a.mode.Get().Pending }, a.modeStatus)
+		ui.Row().Style(s.Align(s.Center), s.Gap(currentTheme().Space(2))).Children(func() {
+			statusDot(func() string { return a.modeReadiness().status })
+			ui.Text(a.T("mode.title")).Style(headingStyle())
+			infoIcon(a.modeInfo)
+		})
 		ui.Row().Style(s.Gap(currentTheme().Space(2.5)), s.Align(s.Center)).Children(func() {
 			ui.Segmented(a.modeIdx, a.T("mode.online"), a.T("mode.bot")).Label(a.T("mode.title")).Style(s.Width(240)).Disabled(func() bool { return a.csgo.Get() == "" }).
 				OnChange(func() { a.applyMode(a.modeIdx.Peek()) })
-			ui.PrimaryButton(a.T("mode.launch")).OnClick(func() { a.launch() })
+			ui.Text(func() string { return a.modeReadiness().text }).
+				Style(s.Dynamic(func() s.Attr { return readinessTextStyle(a.modeReadiness().status) }))
+			ui.Box().Style(s.Grow(1))
+			ui.Show(func() bool { return a.modeReadiness().actionLabel != "" }, func() {
+				ui.Button(func() string { return a.modeReadiness().actionLabel }).OnClick(func() {
+					if action := a.modeReadiness().action; action != nil {
+						action()
+					}
+				})
+			})
+			ui.PrimaryButton(a.T("mode.launch")).Disabled(func() bool { return !a.modeReadiness().canStart }).OnClick(func() { a.launch() })
 		})
 		ui.Dynamic(func() {
 			mode := a.mode.Get().Current
 			if mode == "" {
 				mode = a.cfg.Mode
 			}
-			if mode == "bots" {
+			if a.csgo.Get() != "" && mode == "bots" {
 				a.overviewLocalSkinsRow()
 			}
 		})

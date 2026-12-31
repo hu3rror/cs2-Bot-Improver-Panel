@@ -235,6 +235,11 @@ func newLaunchTestApp(t *testing.T, localContent string) (*App, string) {
 	cfg.SetMode("bots")
 	a := newApp(filepath.Join(t.TempDir(), "config.json"), cfg)
 	a.refresh(true)
+	a.files.Set(core.FilesReport{OK: true, Total: 1, Present: 1})
+	a.upstreamPatchCheck.Set(core.UpstreamPatchInspection{
+		Installed: core.InstalledPatch{State: core.InstalledStateInstalled, Tag: "v1.4.10"},
+		Verified:  true,
+	})
 	return a, localConfig
 }
 
