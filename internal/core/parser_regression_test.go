@@ -233,6 +233,8 @@ func TestConfigParserDropKnives(t *testing.T) {
 		{"last missing enable resets to default", "mp_drop_knife_enable 0\nmp_drop_knife_enable\n", DropKnivesState{BindKey: `\`, Enabled: true}},
 		{"bind selected deduplicated in knife order", "bind \\ \"subclass_create 526;subclass_create 500;subclass_create 526\"\n", DropKnivesState{BindKey: `\`, Enabled: true, Selected: []string{"500", "526"}}},
 		{"unbind after bind wins", "bind kp_1 \"subclass_create 500\"\nunbind kp_8\n", DropKnivesState{BindKey: "kp_8", Enabled: true}},
+		{"unbind after same bind wins", "bind kp_1 \"subclass_create 500\"\nunbind kp_1\n", DropKnivesState{BindKey: "kp_1", Enabled: true}},
+		{"disabled bind with unbind preserves selection", "mp_drop_knife_enable 0\nbind kp_1 \"subclass_create 500;subclass_create 503\"\nunbind kp_1\n", DropKnivesState{BindKey: "kp_1", Enabled: false, Selected: []string{"500", "503"}}},
 		{"bind after unbind wins", "unbind kp_8\nbind kp_9 \"subclass_create 503\"\n", DropKnivesState{BindKey: "kp_9", Enabled: true, Selected: []string{"503"}}},
 		{"invalid unbind ignored", "bind kp_1 \"subclass_create 500\"\nunbind \"bad\n", DropKnivesState{BindKey: "kp_1", Enabled: true, Selected: []string{"500"}}},
 		{"missing unbind key ignored", "bind kp_1 \"subclass_create 500\"\nunbind\n", DropKnivesState{BindKey: "kp_1", Enabled: true, Selected: []string{"500"}}},

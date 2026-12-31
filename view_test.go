@@ -565,6 +565,37 @@ func TestSkinsToggleWhileCS2RunningMarksPendingRestart(t *testing.T) {
 	}
 }
 
+func TestDisabledKnifeHotkeyRepairsOldBindOnRefresh(t *testing.T) {
+	a, _, csgo := issue8App(t)
+	for _, name := range core.BotConfigs {
+		path := filepath.Join(csgo, "cfg", name)
+		body, err := os.ReadFile(path)
+		if err != nil {
+			t.Fatal(err)
+		}
+		next := strings.Replace(string(body), "mp_drop_knife_enable 1", "mp_drop_knife_enable 0", 1)
+		if err := os.WriteFile(path, []byte(next), 0o644); err != nil {
+			t.Fatal(err)
+		}
+	}
+	a.refresh(false)
+	if a.knives.Peek().Enabled {
+		t.Fatalf("knives state enabled after repair: %+v", a.knives.Peek())
+	}
+	if got := strings.Join(a.knives.Peek().Selected, ","); got != "500,503" {
+		t.Fatalf("knives state lost selection after repair: %+v", a.knives.Peek())
+	}
+	body, err := os.ReadFile(filepath.Join(csgo, "cfg", core.BotConfigs[0]))
+	if err != nil {
+		t.Fatal(err)
+	}
+	bindAt := strings.Index(string(body), `bind \ "subclass_create 500;subclass_create 503"`)
+	unbindAt := strings.Index(string(body), `unbind \`)
+	if bindAt < 0 || unbindAt <= bindAt {
+		t.Fatalf("old disabled bind was not unbound: %q", body)
+	}
+}
+
 func TestDropKnivesPendingRestartMarker(t *testing.T) {
 	a, tt, _ := issue8App(t)
 	a.pendingKnives.Set(true)

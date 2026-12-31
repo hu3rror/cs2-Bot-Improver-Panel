@@ -462,6 +462,11 @@ func (a *App) refresh(full bool) {
 	}
 	rules := state.Rules
 	knives := state.DropKnives
+	if csgo != "" && knives.CfgPresent && !knives.Enabled {
+		if err := core.SetDropKnivesEnabled(csgo, false); err != nil {
+			log.Printf("reconcile disabled knife hotkey: %v", err)
+		}
+	}
 	inconsistent := state.Inconsistent
 	a.inconsistent.Set(inconsistent)
 

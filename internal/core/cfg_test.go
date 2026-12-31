@@ -302,8 +302,10 @@ func TestDropKnivesBindKeyPersistsAndCleansManagedLines(t *testing.T) {
 		t.Fatal(err)
 	}
 	body = readTestFile(t, filepath.Join(csgo, "cfg", BotConfigs[0]))
-	if strings.Contains(body, "kp_1") || strings.Contains(body, "unbind ") || !strings.Contains(body, `bind f2 "subclass_create 503"`) || !strings.Contains(body, "mp_drop_knife_enable 0") {
-		t.Fatalf("rebind to new key left old lines: %q", body)
+	bindAt := strings.Index(body, `bind f2 "subclass_create 503"`)
+	unbindAt := strings.Index(body, "unbind f2")
+	if strings.Contains(body, "kp_1") || bindAt < 0 || unbindAt <= bindAt || !strings.Contains(body, "mp_drop_knife_enable 0") {
+		t.Fatalf("disabled rebind did not keep bind followed by unbind: %q", body)
 	}
 	d = ReadDropKnives(csgo)
 	if d.BindKey != "f2" || strings.Join(d.Selected, ",") != "503" || d.Enabled {
@@ -683,5 +685,47 @@ func TestConfigWritesUpdateExistingCopiesWhenOneMissing(t *testing.T) {
 	}
 	if got := ReadRules(csgo); !got.CfgPresent || got.C4Timer != 55 {
 		t.Fatalf("rules = %+v", got)
+	}
+}
+
+func TestDropKnivesEnabledUnbindsAndRestoresBind(t *testing.T) {
+	csgo := makeCSGO(t)
+	if err := SetDropKnives(csgo, "kp_1", []string{"500", "503"}, true); err != nil {
+		t.Fatal(err)
+	}
+	body := readTestFile(t, filepath.Join(csgo, "cfg", BotConfigs[0]))
+	if !strings.Contains(body, `bind kp_1 "subclass_create 500;subclass_create 503"`) || strings.Contains(body, "unbind kp_1") || !strings.Contains(body, "mp_drop_knife_enable 1") {
+		t.Fatalf("enabled state is wrong: %q", body)
+	}
+	if err := SetDropKnivesEnabled(csgo, false); err != nil {
+		t.Fatal(err)
+	}
+	body = readTestFile(t, filepath.Join(csgo, "cfg", BotConfigs[0]))
+	bindAt := strings.Index(body, `bind kp_1 "subclass_create 500;subclass_create 503"`)
+	unbindAt := strings.Index(body, "unbind kp_1")
+	if bindAt < 0 || unbindAt <= bindAt || !strings.Contains(body, "mp_drop_knife_enable 0") {
+		t.Fatalf("disabled state did not unbind trigger key: %q", body)
+	}
+	d := ReadDropKnives(csgo)
+	if d.Enabled || d.BindKey != "kp_1" || strings.Join(d.Selected, ",") != "500,503" {
+		t.Fatalf("disabled state lost selection: %+v", d)
+	}
+	if err := SetDropKnivesEnabled(csgo, false); err != nil {
+		t.Fatal(err)
+	}
+	body = readTestFile(t, filepath.Join(csgo, "cfg", BotConfigs[0]))
+	if strings.Count(body, "unbind kp_1") != 1 {
+		t.Fatalf("repeated disable duplicated unbind: %q", body)
+	}
+	if err := SetDropKnivesEnabled(csgo, true); err != nil {
+		t.Fatal(err)
+	}
+	body = readTestFile(t, filepath.Join(csgo, "cfg", BotConfigs[0]))
+	if strings.Contains(body, "unbind kp_1") || !strings.Contains(body, `bind kp_1 "subclass_create 500;subclass_create 503"`) || !strings.Contains(body, "mp_drop_knife_enable 1") {
+		t.Fatalf("enable did not restore bind: %q", body)
+	}
+	d = ReadDropKnives(csgo)
+	if !d.Enabled || d.BindKey != "kp_1" || strings.Join(d.Selected, ",") != "500,503" {
+		t.Fatalf("enabled state did not restore selection: %+v", d)
 	}
 }

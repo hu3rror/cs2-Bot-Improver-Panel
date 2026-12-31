@@ -864,6 +864,21 @@ func dropKnivesFromLines(lines []cfgLine) DropKnivesState {
 		if f[0] == "unbind" {
 			if validBindKey(f[1]) {
 				state.BindKey = f[1]
+				if !state.Enabled {
+					for j := i - 1; j >= 0; j-- {
+						bf := lines[j].fields
+						if len(bf) < 3 || bf[0] != "bind" || bf[1] != f[1] || !strings.Contains(lines[j].raw, "subclass_create") {
+							continue
+						}
+						mask := knifeMask(lines[j].raw)
+						for k, id := range KnifeIDs {
+							if mask&(1<<uint(k)) != 0 {
+								state.Selected = append(state.Selected, id)
+							}
+						}
+						break
+					}
+				}
 				break
 			}
 			continue
@@ -987,7 +1002,11 @@ func setDropKnivesWith(csgo, bindKey string, ids []string, enabled, backup bool)
 			return f[0] == "bind" && strings.Contains(strings.Join(f, " "), "subclass_create")
 		})
 		lines = replaceMatching(lines, func(f []string) bool { return f[0] == "mp_drop_knife_enable" }, "mp_drop_knife_enable "+enable)
-		return append(lines, bindLine)
+		lines = append(lines, bindLine)
+		if !enabled && len(ordered) > 0 {
+			lines = append(lines, "unbind "+bindKey)
+		}
+		return lines
 	})
 }
 
@@ -1001,6 +1020,29 @@ func setDropKnivesEnabledWith(csgo string, enabled bool, backup bool) error {
 		value = "1"
 	}
 	return modifyAllWith(csgo, backup, func(lines []string) []string {
-		return replaceMatching(lines, func(f []string) bool { return f[0] == "mp_drop_knife_enable" }, "mp_drop_knife_enable "+value)
+		bindKey := ""
+		for i := len(lines) - 1; i >= 0; i-- {
+			f := lineFields(lines[i])
+			if len(f) >= 3 && f[0] == "bind" && validBindKey(f[1]) && strings.Contains(lines[i], "subclass_create") {
+				bindKey = f[1]
+				break
+			}
+		}
+		if bindKey != "" {
+			filtered := make([]string, 0, len(lines)+1)
+			for _, line := range lines {
+				f := lineFields(line)
+				if len(f) >= 2 && f[0] == "unbind" && f[1] == bindKey {
+					continue
+				}
+				filtered = append(filtered, line)
+			}
+			lines = filtered
+		}
+		lines = replaceMatching(lines, func(f []string) bool { return f[0] == "mp_drop_knife_enable" }, "mp_drop_knife_enable "+value)
+		if !enabled && bindKey != "" {
+			lines = append(lines, "unbind "+bindKey)
+		}
+		return lines
 	})
 }
