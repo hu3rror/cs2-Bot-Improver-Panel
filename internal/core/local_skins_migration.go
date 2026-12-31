@@ -50,17 +50,52 @@ func inspectLegacyLocalSkinInventories(csgo, stateDir string) LocalSkinLegacyIns
 	if csgo == "" {
 		return inspection
 	}
-	ownedGenerated := map[string]bool{}
+	owned := map[string]bool{}
+	var manifest ComponentManifest
+	hiddenStore := false
 	if stateDir != "" {
-		manifest, found, err := LoadComponentManifest(stateDir, LocalSkinPluginComponentID)
-		if err == nil && found {
-			for _, f := range manifest.GeneratedFiles {
-				ownedGenerated[strings.ToLower(filepath.ToSlash(f.Path))] = true
+		loaded, found, err := LoadComponentManifest(stateDir, LocalSkinPluginComponentID)
+		if err == nil && found && localSkinManifestUsesHiddenStore(loaded) {
+			manifest = loaded
+			hiddenStore = true
+			for _, files := range [][]ManifestFile{manifest.OwnedFiles, manifest.GeneratedFiles} {
+				for _, f := range files {
+					owned[strings.ToLower(filepath.ToSlash(f.Path))] = true
+				}
 			}
 		}
 	}
+	isOwned := func(rel string) bool {
+		if !hiddenStore {
+			return false
+		}
+		candidate := filepath.ToSlash(rel)
+		if owned[strings.ToLower(candidate)] {
+			return true
+		}
+		for _, spec := range localSkinLinkSpecs() {
+			var mapped string
+			if spec.Dir {
+				prefix := spec.LinkRel + "/"
+				if !strings.HasPrefix(candidate, prefix) {
+					continue
+				}
+				mapped = spec.TargetRel + strings.TrimPrefix(candidate, spec.LinkRel)
+			} else {
+				if !strings.EqualFold(candidate, spec.LinkRel) {
+					continue
+				}
+				mapped = spec.TargetRel
+			}
+			if owned[strings.ToLower(mapped)] &&
+				localSkinPathLinked(filepath.Join(csgo, filepath.FromSlash(spec.LinkRel)), filepath.Join(csgo, filepath.FromSlash(spec.TargetRel))) {
+				return true
+			}
+		}
+		return false
+	}
 	for _, rel := range legacyLocalSkinInventoryRelPaths {
-		if ownedGenerated[strings.ToLower(rel)] {
+		if isOwned(rel) {
 			continue
 		}
 		info, err := os.Lstat(filepath.Join(csgo, filepath.FromSlash(rel)))
@@ -175,7 +210,7 @@ func migrateLegacyLocalSkinsContext(ctx context.Context, request LocalSkinLegacy
 	} else if statErr != nil && !errors.Is(statErr, os.ErrNotExist) {
 		return result, fmt.Errorf("%w: %w", ErrLegacyLocalSkinRead, statErr)
 	}
-	if _, err := SaveSkinStore(stateDir, store); err != nil {
+	if _, err := SaveSkinStoreForGame(csgo, stateDir, store); err != nil {
 		return result, err
 	}
 	for i, path := range paths {
