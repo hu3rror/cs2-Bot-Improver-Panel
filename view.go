@@ -597,6 +597,9 @@ func (a *App) overviewLocalSkinsRow() {
 			ui.Checkbox(a.localSkinsOverview, "").Label(a.T("skins.enable")).Disabled(func() bool {
 				return running || !feature || a.localSkinsInstalling.Get() || a.localSkinsUninstalling.Get() || a.modeTransitioning.Get()
 			}).OnChange(func() { a.localSkinsOverviewChanged() })
+			ui.Show(func() bool { return feature && pref && installed }, func() {
+				ui.Text(a.localSkinsPluginStatusText()).Style(s.Of(smallStyle(), s.TextColor(s.Palette.TextMuted)))
+			})
 			ui.Show(func() bool { return feature && pref && !installed }, func() {
 				ui.Text(a.T("skins.statusNotInstalled")).Style(s.Of(smallStyle(), s.TextColor(s.Palette.Warning)))
 			})
