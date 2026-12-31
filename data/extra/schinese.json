@@ -426,7 +426,7 @@
   "skins.legacyLayoutTitle": "检测到旧版本地皮肤插件布局",
   "skins.legacyLayoutBody": "本地皮肤插件当前直接安装在 addons 中。请先关闭再开启“启用本地皮肤”，以便重新安装到 .cs2-panel-skins。面板不会自动移动旧文件。",
   "skins.updatePlugin": "更新插件",
-  "skins.overviewStatusEnabled": "本地皮肤插件：已启用 · Bot 模式",
+  "skins.overviewStatusEnabled": "本地皮肤插件：已启用",
   "skins.overviewStatusUpdating": "本地皮肤插件：更新中...",
   "skins.overviewStatusFeatureOff": "本地皮肤插件：功能已关闭",
   "skins.overviewStatusNotInstalled": "本地皮肤插件：未安装",

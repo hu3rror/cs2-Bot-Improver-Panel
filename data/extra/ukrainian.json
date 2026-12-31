@@ -426,7 +426,7 @@
   "skins.legacyLayoutTitle": "Old Local skin plugin layout detected",
   "skins.legacyLayoutBody": "The Local skin plugin is installed directly in addons. Turn Enable local skins off, then on again to reinstall it in .cs2-panel-skins. The Panel does not move the old files automatically.",
   "skins.updatePlugin": "Update plugin",
-  "skins.overviewStatusEnabled": "Local skin plugin: Enabled · Bot mode",
+  "skins.overviewStatusEnabled": "Local skin plugin: Enabled",
   "skins.overviewStatusUpdating": "Local skin plugin: Updating...",
   "skins.overviewStatusFeatureOff": "Local skin plugin: Feature off",
   "skins.overviewStatusNotInstalled": "Local skin plugin: Not installed",

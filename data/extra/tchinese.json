@@ -426,7 +426,7 @@
   "skins.legacyLayoutTitle": "Old Local skin plugin layout detected",
   "skins.legacyLayoutBody": "The Local skin plugin is installed directly in addons. Turn Enable local skins off, then on again to reinstall it in .cs2-panel-skins. The Panel does not move the old files automatically.",
   "skins.updatePlugin": "Update plugin",
-  "skins.overviewStatusEnabled": "本機皮膚外掛：已啟用 · Bot 模式",
+  "skins.overviewStatusEnabled": "本機皮膚外掛：已啟用",
   "skins.overviewStatusUpdating": "本機皮膚外掛：更新中...",
   "skins.overviewStatusFeatureOff": "本機皮膚外掛：功能已關閉",
   "skins.overviewStatusNotInstalled": "本機皮膚外掛：未安裝",

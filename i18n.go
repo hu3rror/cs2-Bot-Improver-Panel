@@ -314,7 +314,7 @@ var extraEN = map[string]string{
 	"skins.closeCs2Hint":                   "Close Counter-Strike 2 to change local skin loading.",
 	"skins.installNow":                     "Install now",
 	"skins.retryInstall":                   "Retry install",
-	"skins.overviewStatusEnabled":          "Local skin plugin: Enabled · Bot mode",
+	"skins.overviewStatusEnabled":          "Local skin plugin: Enabled",
 	"skins.overviewStatusUpdating":         "Local skin plugin: Updating...",
 	"skins.overviewStatusFeatureOff":       "Local skin plugin: Feature off",
 	"skins.overviewStatusNotInstalled":     "Local skin plugin: Not installed",
