@@ -143,10 +143,11 @@ func TestLocalSkinsEditorCollapsedAndLabelsVisible(t *testing.T) {
 	a.refresh(true)
 	tt := ui.NewTester(a.view, 1000, 1200)
 	tt.Frame()
-	if err := tt.Click(a.T("skins.title")); err != nil {
-		t.Fatalf("click Local skins: %v", err)
+	if err := tt.Click(a.T("nav.gameplay")); err != nil {
+		t.Fatalf("click Customize: %v", err)
 	}
 	tt.Frame()
+	clickGameplayTab(t, tt, a.T("skins.title"))
 	if tt.HasText(a.T("skins.wearLabel")) || tt.HasText(a.T("skins.advancedFields")) {
 		t.Fatalf("equipment editor should start collapsed: %v", tt.Texts())
 	}

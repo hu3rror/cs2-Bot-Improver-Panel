@@ -212,7 +212,7 @@ func newApp(cfgPath string, cfg core.Config) *App {
 		applyTheme:                  mygo.Theme.SetSource,
 		notice:                      ui.NewSignal(""),
 		page:                        ui.NewSignal(pageDashboard),
-		gameplayTab:                 ui.NewSignal(0),
+		gameplayTab:                 ui.NewSignal(gameplayTabRules),
 		knifeSearch:                 ui.NewSignal(""),
 		csgo:                        ui.NewSignal(cfg.CSGOPath),
 		dir:                         ui.NewSignalFunc(core.Directory{}, equalValue[core.Directory]),

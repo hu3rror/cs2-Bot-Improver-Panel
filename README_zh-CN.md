@@ -16,7 +16,7 @@
 </div>
 
 <div align="center">
-  <img src="resources/demo-drop-knives.png" alt="带刀具预览、已选刀具与按键绑定的 Drop Knives 页，沿对角线一半浅色主题一半深色主题">
+  <img src="resources/demo-drop-knives.png" alt="「自定义」页「刀具快捷键」标签，带刀具预览、已选刀具与按键绑定，沿对角线一半浅色主题一半深色主题">
 </div>
 
 ## 概述
@@ -24,7 +24,7 @@
 CS2 Bot Improver Panel 是用 Go 和 [mygo](https://github.com/egoist/mygo) 构建的
 桌面应用。它管理与安装 [CS2 Bot Improver](https://github.com/ed0ard/CS2-Bot-Improver)：
 这是一个改进 Counter-Strike 2 机器人的 mod。面板会安装和更新已验证的 Upstream patch，
-探测已安装的 Upstream patch 版本，并提供模式、预设、Bot loadout 和规则等控制项。
+探测已安装的 Upstream patch 版本，并提供模式、预设，以及「自定义」页中的规则、本地皮肤、刀具快捷键和电脑玩家物品等控制项。
 
 Upstream patch 就是 CS2 Bot Improver mod 本身。Panel software 的版本和 Upstream
 patch 的版本分开管理。面板只安装签名验证目录中针对当前 CS2 build 验证过的 Upstream
@@ -45,12 +45,14 @@ patch；尚未在游戏内验证的新上游版本不会自动开放安装。Lin
   之间生成自定义 `botprofile.vpk`。Low–Medium 默认值为 Timing 10、Motion 40、Precision 55。
   需要所选区间两端的基准覆盖文件；应用后重启 CS2 生效。
 - **预设**：设置机器人瞄准风格和投掷物行为，并写入三份机器人配置文件。
-- **Drop Knives**：带预览图选择 Knife subclass，捕获 Bind key，并写入掉落刀具命令和
-  启用开关。
-- **Bot loadout**：在机器人配置中开关皮肤、Profiles、特工、音乐盒、武器、刀具、手套、
-  贴纸和挂件。
+- **自定义**：同一页面用标签承载规则、本地皮肤、刀具快捷键和电脑玩家物品；侧栏只保留开始、自定义、命令、设置。
 - **规则**：控制加时、友军伤害、Boosting、连跳、C4 计时器和燃烧瓶伤害倍率，并支持
   一键重置。
+- **本地皮肤**：管理本地皮肤插件、Steam 账号皮肤记录和 VAC 警告；开始页可跳转到该标签。
+- **刀具快捷键**：带预览图选择 Knife subclass，捕获 Bind key，并写入掉落刀具命令和
+  启用开关。
+- **电脑玩家物品**：在电脑玩家配置中开关皮肤、档案、探员、音乐盒、武器、刀具、手套、
+  印花和挂件。
 - **命令**：浏览并复制控制台命令、带参数命令、队伍配置块和联合购买命令。
 - **语言**：内置 29 种界面语言，并在首次运行时可选择语言。
 - **外观**：在 System、Light 和 Dark 之间切换界面主题。
@@ -74,7 +76,7 @@ Linux 软件包和原生 Linux 支持目前为 Beta，尚未在真实 Linux 环�
 3. 在 Settings 中查看已安装的 Upstream patch 状态和当前 CS2 build 的已验证条目。关闭
    CS2 后使用安装或更新按钮并确认目标 tag。
 4. 在 Overview 页面切换模式、选择 Low、Medium、High 或 Custom 难度、调整瞄准和投掷物预设，并启动 CS2。
-5. 使用 Drop Knives、Bot loadout 和 Rules 编辑机器人配置，使用 Console commands 复制控制台命令。
+5. 使用「自定义」编辑规则、本地皮肤、刀具快捷键和电脑玩家物品，使用控制台指令复制控制台命令。
 6. 对提示需要重启的修改，重启 CS2 后生效。
 
 > [!NOTE]

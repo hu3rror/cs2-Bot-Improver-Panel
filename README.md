@@ -16,7 +16,7 @@
 </div>
 
 <div align="center">
-  <img src="resources/demo-drop-knives.png" alt="Drop Knives page with knife previews, selected knives and a key bind, split diagonally between the light and dark theme">
+  <img src="resources/demo-drop-knives.png" alt="Customize page Knife hotkey tab with knife previews, selected knives and a key bind, split diagonally between the light and dark theme">
 </div>
 
 ## Overview
@@ -26,7 +26,7 @@ CS2 Bot Improver Panel is a Go desktop application built with
 [CS2 Bot Improver](https://github.com/ed0ard/CS2-Bot-Improver), a mod that
 improves bots in Counter-Strike 2. The panel installs and updates verified
 Upstream patches, detects the installed Upstream patch tag, and provides
-controls for its modes, presets, bot items, and rules.
+controls for its modes, presets, and the Customize page tabs for rules, local skins, knife hotkeys, and bot items.
 
 The Upstream patch is the CS2 Bot Improver mod itself. Panel software releases
 and Upstream patch releases are tracked separately. The panel only installs
@@ -45,9 +45,11 @@ maintainers verify it in game. Linux support is in beta and has not been tested 
 - **Bot difficulty**: switches the active bot profile between Low, Medium, and High by copying the matching `botprofile.vpk` override.
 - **Custom difficulty**: builds a custom `botprofile.vpk` between Low–Medium or Medium–High with Timing, Motion, and Precision sliders. The Low–Medium defaults are Timing 10, Motion 40, and Precision 55. Requires the base overrides for the selected range; applied settings take effect after restarting CS2.
 - **Presets**: sets bot aim style and grenade throwing behavior across all three bot config files.
-- **Drop Knives**: selects Knife subclasses with preview images, captures the Bind key, and writes the drop knife commands and enable flag.
-- **Bot loadout**: toggles skins, profiles, agents, music kits, weapons, knives, gloves, stickers, and charms in the bot configs.
+- **Customize**: groups Rules, Local skins, Knife hotkey, and Bot items as tabs in one page; the sidebar has Start, Customize, Commands, and Settings.
 - **Rules**: controls overtime, friendly fire, boosting, bunny hopping, C4 timer, and molotov multiplier, with a reset action.
+- **Local skins**: manages the bundled local skin plugin, Steam account skin records, and the VAC warning; the Start page links to this tab.
+- **Knife hotkey**: selects Knife subclasses with preview images, captures the Bind key, and writes the drop knife commands and enable flag.
+- **Bot items**: toggles skins, profiles, agents, music kits, weapons, knives, gloves, stickers, and charms in the bot configs.
 - **Console commands**: browses and copies console commands, parameterized commands, team setup blocks, and coordinated buy commands.
 - **Languages**: includes 29 interface languages and a first-run language picker.
 - **Appearance**: switches the interface between System, Light, and Dark.
@@ -70,7 +72,7 @@ Before installing an Upstream patch from the panel, install CS2 and choose its g
 2. Confirm the detected `game/csgo` folder, or choose it manually if detection finds no folder or multiple installations.
 3. In Settings, check the installed Upstream patch state and the verified entry for the current CS2 build. Close CS2, then use Install or Update and confirm the target tag.
 4. Use the Overview page to switch mode, select Low, Medium, High, or Custom difficulty, adjust aim and nade presets, and launch CS2.
-5. Use Drop Knives, Bot loadout, and Rules to edit the bot configuration, and Console commands to copy commands.
+5. Use Customize to edit rules, local skins, knife hotkeys, and bot items, and Console commands to copy commands.
 6. Restart CS2 after changes marked as requiring a restart.
 
 > [!NOTE]

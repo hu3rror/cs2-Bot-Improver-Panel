@@ -33,7 +33,7 @@ func TestViewSmoke(t *testing.T) {
 	a.refresh(true)
 	tt := ui.NewTester(a.view, 980, 700)
 	tt.Frame()
-	for _, label := range []string{"Rules & knives", "Bot items", "Local skins", "Commands", "Settings", "Start"} {
+	for _, label := range []string{"Customize", "Commands", "Settings", "Start"} {
 		if err := tt.Click(label); err != nil {
 			t.Fatalf("click %s: %v", label, err)
 		}
@@ -121,13 +121,24 @@ func skinsTip(tt *ui.Tester) string {
 	return ""
 }
 
+func clickGameplayTab(t *testing.T, tt *ui.Tester, label string) {
+	t.Helper()
+	info, ok := tt.AccessByRole(ui.RoleRadio, label)
+	if !ok {
+		t.Fatalf("customize tab %q missing: %v", label, tt.AccessAll())
+	}
+	tt.ClickAt(info.Bounds.Center())
+	tt.Frame()
+}
+
 func openSkinsPage(t *testing.T, tt *ui.Tester) {
 	t.Helper()
 	tt.Frame()
-	if err := tt.Click("Bot items"); err != nil {
-		t.Fatalf("click Bot Items: %v", err)
+	if err := tt.Click("Customize"); err != nil {
+		t.Fatalf("click Customize: %v", err)
 	}
 	tt.Frame()
+	clickGameplayTab(t, tt, "Bot items")
 }
 
 func skinsTestApp(t *testing.T, csgo string, skins bool) (string, *App) {
@@ -1201,7 +1212,7 @@ func TestEmptyDirectoryPromptExemptsCommands(t *testing.T) {
 	a.refresh(true)
 	tt := ui.NewTester(a.view, 980, 800)
 	tt.Frame()
-	for _, label := range []string{"Start", "Rules & knives", "Bot items"} {
+	for _, label := range []string{"Start", "Customize"} {
 		if err := tt.Click(label); err != nil {
 			t.Fatalf("click %s: %v", label, err)
 		}
@@ -1218,6 +1229,17 @@ func TestEmptyDirectoryPromptExemptsCommands(t *testing.T) {
 		if settingsEntries != 1 {
 			t.Fatalf("%s Settings entries = %d, want only sidebar: %v", label, settingsEntries, tt.Texts())
 		}
+	}
+	clickGameplayTab(t, tt, a.T("bi.title"))
+	if !tt.HasText(a.T("notice.chooseDirFirst")) {
+		t.Fatalf("Bot items tab did not show the directory prompt: %v", tt.Texts())
+	}
+	clickGameplayTab(t, tt, a.T("skins.title"))
+	if tt.HasText(a.T("notice.chooseDirFirst")) {
+		t.Fatalf("Local skins tab showed the directory prompt: %v", tt.Texts())
+	}
+	if !tt.HasText(a.T("skins.vacNotice")) {
+		t.Fatalf("Local skins tab not shown without a directory: %v", tt.Texts())
 	}
 	if err := tt.Click("Commands"); err != nil {
 		t.Fatalf("click Commands: %v", err)

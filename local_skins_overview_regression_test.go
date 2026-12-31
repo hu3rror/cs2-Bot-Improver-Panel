@@ -17,8 +17,8 @@ func TestPlayOverviewShowsReadOnlyCompactLocalSkinStatus(t *testing.T) {
 			t.Fatalf("open local skins management: %v", err)
 		}
 		tt.Frame()
-		if a.page.Peek() != pageLocalSkins {
-			t.Fatalf("page = %q, want local skins", a.page.Peek())
+		if a.page.Peek() != pageGameplay || a.gameplayTab.Peek() != gameplayTabLocalSkins {
+			t.Fatalf("page = %q tab = %d, want local skins", a.page.Peek(), a.gameplayTab.Peek())
 		}
 	})
 

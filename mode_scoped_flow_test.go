@@ -257,8 +257,8 @@ func TestPlayBotModeOverviewFeatureOffNavigationAndFeatureToggle(t *testing.T) {
 		t.Fatalf("open local skins: %v", err)
 	}
 	tt.Frame()
-	if a.page.Peek() != pageLocalSkins {
-		t.Fatalf("page = %q", a.page.Peek())
+	if a.page.Peek() != pageGameplay || a.gameplayTab.Peek() != gameplayTabLocalSkins {
+		t.Fatalf("page = %q tab = %d", a.page.Peek(), a.gameplayTab.Peek())
 	}
 	if _, ok := tt.AccessByRole(ui.RoleCheckBox, "Enable local skins in Bot mode"); ok {
 		t.Fatalf("local skins page still has preference checkbox")
@@ -312,8 +312,8 @@ func TestPlayLocalSkinsOverviewIsReadOnly(t *testing.T) {
 		t.Fatalf("open local skins management: %v", err)
 	}
 	tt.Frame()
-	if a.page.Peek() != pageLocalSkins {
-		t.Fatalf("page = %q", a.page.Peek())
+	if a.page.Peek() != pageGameplay || a.gameplayTab.Peek() != gameplayTabLocalSkins {
+		t.Fatalf("page = %q tab = %d", a.page.Peek(), a.gameplayTab.Peek())
 	}
 	after, err := core.LoadConfig(cfgPath)
 	if err != nil {
@@ -337,7 +337,7 @@ func TestLocalSkinsFeatureOffUninstallsWithoutConfirmation(t *testing.T) {
 	a.refresh(true)
 	tt := ui.NewTester(a.view, 1000, 1200)
 	tt.Frame()
-	a.page.Set(pageLocalSkins)
+	a.openGameplayTab(gameplayTabLocalSkins)
 	tt.Frame()
 	if err := tt.Click(a.T("skins.featureEnable")); err != nil {
 		t.Fatalf("disable feature: %v", err)

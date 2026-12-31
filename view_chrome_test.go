@@ -139,14 +139,17 @@ func TestSidebarNavigationUsesMygoSidebar(t *testing.T) {
 	pageLabels := map[string]string{
 		a.T("nav.play"):     pageDashboard,
 		a.T("nav.gameplay"): pageGameplay,
-		a.T("bi.title"):     pageItems,
-		a.T("skins.title"):  pageLocalSkins,
 		a.T("nav.commands"): pageCommands,
 		a.T("nav.settings"): pageSettings,
 	}
 	for label := range pageLabels {
 		if _, ok := tt.AccessByRole(ui.RoleTreeItem, label); !ok {
 			t.Fatalf("sidebar item %q is not a tree item: %v", label, tt.AccessAll())
+		}
+	}
+	for _, old := range []string{a.T("bi.title"), a.T("skins.title")} {
+		if _, ok := tt.AccessByRole(ui.RoleTreeItem, old); ok {
+			t.Fatalf("removed sidebar item %q is still a tree item: %v", old, tt.AccessAll())
 		}
 	}
 	selected := func(label string) bool {
@@ -180,7 +183,7 @@ func TestSidebarNavigationUsesMygoSidebar(t *testing.T) {
 		{ui.KeyEnd, pageSettings, a.T("nav.settings")},
 		{ui.KeyHome, pageDashboard, a.T("nav.play")},
 		{ui.KeyDown, pageGameplay, a.T("nav.gameplay")},
-		{ui.KeyDown, pageItems, a.T("bi.title")},
+		{ui.KeyDown, pageCommands, a.T("nav.commands")},
 		{ui.KeyUp, pageGameplay, a.T("nav.gameplay")},
 		{ui.KeyS, pageSettings, a.T("nav.settings")},
 	} {
@@ -203,5 +206,39 @@ func TestSidebarNavigationUsesMygoSidebar(t *testing.T) {
 	}
 	if version.Bounds.X >= 196 {
 		t.Fatalf("version label is outside the sidebar: %+v", version.Bounds)
+	}
+}
+
+func TestCustomizeSubtabOrderAndDefault(t *testing.T) {
+	a, tt, _ := issue8App(t)
+	if err := tt.Click(a.T("nav.gameplay")); err != nil {
+		t.Fatalf("click Customize: %v", err)
+	}
+	tt.Frame()
+	want := []string{a.T("gameplay.rules"), a.T("skins.title"), a.T("gameplay.knives"), a.T("bi.title")}
+	var got []string
+	checked := ""
+	for _, info := range tt.AccessAll() {
+		if info.Role != ui.RoleRadio {
+			continue
+		}
+		got = append(got, info.Name)
+		if info.Checked {
+			checked = info.Name
+		}
+	}
+	if len(got) != len(want) {
+		t.Fatalf("Customize tabs = %v, want %v", got, want)
+	}
+	for i := range want {
+		if got[i] != want[i] {
+			t.Fatalf("Customize tabs = %v, want %v", got, want)
+		}
+	}
+	if checked != want[0] {
+		t.Fatalf("default Customize tab = %q, want %q", checked, want[0])
+	}
+	if _, ok := tt.AccessByRole(ui.RoleRadioGroup, a.T("nav.gameplay")); !ok {
+		t.Fatalf("Customize radio group label missing: %v", tt.AccessAll())
 	}
 }

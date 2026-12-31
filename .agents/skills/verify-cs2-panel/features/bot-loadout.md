@@ -1,6 +1,6 @@
-# Bot loadout
+# Bot items
 
-Bot loadout lets a user choose which bot item categories the panel randomizes and shows whether the CS2 server-guidelines file allows skins.
+Bot items lets a user choose which bot item categories the panel randomizes and shows whether the CS2 server-guidelines file allows skins.
 
 ## Sub-features
 
@@ -11,7 +11,7 @@ Bot loadout lets a user choose which bot item categories the panel randomizes an
 
 ## How to get to it (user POV)
 
-- Choose `Bot loadout` in the sidebar and use the category checkboxes.
+- Choose `Customize` in the sidebar, then choose the `Bot items` tab and use the category checkboxes.
 - Hover an info icon to read the config hint.
 
 ## Driving it with mygo-automation
@@ -21,7 +21,7 @@ Preconditions:
 - Instance `proof1` is healthy and the language dialog has been dismissed with `English`.
 - The seeded fixture has the three `my_bot_*_config.cfg` files and `core.json`.
 
-- **Open page.** Press the `Bot loadout` sidebar tree item. Run `$V auto proof1 snapshot -i | rg -N '"Bot loadout"' | awk '{print $1}'` then `$V auto proof1 press @eN --settle`. The diff shows the heading `Bot loadout` and category checkboxes: `Weapon skins` unchecked, and `Bot profiles`, `Agent models`, `Music packs`, `Weapons`, `Knives`, `Gloves`, `Stickers`, `Charms` checked.
+- **Open page.** Press the `Customize` sidebar tree item, then press the `Bot items` tab radio. The diff shows the heading `Bot items` and category checkboxes: `Weapon skins` unchecked, and `Bot profiles`, `Agent models`, `Music packs`, `Weapons`, `Knives`, `Gloves`, `Stickers`, `Charms` checked.
 - **Toggle a category.** Press `Stickers`. Run `$V auto proof1 snapshot -i` for its ref, then `$V auto proof1 press @eN --settle`. The checkbox becomes unchecked. Read `instance/config/CS2 Bot Improver Panel/config.json` and confirm `bot_items.stickers: false`; read the three `cfg/my_bot_*_config.cfg` files and confirm each has `bot_randomizer github.com/ed0ard/CS2-Bot-Randomizer stickers 0` (the seeded cfgs have no stickers line, so the line is appended). Press `Stickers` again to restore checked and `... stickers 1`. Toggling `Bot profiles` writes `bh_identity_mode player`/`bot` instead of a `bot_randomizer` line.
 - **Guidelines gate.** Read `instance/home/.steam/steam/steamapps/common/Counter-Strike Global Offensive/game/csgo/addons/counterstrikesharp/configs/core.json`. The seeded value `FollowCS2ServerGuidelines: true` leaves `Weapon skins` enabled and unchecked. Press `Weapon skins`: it becomes checked, `core.json` shows `"FollowCS2ServerGuidelines": false`, and `config.json` shows `bot_items.skins: true`. Press it again to restore `FollowCS2ServerGuidelines: true`, unchecked, and `bot_items.skins: false`.
 - **Proof.** Save the page snapshot and screenshot:

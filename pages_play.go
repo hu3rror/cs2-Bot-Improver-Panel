@@ -28,14 +28,28 @@ func (a *App) playReadinessCard() {
 
 func (a *App) gameplayPage() {
 	ui.Column().Style(sectionStyle()).Children(func() {
-		ui.Segmented(a.gameplayTab, a.T("gameplay.rules"), a.T("gameplay.knives")).
-			Label(a.T("nav.gameplay")).Style(s.Width(360))
+		seg := ui.Segmented(a.gameplayTab,
+			a.T("gameplay.rules"),
+			a.T("skins.title"),
+			a.T("gameplay.knives"),
+			a.T("bi.title"))
+		seg.Label(a.T("nav.gameplay"))
+		seg.Style(s.Wrap(true))
 		ui.Dynamic(func() {
-			if a.gameplayTab.Get() == 1 {
-				a.dropKnivesPage()
+			if a.csgo.Get() == "" && a.gameplayTab.Get() != gameplayTabLocalSkins {
+				a.directoryPromptCard()
 				return
 			}
-			a.rulesPage()
+			switch a.gameplayTab.Get() {
+			case gameplayTabLocalSkins:
+				a.localSkinsPage()
+			case gameplayTabKnives:
+				a.dropKnivesPage()
+			case gameplayTabItems:
+				a.itemsPage()
+			default:
+				a.rulesPage()
+			}
 		})
 	})
 }

@@ -11,7 +11,7 @@ Rules lets a user toggle gameplay rules and set numeric timers, then writes the 
 
 ## How to get to it (user POV)
 
-- Choose `Rules` in the sidebar and use the checkboxes, numeric fields, and `Reset all rules`.
+- Choose `Customize` in the sidebar, then choose the `Rules` tab and use the checkboxes, numeric fields, and `Reset all rules`.
 
 ## Driving it with mygo-automation
 
@@ -20,7 +20,7 @@ Preconditions:
 - Instance `proof1` is healthy and the language dialog has been dismissed with `English`.
 - The seeded fixture has the three `my_bot_*_config.cfg` files; controls are disabled only when `my_bot_normal_config.cfg` is missing.
 
-- **Open page.** Press the `Rules` sidebar tree item. Run `$V auto proof1 snapshot -i | rg -N '"Rules"' | awk '{print $1}'` then `$V auto proof1 press @eN --settle`. The diff shows checkboxes `Overtime` checked, `Friendly fire`, `Boosting / solid enemies`, `Bunny hopping`, text fields `C4 timer` value `40` and `Molotov multiplier` value `0.5`, and the button `Reset all rules`.
+- **Open page.** Press the `Customize` sidebar tree item, then press the `Rules` tab radio. The diff shows checkboxes `Overtime` checked, `Friendly fire`, `Boosting / solid enemies`, `Bunny hopping`, text fields `C4 timer` value `40` and `Molotov multiplier` value `0.5`, and the button `Reset all rules`.
 - **Toggle a rule.** Press `Overtime`. Run `$V auto proof1 press @eN --settle`. The checkbox becomes unchecked; `config.json` shows `rules.overtime: false` and all three cfg files show `mp_overtime_enable 0`.
 - **Edit C4 timer.** Get the `C4 timer` field ref and fill it, then commit with Enter:
   `$V auto proof1 fill @eN "90"` then `$V auto proof1 key Enter --settle`.

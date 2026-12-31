@@ -58,12 +58,18 @@ func singleAccountLogin(id string) string {
 
 func openLocalSkins(t *testing.T, a *App, tt *ui.Tester) {
 	t.Helper()
-	if err := tt.Click(a.T("skins.title")); err != nil {
-		t.Fatalf("click Local skins: %v", err)
+	if err := tt.Click(a.T("nav.gameplay")); err != nil {
+		t.Fatalf("click Customize: %v", err)
 	}
 	tt.Frame()
-	if a.page.Peek() != pageLocalSkins {
-		t.Fatalf("page = %q", a.page.Peek())
+	info, ok := tt.AccessByRole(ui.RoleRadio, a.T("skins.title"))
+	if !ok {
+		t.Fatalf("Local skins tab missing: %v", tt.AccessAll())
+	}
+	tt.ClickAt(info.Bounds.Center())
+	tt.Frame()
+	if a.page.Peek() != pageGameplay || a.gameplayTab.Peek() != gameplayTabLocalSkins {
+		t.Fatalf("page = %q tab = %d", a.page.Peek(), a.gameplayTab.Peek())
 	}
 	if _, ok := tt.AccessByRole(ui.RoleButton, a.T("skins.editRecord")); ok {
 		if err := tt.Click(a.T("skins.editRecord")); err != nil {
@@ -110,8 +116,15 @@ func fillLocalSkinsKnife(t *testing.T, a *App, def, paint, wear, seed, nametag, 
 func TestLocalSkinsPageSidebar(t *testing.T) {
 	a, tt := localSkinsTestApp(t, "")
 	openLocalSkins(t, a, tt)
-	if _, ok := tt.AccessByRole(ui.RoleTreeItem, a.T("skins.title")); !ok {
-		t.Fatalf("Local skins sidebar item missing: %v", tt.AccessAll())
+	if _, ok := tt.AccessByRole(ui.RoleTreeItem, a.T("skins.title")); ok {
+		t.Fatalf("Local skins sidebar item still present: %v", tt.AccessAll())
+	}
+	if _, ok := tt.AccessByRole(ui.RoleTreeItem, a.T("nav.gameplay")); !ok {
+		t.Fatalf("Customize sidebar item missing: %v", tt.AccessAll())
+	}
+	tab, ok := tt.AccessByRole(ui.RoleRadio, a.T("skins.title"))
+	if !ok || !tab.Checked {
+		t.Fatalf("Local skins tab missing or not selected: %+v ok=%v", tab, ok)
 	}
 }
 

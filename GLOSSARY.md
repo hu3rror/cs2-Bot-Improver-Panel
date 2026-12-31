@@ -16,9 +16,9 @@ _Avoid_: Unofficial knife name, skin name
 The single console key bound to create the selected **Knife subclasses**.
 _Avoid_: Hotkey, drop key
 
-**Drop Knives**:
-The panel page that selects **Knife subclasses**, sets the **Bind key**, and enables or disables knife dropping.
-_Avoid_: Skins page, knife shop
+**Knife hotkey**:
+The Customize subtab that selects **Knife subclasses**, sets the **Bind key**, and enables or disables knife dropping.
+_Avoid_: Drop Knives, Skins page, knife shop
 
 **Panel software**:
 The native desktop panel built from this repository, with its own semantic version and `v*` release tags.
@@ -85,7 +85,7 @@ The persisted intent to link the local skin plugin in Bot mode (Chinese UI label
 _Avoid_: Plugin enabled, enable local skin plugin
 
 **Local skins overview**:
-The read-only local skins area in the Play page Bot mode card. It shows one compact status line for the **Local skin plugin lifecycle state** and a `Manage local skins` action that opens the Local skins page. It has no toggle and cannot change the **Local skins feature**, **Local skins bot load preference**, or **Local skin plugin hidden store**. It is hidden in Online mode, and abnormal states use short status labels without reason text.
+The read-only local skins area in the Play page Bot mode card. It shows one compact status line for the **Local skin plugin lifecycle state** and a `Manage local skins` action that opens the Customize page on its Local skins tab. It has no toggle and cannot change the **Local skins feature**, **Local skins bot load preference**, or **Local skin plugin hidden store**. It is hidden in Online mode, and abnormal states use short status labels without reason text.
 _Avoid_: Play skin toggle, overview checkbox
 
 **Mode switch**:

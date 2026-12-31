@@ -56,7 +56,7 @@ All automation commands go through `auto`, which sets the instance environment a
 Selectors are automation refs from the current snapshot (`@e9`), never role/name strings. Refs change after UI updates; take a fresh snapshot or use the ref from the line that just changed. To get a sidebar ref by label:
 
 ```bash
-.agents/skills/verify-cs2-panel/scripts/verify-panel.sh auto proof1 snapshot -i | rg -N '"Drop Knives"' | awk '{print $1}'
+.agents/skills/verify-cs2-panel/scripts/verify-panel.sh auto proof1 snapshot -i | rg -N '"Customize"' | awk '{print $1}'
 ```
 
 `press <@ref>` works on buttons, radios, checkboxes, switches, menu buttons, and sidebar `treeItem` rows. Use `press @eN --settle` to wait for the resulting frame. `fill <@ref> <text>` works on text fields; pressing Enter or moving focus commits fields wired to submit/blur.
@@ -65,7 +65,7 @@ Selectors are automation refs from the current snapshot (`@e9`), never role/name
 On first run, dismiss the language dialog by pressing the `English` button ref (snapshot line `[button] "English"`); the Overview page appears. Typical first actions:
 
 - Switch mode: press the `@ref` of `Play against bots` or `Online play` on Overview, then confirm the `Mode changed` text and the `gameinfo.gi` side effect.
-- Navigate: press the sidebar tree item by label (`Drop Knives`, `Bot loadout`, `Rules`, `Console commands`, `Panel settings`).
+- Navigate: press the sidebar tree item by label (`Start`, `Customize`, `Commands`, `Settings`). Inside Customize, press the subtab radio by label (`Rules`, `Local skins`, `Knife hotkey`, `Bot items`).
 - Copy commands: press a command button, then inspect the toast text. The headless backend has a clipboard stub; side-effect proof is the toast (`Copied to clipboard` or `Could not copy`).
 
 The automation CLI skills doc is available with `/tmp/cs2bi-verify/tools/mygo-automation skills`; command help is `mygo-automation help <command>`. Global flags such as `--session` must come after the subcommand (the wrapper already sets the session).

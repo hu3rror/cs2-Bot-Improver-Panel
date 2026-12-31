@@ -44,8 +44,8 @@ Keep implementation details out of the map. Name only user paths, stable handles
 
 ## Features
 
-- [Drop Knives](./drop-knives.md) covers enabling knife drops, selecting knives, capturing the bind key, and persisting to config and cfg files.
-- [Bot loadout](./bot-loadout.md) covers bot item category toggles, server-guidelines gating, and persistence.
+- [Knife hotkey](./drop-knives.md) covers enabling the knife hotkey, selecting knives, capturing the trigger key, and persisting to config and cfg files.
+- [Bot items](./bot-loadout.md) covers bot item category toggles, server-guidelines gating, and persistence.
 - [Rules](./rules.md) covers rule checkboxes, C4 timer and molotov multiplier fields, validation limits, and reset.
 - [Console commands](./console-commands.md) covers quick copy commands, parameterized bot commands, roster/team buy controls, and copy feedback.
 - [Overview](./overview.md) covers game mode, Bot-only local skins checkbox states and navigation, difficulty, aim and grenade style cards, the Start CS2 button, file-check and patch status entries, and their dialogs.

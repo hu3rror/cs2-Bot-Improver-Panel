@@ -288,7 +288,7 @@ func TestOnlineModeTransitionUnlinkFailureAllowsRetry(t *testing.T) {
 		t.Fatal("unlink failure not marked")
 	}
 	tt.Resize(1000, 1400)
-	a.page.Set(pageLocalSkins)
+	a.openGameplayTab(gameplayTabLocalSkins)
 	tt.Frame()
 	if !tt.HasText(a.T("skins.retryInstall")) {
 		t.Fatalf("retry control missing: %v", tt.Texts())
@@ -600,8 +600,8 @@ func TestInitialModeRadioFollowsGameInfoOverStaleConfig(t *testing.T) {
 		t.Fatalf("open local skins management: %v", err)
 	}
 	tt.Frame()
-	if a.page.Peek() != pageLocalSkins {
-		t.Fatalf("page = %q, want local skins", a.page.Peek())
+	if a.page.Peek() != pageGameplay || a.gameplayTab.Peek() != gameplayTabLocalSkins {
+		t.Fatalf("page = %q tab = %d, want local skins", a.page.Peek(), a.gameplayTab.Peek())
 	}
 	if a.localSkinsEnable.Peek() || linkCalls != 0 || a.cfg.Mode != "bots" || a.mode.Peek().Current != "bots" {
 		t.Fatalf("preference=%v links=%d cfg=%q mode=%q", a.localSkinsEnable.Peek(), linkCalls, a.cfg.Mode, a.mode.Peek().Current)

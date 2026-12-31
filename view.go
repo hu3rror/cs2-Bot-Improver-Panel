@@ -64,21 +64,24 @@ func tinyStyle() s.Attr {
 }
 
 const (
-	pageDashboard  = "play"
-	pageGameplay   = "gameplay"
-	pageItems      = "items"
-	pageLocalSkins = "local_skins"
-	pageCommands   = "commands"
-	pageSettings   = "settings"
+	pageDashboard = "play"
+	pageGameplay  = "gameplay"
+	pageCommands  = "commands"
+	pageSettings  = "settings"
+)
+
+const (
+	gameplayTabRules = iota
+	gameplayTabLocalSkins
+	gameplayTabKnives
+	gameplayTabItems
 )
 
 var pageTitles = map[string]string{
-	pageDashboard:  "nav.play",
-	pageGameplay:   "nav.gameplay",
-	pageItems:      "bi.title",
-	pageLocalSkins: "skins.title",
-	pageCommands:   "cmd.title",
-	pageSettings:   "nav.settings",
+	pageDashboard: "nav.play",
+	pageGameplay:  "nav.gameplay",
+	pageCommands:  "cmd.title",
+	pageSettings:  "nav.settings",
 }
 
 func (a *App) view() {
@@ -146,8 +149,6 @@ func (a *App) sidebar() {
 		ui.Sidebar(a.page, func() {
 			ui.SidebarItem(pageDashboard, nil, a.T("nav.play"))
 			ui.SidebarItem(pageGameplay, nil, a.T("nav.gameplay"))
-			ui.SidebarItem(pageItems, nil, a.T("bi.title"))
-			ui.SidebarItem(pageLocalSkins, nil, a.T("skins.title"))
 			ui.SidebarItem(pageCommands, nil, a.T("nav.commands"))
 			ui.SidebarItem(pageSettings, nil, a.T("nav.settings"))
 		}).Style(s.Grow(1))
@@ -399,17 +400,13 @@ func (a *App) content() {
 					a.settingsPage()
 					return
 				}
-				if a.csgo.Get() == "" && a.page.Get() != pageCommands && a.page.Get() != pageLocalSkins {
+				if a.csgo.Get() == "" && a.page.Get() != pageCommands && a.page.Get() != pageGameplay {
 					a.directoryPromptCard()
 					return
 				}
 				switch a.page.Get() {
 				case pageGameplay:
 					a.gameplayPage()
-				case pageItems:
-					a.itemsPage()
-				case pageLocalSkins:
-					a.localSkinsPage()
 				case pageCommands:
 					a.commandsPage()
 				default:
@@ -418,6 +415,11 @@ func (a *App) content() {
 			})
 		})
 	})
+}
+
+func (a *App) openGameplayTab(tab int) {
+	a.page.Set(pageGameplay)
+	a.gameplayTab.Set(tab)
 }
 
 func (a *App) dashboardPage() {
@@ -596,7 +598,7 @@ func (a *App) overviewLocalSkinsRow() {
 	ui.Row().Style(s.Gap(currentTheme().Space(2)), s.Align(s.Center), s.Wrap(true)).Children(func() {
 		ui.Text(status).Style(style)
 		ui.Box().Style(s.Grow(1))
-		ui.Button(a.T("skins.manageLocalSkins")).OnClick(func() { a.page.Set(pageLocalSkins) })
+		ui.Button(a.T("skins.manageLocalSkins")).OnClick(func() { a.openGameplayTab(gameplayTabLocalSkins) })
 	})
 }
 
