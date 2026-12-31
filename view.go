@@ -588,31 +588,15 @@ func (a *App) modeCard() {
 }
 
 func (a *App) overviewLocalSkinsRow() {
-	running := a.localSkinsCS2Running()
-	feature := a.localSkinsFeature.Get()
-	pref := a.localSkinsEnable.Get()
-	installed := a.localSkins.Get().Plugin.Installed
-	ui.Column().Style(s.Gap(currentTheme().Space(2))).Children(func() {
-		ui.Row().Style(s.Gap(currentTheme().Space(2.5)), s.Align(s.Center), s.Wrap(true)).Children(func() {
-			ui.Checkbox(a.localSkinsOverview, "").Label(a.T("skins.enable")).Disabled(func() bool {
-				return running || !feature || a.localSkinsInstalling.Get() || a.localSkinsUninstalling.Get() || a.modeTransitioning.Get()
-			}).OnChange(func() { a.localSkinsOverviewChanged() })
-			ui.Show(func() bool { return feature && pref && installed }, func() {
-				ui.Text(a.localSkinsPluginStatusText()).Style(s.Of(smallStyle(), s.TextColor(s.Palette.TextMuted)))
-			})
-			ui.Show(func() bool { return feature && pref && !installed }, func() {
-				ui.Text(a.T("skins.statusNotInstalled")).Style(s.Of(smallStyle(), s.TextColor(s.Palette.Warning)))
-			})
-			ui.Show(func() bool { return !feature || !pref || (feature && pref && !installed) }, func() {
-				ui.Button(a.T("skins.openLocalSkins")).OnClick(func() { a.page.Set(pageLocalSkins) })
-			})
-		})
-		ui.Show(func() bool { return running }, func() {
-			ui.Text(a.T("skins.overviewCs2Hint")).Style(s.Of(smallStyle(), s.TextColor(s.Palette.Warning)))
-		})
-		ui.Show(func() bool { return !feature }, func() {
-			ui.Text(a.T("skins.overviewFeatureOff")).Style(s.Of(smallStyle(), s.TextColor(s.Palette.TextMuted)))
-		})
+	status, attention := a.localSkinsOverviewStatus()
+	style := s.Of(smallStyle(), s.TextColor(s.Palette.TextMuted))
+	if attention {
+		style = s.Of(smallStyle(), s.TextColor(s.Palette.Warning))
+	}
+	ui.Row().Style(s.Gap(currentTheme().Space(2)), s.Align(s.Center), s.Wrap(true)).Children(func() {
+		ui.Text(status).Style(style)
+		ui.Box().Style(s.Grow(1))
+		ui.Button(a.T("skins.manageLocalSkins")).OnClick(func() { a.page.Set(pageLocalSkins) })
 	})
 }
 

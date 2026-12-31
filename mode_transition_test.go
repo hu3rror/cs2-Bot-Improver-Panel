@@ -573,7 +573,7 @@ func TestInitialModeRadioFollowsGameInfoOverStaleConfig(t *testing.T) {
 	if !ok || !featureBox.Checked || featureBox.Disabled {
 		t.Fatalf("fresh feature checkbox=%+v ok=%v texts=%v", featureBox, ok, tt.Texts())
 	}
-	if _, ok := tt.AccessByRole(ui.RoleCheckBox, a.T("skins.enable")); ok {
+	if _, ok := tt.AccessByRole(ui.RoleCheckBox, "Enable local skins in Bot mode"); ok {
 		t.Fatalf("local skins page exposes removed bot load preference: %v", tt.Texts())
 	}
 	if err := tt.Click("Play"); err != nil {
@@ -590,19 +590,20 @@ func TestInitialModeRadioFollowsGameInfoOverStaleConfig(t *testing.T) {
 	if enableCalls != 0 || linkCalls != 0 {
 		t.Fatalf("unexpected component calls enable=%d link=%d", enableCalls, linkCalls)
 	}
-	box, ok := tt.AccessByRole(ui.RoleCheckBox, a.T("skins.enable"))
-	if !ok || box.Checked || box.Disabled {
-		t.Fatalf("bot overview checkbox=%+v ok=%v texts=%v", box, ok, tt.Texts())
+	if tt.HasText("Enable local skins in Bot mode") {
+		t.Fatalf("bot overview exposes skin toggle: %v", tt.Texts())
 	}
-	q := queueUpdates(a)
-	if err := tt.Click(a.T("skins.enable")); err != nil {
-		t.Fatalf("enable bot load preference: %v", err)
+	if !tt.HasText(a.T("skins.overviewStatusStored")) || !tt.HasText(a.T("skins.manageLocalSkins")) {
+		t.Fatalf("bot overview stored status or manage entry missing: %v", tt.Texts())
 	}
-	drainLocalSkinsFeatureUI(t, a, q, "link after bot preference", func() bool {
-		return linkCalls == 1 && !a.localSkinsInstalling.Peek() && a.localSkins.Peek().Plugin.Enabled && q.pending() == 0
-	})
+	if err := tt.Click(a.T("skins.manageLocalSkins")); err != nil {
+		t.Fatalf("open local skins management: %v", err)
+	}
 	tt.Frame()
-	if !a.localSkinsEnable.Peek() || a.cfg.Mode != "bots" || a.mode.Peek().Current != "bots" {
-		t.Fatalf("preference=%v cfg=%q mode=%q", a.localSkinsEnable.Peek(), a.cfg.Mode, a.mode.Peek().Current)
+	if a.page.Peek() != pageLocalSkins {
+		t.Fatalf("page = %q, want local skins", a.page.Peek())
+	}
+	if a.localSkinsEnable.Peek() || linkCalls != 0 || a.cfg.Mode != "bots" || a.mode.Peek().Current != "bots" {
+		t.Fatalf("preference=%v links=%d cfg=%q mode=%q", a.localSkinsEnable.Peek(), linkCalls, a.cfg.Mode, a.mode.Peek().Current)
 	}
 }

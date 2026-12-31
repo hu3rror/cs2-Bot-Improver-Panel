@@ -81,8 +81,12 @@ The persisted user-facing switch for local skin support (Chinese UI labels 开�
 _Avoid_: Plugin enabled, plugin state
 
 **Local skins bot load preference**:
-The persisted intent to link the local skin plugin in Bot mode (Chinese UI labels 启用/停用, English UI label `Enable local skins in Bot mode`; config `local_skins_bot_load`, default on). The plugin is linked only when the feature is on, the current mode is Bot, and this preference is on, with no separate user install action. Turning the preference off removes **Local skin plugin links** and preserves the **Local skin plugin hidden store**, skin records, **Upstream patch** files, and shared runtime.
+The persisted intent to link the local skin plugin in Bot mode (Chinese UI labels 启用/停用, config `local_skins_bot_load`, default on). The plugin is linked only when the feature is on, the current mode is Bot, and this preference is on, with no separate user install action. Turning the preference off removes **Local skin plugin links** and preserves the **Local skin plugin hidden store**, skin records, **Upstream patch** files, and shared runtime.
 _Avoid_: Plugin enabled, enable local skin plugin
+
+**Local skins overview**:
+The read-only local skins area in the Play page Bot mode card. It shows one compact status line for the **Local skin plugin lifecycle state** and a `Manage local skins` action that opens the Local skins page. It has no toggle and cannot change the **Local skins feature**, **Local skins bot load preference**, or **Local skin plugin hidden store**. It is hidden in Online mode, and abnormal states use short status labels without reason text.
+_Avoid_: Play skin toggle, overview checkbox
 
 **Mode switch**:
 The Online/Bot switch that edits only `csgo/gameinfo.gi`: Online removes the Bot search paths, and Bot adds them. It blocks switching to Bot while no **Upstream patch** is installed and never installs, updates, or uninstalls the **Upstream patch**.

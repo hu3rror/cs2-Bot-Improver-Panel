@@ -39,21 +39,38 @@ func (a *App) localSkinsPluginNeedsUpdate() bool {
 	return a.components.InspectLocalSkins(csgo, a.stateDir()).Plugin.State == core.LocalSkinPluginStateOutdated
 }
 
-func (a *App) localSkinsOverviewChanged() {
-	if a.localSkinsInstalling.Peek() || a.localSkinsUninstalling.Peek() || a.localSkinsCS2Running() || a.modeTransitioning.Peek() || !a.localSkinsFeature.Peek() {
-		a.syncLocalSkinsSignals()
-		return
+func (a *App) localSkinsOverviewStatus() (string, bool) {
+	if a.localSkinsInstalling.Peek() || a.localSkinsUninstalling.Peek() || a.modeTransitioning.Peek() {
+		return a.T("skins.overviewStatusUpdating"), false
 	}
-	a.localSkinsEnable.Set(a.localSkinsOverview.Peek())
-	a.syncLocalSkinsSignals()
-	a.saveConfig()
-	a.localSkinsInstallFailed.Set(false)
-	a.localSkinsError.Set("")
-	if a.localSkinsEnable.Peek() && a.localSkinsPluginNeedsUpdate() {
-		a.enableLocalSkinPlugin()
-		return
+	if !a.localSkinsFeature.Peek() {
+		return a.T("skins.overviewStatusFeatureOff"), true
 	}
-	a.reconcileLocalSkinsState()
+	plugin := a.localSkins.Peek().Plugin
+	var key string
+	switch {
+	case !plugin.Installed:
+		key = "skins.overviewStatusNotInstalled"
+	case plugin.LegacyAddonsLayout:
+		key = "skins.overviewStatusLegacyLayout"
+	case plugin.State == core.LocalSkinPluginStateBroken:
+		key = "skins.overviewStatusBroken"
+	case plugin.State == core.LocalSkinPluginStateOutdated:
+		key = "skins.overviewStatusOutdated"
+	case !a.localSkinsEnable.Peek():
+		key = "skins.overviewStatusStored"
+	case plugin.State == core.LocalSkinPluginStateEnabled:
+		key = "skins.overviewStatusEnabled"
+	default:
+		key = "skins.overviewStatusStoredOnly"
+	}
+	text := a.T(key)
+	attention := key != "skins.overviewStatusEnabled"
+	if a.localSkinsCS2Running() {
+		text += " · " + a.T("skins.overviewCs2Short")
+		attention = true
+	}
+	return text, attention
 }
 
 func (a *App) reconcileLocalSkinsState() {

@@ -254,24 +254,23 @@ func TestLocalSkinsOverviewStatesAndNavigation(t *testing.T) {
 		a, _, st, _, _ := newLocalSkinsFeatureSeam(t, "bots", false, true, false, false)
 		a.refresh(true)
 		tt := localSkinsFeatureTester(a)
-		box := localSkinsFeatureCheckbox(t, tt, a.T("skins.enable"))
-		if box.Checked || !box.Disabled {
-			t.Fatalf("overview checkbox checked=%v disabled=%v", box.Checked, box.Disabled)
+		if tt.HasText("Enable local skins in Bot mode") {
+			t.Fatalf("Play still exposes skin toggle: %v", tt.Texts())
 		}
 		if st.installCalls != 0 {
 			t.Fatalf("install calls with feature off = %d", st.installCalls)
 		}
-		if !tt.HasText(a.T("skins.overviewFeatureOff")) {
-			t.Fatalf("feature off explanation missing: %v", tt.Texts())
+		if !tt.HasText(a.T("skins.overviewStatusFeatureOff")) {
+			t.Fatalf("feature off status missing: %v", tt.Texts())
 		}
-		if err := tt.Click(a.T("skins.openLocalSkins")); err != nil {
+		if err := tt.Click(a.T("skins.manageLocalSkins")); err != nil {
 			t.Fatalf("navigate to local skins: %v", err)
 		}
 		tt.Frame()
 		if a.page.Peek() != pageLocalSkins {
 			t.Fatalf("page = %q, want local skins", a.page.Peek())
 		}
-		if _, ok := tt.AccessByRole(ui.RoleCheckBox, a.T("skins.enable")); ok {
+		if _, ok := tt.AccessByRole(ui.RoleCheckBox, "Enable local skins in Bot mode"); ok {
 			t.Fatalf("local skins page still shows bot load preference: %v", tt.Texts())
 		}
 		featureBox := localSkinsFeatureCheckbox(t, tt, a.T("skins.featureEnable"))
@@ -291,28 +290,18 @@ func TestLocalSkinsOverviewStatesAndNavigation(t *testing.T) {
 			t.Fatalf("linked with pref off = %d enabled=%v", st.linkCalls, st.enabled)
 		}
 		tt := localSkinsFeatureTester(a)
-		box := localSkinsFeatureCheckbox(t, tt, a.T("skins.enable"))
-		if box.Checked || box.Disabled {
-			t.Fatalf("overview checkbox checked=%v disabled=%v", box.Checked, box.Disabled)
+		if !tt.HasText(a.T("skins.overviewStatusStored")) {
+			t.Fatalf("stored status missing with preference off: %v", tt.Texts())
 		}
-		if !tt.HasText(a.T("skins.openLocalSkins")) {
-			t.Fatalf("open local skins link missing with preference off: %v", tt.Texts())
+		if !tt.HasText(a.T("skins.manageLocalSkins")) {
+			t.Fatalf("local skins link missing with preference off: %v", tt.Texts())
 		}
-		if tt.HasText(a.T("skins.overviewPreferenceOff")) {
-			t.Fatalf("unexpected preference hint: %v", tt.Texts())
-		}
-		if err := tt.Click(a.T("skins.enable")); err != nil {
-			t.Fatalf("enable preference: %v", err)
-		}
-		drainLocalSkinsFeatureUI(t, a, q, "preference enable link", func() bool {
-			return st.linkCalls == 1 && st.enabled && q.pending() == 0
-		})
 		saved, err := core.LoadConfig(cfgPath)
 		if err != nil {
 			t.Fatal(err)
 		}
-		if !saved.LocalSkinsFeatureEnabled || !saved.LocalSkinsBotLoad {
-			t.Fatalf("saved config after enabling preference = %+v", saved)
+		if !saved.LocalSkinsFeatureEnabled || saved.LocalSkinsBotLoad {
+			t.Fatalf("saved config with preference off = %+v", saved)
 		}
 	})
 
@@ -328,14 +317,10 @@ func TestLocalSkinsOverviewStatesAndNavigation(t *testing.T) {
 		if a.mode.Peek().Current != "bots" {
 			t.Fatalf("mode changed after install failure: %q", a.mode.Peek().Current)
 		}
-		box := localSkinsFeatureCheckbox(t, tt, a.T("skins.enable"))
-		if !box.Checked || box.Disabled {
-			t.Fatalf("overview checkbox checked=%v disabled=%v", box.Checked, box.Disabled)
+		if !tt.HasText(a.T("skins.overviewStatusNotInstalled")) {
+			t.Fatalf("not-installed status missing: %v", tt.Texts())
 		}
-		if !tt.HasText(a.T("skins.statusNotInstalled")) {
-			t.Fatalf("not-installed label missing: %v", tt.Texts())
-		}
-		if !tt.HasText(a.T("skins.openLocalSkins")) {
+		if !tt.HasText(a.T("skins.manageLocalSkins")) {
 			t.Fatalf("local skins link missing: %v", tt.Texts())
 		}
 		openLocalSkins(t, a, tt)
@@ -615,19 +600,22 @@ func TestLocalSkinsCS2RunningDisablesControlsAndDefersInstall(t *testing.T) {
 		t.Fatalf("install during CS2 calls=%d deferred=%v", st.installCalls, a.localSkinsReconcileDeferred)
 	}
 	tt := localSkinsFeatureTester(a)
-	box := localSkinsFeatureCheckbox(t, tt, a.T("skins.enable"))
-	if !box.Checked || !box.Disabled {
-		t.Fatalf("overview checkbox checked=%v disabled=%v", box.Checked, box.Disabled)
+	if tt.HasText("Enable local skins in Bot mode") {
+		t.Fatalf("Play still exposes skin toggle: %v", tt.Texts())
 	}
-	if !tt.HasText(a.T("skins.overviewCs2Hint")) {
-		t.Fatalf("overview CS2 hint missing: %v", tt.Texts())
+	wantStatus := a.T("skins.overviewStatusNotInstalled") + " · " + a.T("skins.overviewCs2Short")
+	if !tt.HasText(wantStatus) {
+		t.Fatalf("overview CS2 status missing: %v", tt.Texts())
+	}
+	if !tt.HasText(a.T("skins.manageLocalSkins")) {
+		t.Fatalf("local skins link missing with CS2 running: %v", tt.Texts())
 	}
 	openLocalSkins(t, a, tt)
 	featureBox := localSkinsFeatureCheckbox(t, tt, a.T("skins.featureEnable"))
 	if !featureBox.Checked || !featureBox.Disabled {
 		t.Fatalf("feature checkbox checked=%v disabled=%v", featureBox.Checked, featureBox.Disabled)
 	}
-	if _, ok := tt.AccessByRole(ui.RoleCheckBox, a.T("skins.enable")); ok {
+	if _, ok := tt.AccessByRole(ui.RoleCheckBox, "Enable local skins in Bot mode"); ok {
 		t.Fatalf("local skins page exposes removed preference checkbox: %v", tt.Texts())
 	}
 	if !tt.HasText(a.T("skins.closeCs2Hint")) {
@@ -678,9 +666,8 @@ func TestLocalSkinsUninstallDisablesControlsWhileInProgress(t *testing.T) {
 		t.Fatalf("go to Play: %v", err)
 	}
 	tt.Frame()
-	box := localSkinsFeatureCheckbox(t, tt, a.T("skins.enable"))
-	if box.Checked || !box.Disabled {
-		t.Fatalf("in-progress overview checkbox checked=%v disabled=%v", box.Checked, box.Disabled)
+	if !tt.HasText(a.T("skins.overviewStatusUpdating")) || !tt.HasText(a.T("skins.manageLocalSkins")) {
+		t.Fatalf("in-progress overview status missing: %v", tt.Texts())
 	}
 	close(gate)
 	drainLocalSkinsFeatureUI(t, a, q, "uninstall completion", func() bool {
@@ -714,13 +701,9 @@ func TestLocalSkinsRecordErrorDoesNotShowInstallFailureRetry(t *testing.T) {
 }
 
 func TestLocalSkinsFeatureAndPreferencePersistAcrossAppRecreation(t *testing.T) {
-	a, svc, st, cfgPath, _ := newLocalSkinsFeatureSeam(t, "bots", true, true, true, false)
-	a.refresh(true)
-	tt := localSkinsFeatureTester(a)
+	a, svc, st, cfgPath, _ := newLocalSkinsFeatureSeam(t, "bots", true, false, true, false)
 	q := queueUpdates(a)
-	if err := tt.Click(a.T("skins.enable")); err != nil {
-		t.Fatalf("toggle preference off: %v", err)
-	}
+	a.refresh(true)
 	drainLocalSkinsFeatureUI(t, a, q, "preference-off unlink", func() bool {
 		return st.unlinkCalls == 1 && !a.localSkinsUninstalling.Peek() && st.installed && !st.enabled && q.pending() == 0
 	})
@@ -744,16 +727,18 @@ func TestLocalSkinsFeatureAndPreferencePersistAcrossAppRecreation(t *testing.T) 
 		t.Fatalf("recreated app installed=%d installedNow=%v enabled=%v", st.installCalls, st.installed, st.enabled)
 	}
 	tt2 := localSkinsFeatureTester(recreated)
-	overviewBox := localSkinsFeatureCheckbox(t, tt2, recreated.T("skins.enable"))
-	if overviewBox.Checked || overviewBox.Disabled {
-		t.Fatalf("recreated overview checkbox checked=%v disabled=%v", overviewBox.Checked, overviewBox.Disabled)
+	if !tt2.HasText(recreated.T("skins.overviewStatusStored")) {
+		t.Fatalf("recreated overview stored status missing: %v", tt2.Texts())
+	}
+	if tt2.HasText("Enable local skins in Bot mode") {
+		t.Fatalf("recreated overview exposes skin toggle: %v", tt2.Texts())
 	}
 	openLocalSkins(t, recreated, tt2)
 	featureBox := localSkinsFeatureCheckbox(t, tt2, recreated.T("skins.featureEnable"))
 	if !featureBox.Checked || featureBox.Disabled {
 		t.Fatalf("recreated feature checkbox checked=%v disabled=%v", featureBox.Checked, featureBox.Disabled)
 	}
-	if _, ok := tt2.AccessByRole(ui.RoleCheckBox, recreated.T("skins.enable")); ok {
+	if _, ok := tt2.AccessByRole(ui.RoleCheckBox, "Enable local skins in Bot mode"); ok {
 		t.Fatalf("recreated local skins page exposes removed preference checkbox: %v", tt2.Texts())
 	}
 }

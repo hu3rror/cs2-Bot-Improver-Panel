@@ -352,7 +352,7 @@ func TestLocalSkinsBrokenStatusShowsLocalizedActionableDetail(t *testing.T) {
 	}
 }
 
-func TestLocalSkinsOutdatedStatusShowsLocalizedDetailAndRepairsOnPreference(t *testing.T) {
+func TestLocalSkinsOutdatedStatusShowsLocalizedDetailAndRepairsOnUpdatePlugin(t *testing.T) {
 	a, tt, svc, calls, _ := localSkinsPluginTestFixture(t, "bots")
 	a.localSkinsFeature.Set(true)
 	a.saveConfig()
@@ -400,22 +400,21 @@ func TestLocalSkinsOutdatedStatusShowsLocalizedDetailAndRepairsOnPreference(t *t
 	if tt.HasText(a.T("skins.installNow")) || tt.HasText(a.T("skins.uninstall")) {
 		t.Fatalf("legacy manual install controls present: %v", tt.Texts())
 	}
-	if _, ok := tt.AccessByRole(ui.RoleCheckBox, a.T("skins.enable")); ok {
+	if _, ok := tt.AccessByRole(ui.RoleCheckBox, "Enable local skins in Bot mode"); ok {
 		t.Fatalf("local skins page still exposes bot load preference: %v", tt.Texts())
 	}
 	q := queueUpdates(a)
-	if err := tt.Click(a.T("nav.play")); err != nil {
-		t.Fatalf("open Play: %v", err)
-	}
-	tt.Frame()
-	if err := tt.Click(a.T("skins.enable")); err != nil {
-		t.Fatalf("enable bot load preference: %v", err)
+	if err := tt.Click(a.T("skins.updatePlugin")); err != nil {
+		t.Fatalf("update outdated plugin: %v", err)
 	}
 	drainFlow(t, a, q, "outdated plugin repair", func() bool {
-		return *calls == 1 && !a.localSkinsInstalling.Peek() && a.localSkins.Peek().Plugin.Enabled && q.pending() == 0
+		return *calls == 1 && !a.localSkinsInstalling.Peek() && repaired && q.pending() == 0
 	})
 	tt.Frame()
-	if !a.localSkinsEnable.Peek() {
-		t.Fatal("preference not enabled")
+	if tt.HasText(a.T("skins.pluginOutdatedDetail")) {
+		t.Fatalf("outdated detail survived repair: %v", tt.Texts())
+	}
+	if a.localSkinsEnable.Peek() {
+		t.Fatal("update plugin changed bot load preference")
 	}
 }

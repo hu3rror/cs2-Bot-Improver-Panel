@@ -240,28 +240,27 @@ func drainFlow(t *testing.T, a *App, q *uiQueue, what string, cond func() bool) 
 	}
 }
 
-func TestPlayBotModeCheckboxFeatureOffNavigationAndFeatureToggle(t *testing.T) {
+func TestPlayBotModeOverviewFeatureOffNavigationAndFeatureToggle(t *testing.T) {
 	a, _, st, cfgPath, _ := newScopedFlowApp(t, "bots", false, true, func(st *scopedFlowState) {
 		st.patchInstalled = true
 		st.patchOwned = true
 	})
 	tt := ui.NewTester(a.view, 1000, 1200)
 	tt.Frame()
-	box, ok := tt.AccessByRole(ui.RoleCheckBox, a.T("skins.enable"))
-	if !ok {
-		t.Fatalf("bot skin checkbox missing: %v", tt.Texts())
+	if tt.HasText("Enable local skins in Bot mode") {
+		t.Fatalf("bot overview exposes skin toggle: %v", tt.Texts())
 	}
-	if box.Checked || !box.Disabled {
-		t.Fatalf("feature off checkbox checked=%v disabled=%v", box.Checked, box.Disabled)
+	if !tt.HasText(a.T("skins.overviewStatusFeatureOff")) {
+		t.Fatalf("feature off status missing: %v", tt.Texts())
 	}
-	if err := tt.Click(a.T("skins.openLocalSkins")); err != nil {
+	if err := tt.Click(a.T("skins.manageLocalSkins")); err != nil {
 		t.Fatalf("open local skins: %v", err)
 	}
 	tt.Frame()
 	if a.page.Peek() != pageLocalSkins {
 		t.Fatalf("page = %q", a.page.Peek())
 	}
-	if _, ok := tt.AccessByRole(ui.RoleCheckBox, a.T("skins.enable")); ok {
+	if _, ok := tt.AccessByRole(ui.RoleCheckBox, "Enable local skins in Bot mode"); ok {
 		t.Fatalf("local skins page still has preference checkbox")
 	}
 	feature, ok := tt.AccessByRole(ui.RoleCheckBox, a.T("skins.featureEnable"))
@@ -284,54 +283,46 @@ func TestPlayBotModeCheckboxFeatureOffNavigationAndFeatureToggle(t *testing.T) {
 	}
 	a.page.Set("play")
 	tt.Frame()
-	box, _ = tt.AccessByRole(ui.RoleCheckBox, a.T("skins.enable"))
-	if !box.Checked || box.Disabled {
-		t.Fatalf("play checkbox after feature on checked=%v disabled=%v", box.Checked, box.Disabled)
+	if !tt.HasText(a.T("skins.overviewStatusEnabled")) || !tt.HasText(a.T("skins.manageLocalSkins")) {
+		t.Fatalf("enabled status or manage entry missing: %v", tt.Texts())
 	}
 }
 
-func TestPlayBotModeCheckboxTogglesPreferenceWithoutConfirmation(t *testing.T) {
+func TestPlayLocalSkinsOverviewIsReadOnly(t *testing.T) {
 	a, _, st, cfgPath, _ := newScopedFlowApp(t, "bots", true, true, func(st *scopedFlowState) {
 		st.pluginInstalled = true
 		st.pluginEnabled = true
 		st.patchInstalled = true
 		st.patchOwned = true
 	})
-	q := queueUpdates(a)
 	a.refresh(true)
 	tt := ui.NewTester(a.view, 1000, 1200)
 	tt.Frame()
-	if err := tt.Click(a.T("skins.enable")); err != nil {
-		t.Fatalf("uncheck preference: %v", err)
+	if tt.HasText("Enable local skins in Bot mode") {
+		t.Fatalf("bot overview exposes skin toggle: %v", tt.Texts())
 	}
-	drainFlow(t, a, q, "pref off unlinks plugin", func() bool {
-		return st.unlinkCalls == 1 && st.pluginInstalled && !st.pluginEnabled && q.pending() == 0
-	})
-	if st.pluginUninstallCalls != 0 {
-		t.Fatalf("preference off uninstalled hidden store: %d", st.pluginUninstallCalls)
+	if !tt.HasText(a.T("skins.overviewStatusEnabled")) || !tt.HasText(a.T("skins.manageLocalSkins")) {
+		t.Fatalf("enabled status or manage entry missing: %v", tt.Texts())
 	}
-	if a.localSkinsEnable.Peek() {
-		t.Fatal("preference still on after uncheck")
-	}
-	if tt.HasText(a.T("skins.uninstallConfirm")) || tt.HasText(a.T("skins.uninstallPreferenceAction")) {
-		t.Fatalf("unexpected confirmation dialog: %v", tt.Texts())
-	}
-	saved, err := core.LoadConfig(cfgPath)
+	before, err := core.LoadConfig(cfgPath)
 	if err != nil {
 		t.Fatal(err)
 	}
-	if !saved.LocalSkinsFeatureEnabled || saved.LocalSkinsBotLoad {
-		t.Fatalf("saved config = %+v", saved)
+	if err := tt.Click(a.T("skins.manageLocalSkins")); err != nil {
+		t.Fatalf("open local skins management: %v", err)
 	}
 	tt.Frame()
-	if err := tt.Click(a.T("skins.enable")); err != nil {
-		t.Fatalf("recheck preference: %v", err)
+	if a.page.Peek() != pageLocalSkins {
+		t.Fatalf("page = %q", a.page.Peek())
 	}
-	drainFlow(t, a, q, "pref on links stored plugin", func() bool {
-		return st.linkCalls == 1 && st.pluginEnabled && q.pending() == 0
-	})
-	if st.enableCalls != 0 {
-		t.Fatalf("preference on reinstalled hidden store: %d", st.enableCalls)
+	after, err := core.LoadConfig(cfgPath)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if before.LocalSkinsFeatureEnabled != after.LocalSkinsFeatureEnabled || before.LocalSkinsBotLoad != after.LocalSkinsBotLoad ||
+		a.localSkinsEnable.Peek() != before.LocalSkinsBotLoad ||
+		st.linkCalls != 0 || st.unlinkCalls != 0 || st.pluginUninstallCalls != 0 {
+		t.Fatalf("overview navigation changed skin state: before=%+v after=%+v pref=%v link=%d unlink=%d uninstall=%d", before, after, a.localSkinsEnable.Peek(), st.linkCalls, st.unlinkCalls, st.pluginUninstallCalls)
 	}
 }
 
