@@ -420,5 +420,15 @@
   "skins.uninstallPreferenceAction": "Tắt tùy chọn tải trong chế độ Bot sẽ gỡ plugin skin cục bộ trong khi vẫn bật tính năng skin cục bộ. Bản ghi skin, bản vá Upstream, runtime dùng chung và tệp không quản lý được giữ lại.",
   "knives.info": "Chọn dao và phím kích hoạt. Nhấn phím trong game để thả dao. Thay đổi được lưu ngay vào bảng điều khiển và cả ba tệp cấu hình bot. Liên kết dùng subclass_create và ghi mp_drop_knife_enable.",
   "skins.featureInfo": "Bật Skin cục bộ trước khi cài plugin skin cục bộ. Bản ghi skin vẫn có thể chỉnh sửa.",
-  "upstream.installRequiresBots": "Switch Game mode to Play against bots before installing or updating the Upstream patch."
+  "upstream.installRequiresBots": "Switch Game mode to Play against bots before installing or updating the Upstream patch.",
+  "upstream.confirmResetsLocalSkins": "The Local skins feature will be turned off and the Local skin plugin hidden store removed. Skin records are kept.",
+  "upstream.uninstallResetsLocalSkins": "Uninstalling also turns off the Local skins feature and removes the Local skin plugin hidden store. Skin records are kept.",
+  "mode.requiresUpstreamPatch": "Install the Upstream patch before switching to Bot mode.",
+  "skins.statusStored": "Stored, not enabled in addons (not loaded in Online mode)",
+  "skins.linkCs2Running": "Close Counter-Strike 2 before changing local skin plugin links.",
+  "skins.linkConflict": "A file or folder blocks the Local skin plugin link path. Remove it and retry.",
+  "skins.linkFailed": "Could not change the Local skin plugin links. Close CS2 and retry.",
+  "skins.legacyLayoutTitle": "Old Local skin plugin layout detected",
+  "skins.legacyLayoutBody": "The Local skin plugin is installed directly in addons. Turn Enable local skins off, then on again to reinstall it in .cs2-panel-skins. The Panel does not move the old files automatically.",
+  "skins.updatePlugin": "Update plugin"
 }

@@ -21,7 +21,22 @@ func (a *App) localSkinsFeatureChanged() {
 	a.localSkinsInstallFailed.Set(false)
 	a.localSkinsError.Set("")
 	a.refreshLocalSkins(false)
+	if feature && a.localSkinsEnable.Peek() && a.localSkinsPluginNeedsUpdate() {
+		a.enableLocalSkinPlugin()
+		return
+	}
 	a.reconcileLocalSkinsState()
+}
+
+func (a *App) localSkinsPluginNeedsUpdate() bool {
+	if a.components == nil || a.stateDir() == "" {
+		return false
+	}
+	csgo := a.csgoPath()
+	if csgo == "" {
+		return false
+	}
+	return a.components.InspectLocalSkins(csgo, a.stateDir()).Plugin.State == core.LocalSkinPluginStateOutdated
 }
 
 func (a *App) localSkinsOverviewChanged() {
@@ -34,6 +49,10 @@ func (a *App) localSkinsOverviewChanged() {
 	a.saveConfig()
 	a.localSkinsInstallFailed.Set(false)
 	a.localSkinsError.Set("")
+	if a.localSkinsEnable.Peek() && a.localSkinsPluginNeedsUpdate() {
+		a.enableLocalSkinPlugin()
+		return
+	}
 	a.reconcileLocalSkinsState()
 }
 
@@ -41,33 +60,87 @@ func (a *App) reconcileLocalSkinsState() {
 	if a.components == nil || a.stateDir() == "" || a.localSkinsInstalling.Peek() || a.localSkinsUninstalling.Peek() || a.modeTransitioning.Peek() {
 		return
 	}
-	if a.currentMode() != "bots" {
-		csgo := a.csgoPath()
-		if csgo != "" && a.components.InspectLocalSkins(csgo, a.stateDir()).Plugin.Installed {
-			if err := a.cleanupOnlineComponentsSync(csgo); err != nil {
-				a.modeScopedError(err)
-			}
-		}
+	csgo := a.csgoPath()
+	if csgo == "" {
 		return
 	}
-	desired := a.localSkinsFeature.Peek() && a.localSkinsEnable.Peek()
-	if a.localSkinsCS2Running() {
-		if desired && !a.localSkins.Peek().Plugin.Enabled || !desired && a.localSkins.Peek().Plugin.Installed {
+	inspection := a.components.InspectLocalSkins(csgo, a.stateDir())
+	plugin := inspection.Plugin
+	feature := a.localSkinsFeature.Peek()
+	pref := a.localSkinsEnable.Peek()
+	mode := a.currentMode()
+	if plugin.LegacyAddonsLayout && plugin.Installed {
+		if mode != "online" && feature {
+			return
+		}
+		if feature || pref {
+			a.turnOffLocalSkinsFeature()
+		}
+		if a.localSkinsCS2Running() {
 			a.localSkinsReconcileDeferred = true
+			return
+		}
+		if result, err := a.uninstallLocalSkinPluginSync(csgo); err != nil {
+			a.modeScopedUninstallError(result, err)
+			return
+		}
+		a.refreshLocalSkins(false)
+		return
+	}
+	if !feature {
+		if plugin.Installed {
+			if a.localSkinsCS2Running() {
+				a.localSkinsReconcileDeferred = true
+				return
+			}
+			a.uninstallLocalSkinPlugin()
 		}
 		return
 	}
-	a.localSkinsReconcileDeferred = false
-	plugin := a.localSkins.Peek().Plugin
-	if desired {
-		if plugin.Enabled {
+	if !plugin.Installed {
+		if a.localSkinsCS2Running() {
+			a.localSkinsReconcileDeferred = true
 			return
 		}
 		a.enableLocalSkinPlugin()
 		return
 	}
-	if plugin.Installed {
-		a.uninstallLocalSkinPlugin()
+	if plugin.State == core.LocalSkinPluginStateBroken {
+		if plugin.Enabled && !a.localSkinsCS2Running() {
+			if err := a.unlinkLocalSkinPluginSync(csgo); err == nil {
+				a.refreshLocalSkins(false)
+			}
+		}
+		return
+	}
+	desiredLinked := pref && mode == "bots"
+	if desiredLinked {
+		if plugin.Enabled {
+			return
+		}
+		if a.localSkinsCS2Running() {
+			a.localSkinsReconcileDeferred = true
+			return
+		}
+		a.localSkinsInstallFailed.Set(false)
+		a.localSkinsError.Set("")
+		if err := a.linkLocalSkinPluginSync(csgo); err != nil {
+			a.modeScopedError(err)
+			return
+		}
+		a.refreshLocalSkins(false)
+		return
+	}
+	if plugin.Enabled {
+		if a.localSkinsCS2Running() {
+			a.localSkinsReconcileDeferred = true
+			return
+		}
+		if err := a.unlinkLocalSkinPluginSync(csgo); err != nil {
+			a.modeScopedError(err)
+			return
+		}
+		a.refreshLocalSkins(false)
 	}
 }
 
@@ -115,6 +188,7 @@ func (a *App) enableLocalSkinPlugin() {
 				a.syncLocalSkinsSignals()
 				a.saveConfig()
 			}
+			a.reconcileLocalSkinsState()
 			a.notice.Set(a.T("skins.installedNotice"))
 		})
 	}()
@@ -130,6 +204,10 @@ func (a *App) localSkinsInstallErrorText(err error) string {
 		return a.T("skins.errorLegacyInventories")
 	case errors.Is(err, core.ErrLocalSkinPluginBlocked):
 		return a.T("skins.errorBlocked")
+	case errors.Is(err, core.ErrLocalSkinLinkCS2Running):
+		return a.T("skins.linkCs2Running")
+	case errors.Is(err, core.ErrLocalSkinLinkConflict), errors.Is(err, core.ErrLocalSkinLinkFailed):
+		return a.T("skins.linkFailed")
 	case errors.Is(err, core.ErrComponentLocked):
 		return a.T("skins.errorLocked")
 	default:

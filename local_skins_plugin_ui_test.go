@@ -18,7 +18,7 @@ func localSkinsPluginTestFixture(t *testing.T, mode string) (*App, *ui.Tester, *
 	cfg.FirstRunDone = true
 	cfg.Language = "english"
 	cfg.CSGOPath = csgo
-	cfg.LocalSkinsFeatureEnabled = true
+	cfg.LocalSkinsFeatureEnabled = false
 	cfg.LocalSkinsBotLoad = false
 	cfgPath := filepath.Join(t.TempDir(), "config.json")
 	a := newApp(cfgPath, cfg)
@@ -96,12 +96,8 @@ func TestLocalSkinsInstallErrorsAreLocalizedAndRetryable(t *testing.T) {
 			a, tt, _, calls, lastError := localSkinsPluginTestFixture(t, "bots")
 			*lastError = tc.err
 			q := queueUpdates(a)
-			if err := tt.Click(a.T("nav.play")); err != nil {
-				t.Fatalf("open Play: %v", err)
-			}
-			tt.Frame()
-			if err := tt.Click(a.T("skins.enable")); err != nil {
-				t.Fatalf("enable preference: %v", err)
+			if err := tt.Click(a.T("skins.featureEnable")); err != nil {
+				t.Fatalf("enable feature: %v", err)
 			}
 			drainFlow(t, a, q, "local skin install error UI", func() bool {
 				return *calls == 1 && !a.localSkinsInstalling.Peek() && a.localSkinsInstallFailed.Peek() && q.pending() == 0
@@ -132,17 +128,12 @@ func TestLocalSkinsInstallRetryReconcilesPlugin(t *testing.T) {
 	a, tt, _, calls, lastError := localSkinsPluginTestFixture(t, "bots")
 	*lastError = errors.New("transient install failure")
 	q := queueUpdates(a)
-	if err := tt.Click(a.T("nav.play")); err != nil {
-		t.Fatalf("open Play: %v", err)
-	}
-	tt.Frame()
-	if err := tt.Click(a.T("skins.enable")); err != nil {
-		t.Fatalf("enable preference: %v", err)
+	if err := tt.Click(a.T("skins.featureEnable")); err != nil {
+		t.Fatalf("enable feature: %v", err)
 	}
 	drainFlow(t, a, q, "failed install", func() bool {
 		return *calls == 1 && !a.localSkinsInstalling.Peek() && a.localSkinsInstallFailed.Peek() && q.pending() == 0
 	})
-	openLocalSkins(t, a, tt)
 	tt.Frame()
 	*lastError = nil
 	if err := tt.Click(a.T("skins.retryInstall")); err != nil {
@@ -201,6 +192,8 @@ func TestLocalSkinsBrokenStatusShowsLocalizedActionableDetail(t *testing.T) {
 
 func TestLocalSkinsOutdatedStatusShowsLocalizedDetailAndRepairsOnPreference(t *testing.T) {
 	a, tt, svc, calls, _ := localSkinsPluginTestFixture(t, "bots")
+	a.localSkinsFeature.Set(true)
+	a.saveConfig()
 	repaired := false
 	svc.inspectLocalSkinsFn = func(csgo, stateDir string) core.LocalSkinsInspection {
 		state := core.LocalSkinPluginStateOutdated

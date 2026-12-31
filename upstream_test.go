@@ -34,6 +34,8 @@ type fakeUpstreamService struct {
 	inspectAdoptionFn          func(string, string, core.Catalog) core.LegacyAdoptionInspection
 	adoptFn                    func(context.Context, core.LegacyUpstreamPatchAdoptionRequest, func(int64, int64)) (core.LegacyUpstreamPatchAdoptionResult, error)
 	enableLocalSkinPluginFn    func(context.Context, core.LocalSkinPluginEnableRequest, func(int64, int64)) (core.LocalSkinPluginInstallResult, error)
+	linkLocalSkinPluginFn      func(string, string) error
+	unlinkLocalSkinPluginFn    func(string, string) error
 	uninstallLocalSkinPluginFn func(context.Context, core.LocalSkinPluginUninstallRequest, func(int64, int64)) (core.LocalSkinPluginUninstallResult, error)
 	migrateLegacyLocalSkinsFn  func(context.Context, core.LocalSkinLegacyMigrationRequest, func(int64, int64)) (core.LocalSkinLegacyMigrationResult, error)
 	inspectLocalSkinsFn        func(string, string) core.LocalSkinsInspection
@@ -189,6 +191,20 @@ func (f *fakeUpstreamService) EnableLocalSkinPlugin(ctx context.Context, request
 	return core.EnableLocalSkinPlugin(ctx, request, progress)
 }
 
+func (f *fakeUpstreamService) LinkLocalSkinPlugin(csgo, stateDir string) error {
+	if f.linkLocalSkinPluginFn != nil {
+		return f.linkLocalSkinPluginFn(csgo, stateDir)
+	}
+	return core.LinkLocalSkinPlugin(csgo, stateDir)
+}
+
+func (f *fakeUpstreamService) UnlinkLocalSkinPlugin(csgo, stateDir string) error {
+	if f.unlinkLocalSkinPluginFn != nil {
+		return f.unlinkLocalSkinPluginFn(csgo, stateDir)
+	}
+	return core.UnlinkLocalSkinPlugin(csgo, stateDir)
+}
+
 func (f *fakeUpstreamService) UninstallLocalSkinPlugin(ctx context.Context, request core.LocalSkinPluginUninstallRequest, progress func(int64, int64)) (core.LocalSkinPluginUninstallResult, error) {
 	if f.uninstallLocalSkinPluginFn != nil {
 		return f.uninstallLocalSkinPluginFn(ctx, request, progress)
@@ -319,6 +335,7 @@ func upstreamTestApp(t *testing.T, updates *fakeUpdateService, svc *fakeUpstream
 	cfg.Language = "english"
 	cfg.CSGOPath = csgo
 	a := newApp(filepath.Join(t.TempDir(), "config.json"), cfg)
+	a.upstreamInstallPrompted = true
 	a.updates = updates
 	if svc.inspectFn == nil {
 		svc.inspectFn = core.InspectUpstreamPatch
@@ -697,7 +714,7 @@ func TestUpstreamPatchInstallFailureShowsLocalizedNoticeWithoutDetail(t *testing
 	}
 }
 
-func TestUpstreamPatchUpdateBlockedByLocalSkinShowsLocalizedNotice(t *testing.T) {
+func TestUpstreamPatchUpdateTurnsOffLocalSkinsFeature(t *testing.T) {
 	csgo := writeUpstreamTestCS2Tree(t, "27459479")
 	entry := upstreamTestEntry(t, "v1.4.11", "27459479", "marker-v2")
 	writeMarker(t, csgo, "marker-v1")
@@ -707,10 +724,14 @@ func TestUpstreamPatchUpdateBlockedByLocalSkinShowsLocalizedNotice(t *testing.T)
 		catalog:   upstreamTestCatalog(t, entry, oldEntry),
 		latestTag: "v1.4.11",
 		installFn: func(context.Context, core.UpstreamPatchInstallRequest, func(int64, int64)) (core.PatchInstallResult, error) {
-			return core.PatchInstallResult{}, core.ErrLocalSkinPluginBlocksUpstream
+			return core.PatchInstallResult{}, nil
 		},
 	}
 	a, tt := upstreamTestApp(t, updates, svc, csgo)
+	a.localSkinsFeature.Set(true)
+	a.localSkinsEnable.Set(true)
+	a.syncLocalSkinsSignals()
+	a.saveConfig()
 	q := queueUpdates(a)
 	loadUpstreamCatalog(t, a, q, svc)
 	showSettingsPage(t, a, tt)
@@ -719,23 +740,16 @@ func TestUpstreamPatchUpdateBlockedByLocalSkinShowsLocalizedNotice(t *testing.T)
 		t.Fatalf("click update: %v", err)
 	}
 	tt.Frame()
+	if !tt.HasText(a.T("upstream.confirmResetsLocalSkins")) {
+		t.Fatalf("local skins reset note missing: %v", tt.Texts())
+	}
 	if err := tt.Click(a.T("upstream.confirmButton")); err != nil {
 		t.Fatalf("click confirm: %v", err)
 	}
-	waitFor(t, "upstream dependency gate UI", func() bool { return q.pending() > 0 })
+	waitFor(t, "upstream update success UI", func() bool { return q.pending() > 0 })
 	q.drain()
-	tt.Frame()
-	if !tt.HasText(a.T("upstream.updateBlockedLocalSkin")) {
-		t.Fatalf("localized dependency notice missing: %v", tt.Texts())
-	}
-	if tt.HasText(core.ErrLocalSkinPluginBlocksUpstream.Error()) {
-		t.Fatalf("raw dependency error leaked to UI: %v", tt.Texts())
-	}
-	if tt.HasText(a.T("upstream.confirmRequirement")) {
-		t.Fatalf("confirmation dialog stayed open after failure: %v", tt.Texts())
-	}
-	if _, ok := tt.AccessByRole(ui.RoleButton, updateLabel); !ok {
-		t.Fatalf("update action missing after failure: %v", tt.AccessAll())
+	if a.localSkinsFeature.Peek() || a.localSkinsEnable.Peek() {
+		t.Fatalf("local skins feature stayed on: feature=%v pref=%v", a.localSkinsFeature.Peek(), a.localSkinsEnable.Peek())
 	}
 }
 
@@ -749,6 +763,7 @@ func TestUpstreamPatchButtonsLocalized(t *testing.T) {
 	cfg.Language = "schinese"
 	cfg.CSGOPath = csgo
 	a := newApp(filepath.Join(t.TempDir(), "config.json"), cfg)
+	a.upstreamInstallPrompted = true
 	a.updates = updates
 	a.components = svc
 	a.refresh(true)

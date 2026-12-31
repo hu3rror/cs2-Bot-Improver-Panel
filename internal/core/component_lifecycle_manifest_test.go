@@ -225,7 +225,7 @@ func TestComponentOwnershipConflictRejectsInstall(t *testing.T) {
 	stateDir, _ := manifestTestState(t)
 	other := ComponentManifest{
 		SchemaVersion: ComponentManifestVersion,
-		Component:     "local-skin-plugin",
+		Component:     "other-component",
 		Platform:      PlatformWindows,
 		Version:       "1.0.0",
 		PayloadSHA256: strings.Repeat("a", 64),
@@ -254,7 +254,7 @@ func TestComponentOwnershipConflictRejectsInstall(t *testing.T) {
 	if _, ok, err := LoadComponentManifest(stateDir, UpstreamPatchComponentID); err != nil || ok {
 		t.Fatalf("upstream manifest after conflict: ok=%v err=%v", ok, err)
 	}
-	if _, ok, err := LoadComponentManifest(stateDir, "local-skin-plugin"); err != nil || !ok {
+	if _, ok, err := LoadComponentManifest(stateDir, "other-component"); err != nil || !ok {
 		t.Fatalf("other manifest after conflict: ok=%v err=%v", ok, err)
 	}
 	lock, err := acquireComponentLock(stateDir)

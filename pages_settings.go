@@ -90,9 +90,6 @@ func (a *App) settingsMaintenanceCard() {
 			ui.Show(func() bool { return a.upstreamActionEntry() != nil }, func() {
 				ui.PrimaryButton(func() string { return a.upstreamActionLabel() }).OnClick(func() { a.openUpstreamInstall(a.upstreamActionEntry()) })
 			})
-			ui.Show(func() bool { return a.upstreamUninstallCheck.Get().ManifestOwned }, func() {
-				ui.Button(a.T("upstream.uninstall")).Disabled(func() bool { return a.uninstallingUpstream.Get() }).OnClick(func() { a.openUpstreamUninstall() })
-			})
 			ui.Show(func() bool {
 				return a.upstreamAdoptionCheck.Get().LegacyDetected && !a.upstreamAdoptionCheck.Get().ManifestOwned
 			}, func() {

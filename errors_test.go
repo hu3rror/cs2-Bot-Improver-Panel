@@ -86,6 +86,9 @@ func brokenLaunchOptionsFixture(t *testing.T) (*App, *ui.Tester) {
 	cfg.Language = "english"
 	cfg.SetMode("online")
 	a := newApp(filepath.Join(t.TempDir(), "config.json"), cfg)
+	a.components = &fakeUpstreamService{inspectFn: func(string, core.Catalog) core.UpstreamPatchInspection {
+		return core.UpstreamPatchInspection{Installed: core.InstalledPatch{State: core.InstalledStateInstalled, Tag: "v1.4.10"}}
+	}}
 	a.refresh(true)
 	tt := ui.NewTester(a.view, 980, 700)
 	tt.Frame()
@@ -192,19 +195,32 @@ func TestClassifyLegacyLocalSkinMigrationErrors(t *testing.T) {
 	}
 }
 
-func TestErrorModalLocalizesUpstreamInstallRequiresBots(t *testing.T) {
-	a, tt := errorModalApp(t, "schinese")
-	got := classifyError(core.ErrUpstreamInstallRequiresBots)
-	if got.Code != "E1085" || got.Category != "config" {
-		t.Fatalf("classification = %+v", got)
+func TestErrorModalLocalizesModeRequiresUpstreamAndSkinLinkErrors(t *testing.T) {
+	cases := []struct {
+		err      error
+		code     string
+		category string
+		wantKey  string
+	}{
+		{core.ErrBotsModeRequiresUpstreamPatch, "E1086", "config", "mode.requiresUpstreamPatch"},
+		{core.ErrLocalSkinLinkCS2Running, "E1087", "io", "skins.linkCs2Running"},
+		{core.ErrLocalSkinLinkConflict, "E1088", "io", "skins.linkConflict"},
+		{core.ErrLocalSkinLinkFailed, "E1089", "io", "skins.linkFailed"},
 	}
-	a.fail(core.ErrUpstreamInstallRequiresBots)
-	tt.Frame()
-	want := a.T("upstream.installRequiresBots")
-	if want == "" || want == "upstream.installRequiresBots" {
-		t.Fatalf("localized message missing: %q", want)
-	}
-	if !tt.HasText(want) {
-		t.Fatalf("localized error dialog missing %q: %v", want, tt.Texts())
+	for _, tc := range cases {
+		a, tt := errorModalApp(t, "schinese")
+		got := classifyError(tc.err)
+		if got.Code != tc.code || got.Category != tc.category {
+			t.Fatalf("%v classification = %+v", tc.err, got)
+		}
+		a.fail(tc.err)
+		tt.Frame()
+		want := a.T(tc.wantKey)
+		if want == "" || want == tc.wantKey {
+			t.Fatalf("localized message missing: %q", want)
+		}
+		if !tt.HasText(want) {
+			t.Fatalf("localized error dialog missing %q: %v", want, tt.Texts())
+		}
 	}
 }

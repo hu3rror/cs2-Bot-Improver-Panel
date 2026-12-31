@@ -7,9 +7,8 @@ import (
 )
 
 var (
-	ErrLocalSkinUninstallCS2Running  = errors.New("close Counter-Strike 2 before uninstalling the local skin plugin")
-	ErrLocalSkinUninstallIncomplete  = errors.New("local skin plugin uninstall incomplete")
-	ErrLocalSkinPluginBlocksUpstream = errors.New("remove the local skin plugin before updating the upstream patch")
+	ErrLocalSkinUninstallCS2Running = errors.New("close Counter-Strike 2 before uninstalling the local skin plugin")
+	ErrLocalSkinUninstallIncomplete = errors.New("local skin plugin uninstall incomplete")
 )
 
 type LocalSkinPluginUninstallRequest struct {
@@ -25,6 +24,15 @@ func gateLocalSkinUninstall(_ string, _ string) error {
 }
 
 func UninstallLocalSkinPluginWithProgress(ctx context.Context, csgo, stateDir string, progress func(int64, int64)) (LocalSkinPluginUninstallResult, error) {
+	if err := gateLocalSkinUninstall(csgo, stateDir); err != nil {
+		return LocalSkinPluginUninstallResult{}, err
+	}
+	if err := UnlinkLocalSkinPlugin(csgo, stateDir); err != nil {
+		if errors.Is(err, ErrLocalSkinLinkCS2Running) {
+			return LocalSkinPluginUninstallResult{}, ErrLocalSkinUninstallCS2Running
+		}
+		return LocalSkinPluginUninstallResult{}, err
+	}
 	return uninstallComponentWithProgress(ctx, csgo, stateDir, componentUninstallOptions{
 		componentID:   LocalSkinPluginComponentID,
 		gate:          gateLocalSkinUninstall,
@@ -36,40 +44,19 @@ func UninstallLocalSkinPlugin(ctx context.Context, request LocalSkinPluginUninst
 	return UninstallLocalSkinPluginWithProgress(ctx, request.CSGO, request.StateDir, progress)
 }
 
-func localSkinManifestBlocksUpstream(m ComponentManifest) bool {
-	if m.Enabled {
-		return true
-	}
-	for _, dep := range m.Dependencies {
-		if dep == UpstreamPatchComponentID {
-			return true
-		}
-	}
-	for _, f := range m.GeneratedFiles {
-		if strings.EqualFold(f.Path, LocalSkinPluginInventoryRelPath) {
-			return true
-		}
-	}
-	for _, f := range m.OwnedFiles {
-		if strings.HasPrefix(strings.ToLower(f.Path), "addons/counterstrikesharp/plugins/inventorysimulator/") {
-			return true
-		}
-	}
-	return false
-}
-
-func gateUpstreamPatchUpdate(stateDir string) error {
-	if strings.TrimSpace(stateDir) == "" {
+func RemoveLocalSkinPluginForUpstream(ctx context.Context, csgo, stateDir string) error {
+	if strings.TrimSpace(csgo) == "" || strings.TrimSpace(stateDir) == "" {
 		return nil
 	}
-	m, ok, err := LoadComponentManifest(stateDir, LocalSkinPluginComponentID)
+	_, ok, err := LoadComponentManifest(stateDir, LocalSkinPluginComponentID)
 	if err != nil {
 		return err
 	}
-	if ok && localSkinManifestBlocksUpstream(m) {
-		return ErrLocalSkinPluginBlocksUpstream
+	if !ok {
+		return nil
 	}
-	return nil
+	_, err = UninstallLocalSkinPluginWithProgress(ctx, csgo, stateDir, nil)
+	return err
 }
 
 func (s componentLifecycleService) UninstallLocalSkinPlugin(ctx context.Context, request LocalSkinPluginUninstallRequest, progress func(int64, int64)) (LocalSkinPluginUninstallResult, error) {

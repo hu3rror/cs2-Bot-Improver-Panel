@@ -19,8 +19,12 @@ type localSkinsFeatureSeamState struct {
 	enabled          bool
 	cs2Running       bool
 	installCalls     int
+	linkCalls        int
+	unlinkCalls      int
 	uninstallCalls   int
 	installErr       error
+	linkErr          error
+	unlinkErr        error
 	uninstallErr     error
 	uninstallResult  core.LocalSkinPluginUninstallResult
 	uninstallEntered chan struct{}
@@ -65,6 +69,9 @@ func newLocalSkinsFeatureSeam(t *testing.T, mode string, feature, pref, installe
 	a := newApp(cfgPath, cfg)
 	st := &localSkinsFeatureSeamState{installed: installed, enabled: installed, cs2Running: cs2Running}
 	svc := &fakeUpstreamService{}
+	svc.inspectFn = func(string, core.Catalog) core.UpstreamPatchInspection {
+		return core.UpstreamPatchInspection{Installed: core.InstalledPatch{State: core.InstalledStateInstalled, Tag: "v1.4.10"}}
+	}
 	svc.inspectLocalSkinsFn = func(string, string) core.LocalSkinsInspection {
 		plugin := core.LocalSkinPluginStatus{
 			Component:       core.LocalSkinPluginComponentID,
@@ -108,13 +115,29 @@ func newLocalSkinsFeatureSeam(t *testing.T, mode string, feature, pref, installe
 			progress(50, 100)
 		}
 		st.installed = true
-		st.enabled = true
+		st.enabled = false
 		return core.LocalSkinPluginInstallResult{
 			Component: core.LocalSkinPluginComponentID,
 			Version:   core.LocalSkinPluginVersion,
 			Installed: true,
-			Enabled:   true,
+			Enabled:   false,
 		}, nil
+	}
+	svc.linkLocalSkinPluginFn = func(string, string) error {
+		st.linkCalls++
+		if st.linkErr != nil {
+			return st.linkErr
+		}
+		st.enabled = true
+		return nil
+	}
+	svc.unlinkLocalSkinPluginFn = func(string, string) error {
+		st.unlinkCalls++
+		if st.unlinkErr != nil {
+			return st.unlinkErr
+		}
+		st.enabled = false
+		return nil
 	}
 	svc.uninstallLocalSkinPluginFn = func(_ context.Context, request core.LocalSkinPluginUninstallRequest, progress func(int64, int64)) (core.LocalSkinPluginUninstallResult, error) {
 		st.uninstallCalls++
@@ -257,16 +280,20 @@ func TestLocalSkinsOverviewStatesAndNavigation(t *testing.T) {
 		}
 	})
 
-	t.Run("preference off can be enabled from play", func(t *testing.T) {
+	t.Run("preference off stores plugin but does not link", func(t *testing.T) {
 		a, _, st, cfgPath, _ := newLocalSkinsFeatureSeam(t, "bots", true, false, false, false)
+		q := queueUpdates(a)
 		a.refresh(true)
+		drainLocalSkinsFeatureUI(t, a, q, "stored plugin with pref off", func() bool {
+			return st.installCalls == 1 && st.installed && !a.localSkinsInstalling.Peek() && q.pending() == 0
+		})
+		if st.linkCalls != 0 || st.enabled {
+			t.Fatalf("linked with pref off = %d enabled=%v", st.linkCalls, st.enabled)
+		}
 		tt := localSkinsFeatureTester(a)
 		box := localSkinsFeatureCheckbox(t, tt, a.T("skins.enable"))
 		if box.Checked || box.Disabled {
 			t.Fatalf("overview checkbox checked=%v disabled=%v", box.Checked, box.Disabled)
-		}
-		if st.installCalls != 0 {
-			t.Fatalf("install calls with pref off = %d", st.installCalls)
 		}
 		if !tt.HasText(a.T("skins.openLocalSkins")) {
 			t.Fatalf("open local skins link missing with preference off: %v", tt.Texts())
@@ -274,12 +301,11 @@ func TestLocalSkinsOverviewStatesAndNavigation(t *testing.T) {
 		if tt.HasText(a.T("skins.overviewPreferenceOff")) {
 			t.Fatalf("unexpected preference hint: %v", tt.Texts())
 		}
-		q := queueUpdates(a)
 		if err := tt.Click(a.T("skins.enable")); err != nil {
 			t.Fatalf("enable preference: %v", err)
 		}
-		drainLocalSkinsFeatureUI(t, a, q, "preference enable install", func() bool {
-			return st.installCalls == 1 && st.installed && !a.localSkinsInstalling.Peek() && q.pending() == 0
+		drainLocalSkinsFeatureUI(t, a, q, "preference enable link", func() bool {
+			return st.linkCalls == 1 && st.enabled && q.pending() == 0
 		})
 		saved, err := core.LoadConfig(cfgPath)
 		if err != nil {
@@ -319,9 +345,16 @@ func TestLocalSkinsOverviewStatesAndNavigation(t *testing.T) {
 	})
 }
 
-func TestLocalSkinsOnlineMissingPluginHasSingleStatus(t *testing.T) {
-	a, _, _, _, _ := newLocalSkinsFeatureSeam(t, "online", true, true, false, false)
+func TestLocalSkinsOnlineMissingPluginStoresWithoutLinking(t *testing.T) {
+	a, _, st, _, _ := newLocalSkinsFeatureSeam(t, "online", true, true, false, false)
+	q := queueUpdates(a)
 	a.refresh(true)
+	drainLocalSkinsFeatureUI(t, a, q, "online hidden store install", func() bool {
+		return st.installCalls == 1 && st.installed && !a.localSkinsInstalling.Peek() && q.pending() == 0
+	})
+	if st.enabled || st.linkCalls != 0 || st.unlinkCalls != 0 {
+		t.Fatalf("online linked plugin: enabled=%v link=%d unlink=%d", st.enabled, st.linkCalls, st.unlinkCalls)
+	}
 	tt := localSkinsFeatureTester(a)
 	openLocalSkins(t, a, tt)
 	tt.Frame()
@@ -331,21 +364,21 @@ func TestLocalSkinsOnlineMissingPluginHasSingleStatus(t *testing.T) {
 			count++
 		}
 	}
-	if count != 1 {
-		t.Fatalf("not-installed text count = %d, want 1 status row: %v", count, tt.Texts())
+	if count != 0 {
+		t.Fatalf("unexpected not-installed status while stored: %d: %v", count, tt.Texts())
 	}
 }
 
 func TestLocalSkinsStartupAndFeatureToggleReconcile(t *testing.T) {
-	t.Run("startup Bot desired load installs", func(t *testing.T) {
+	t.Run("startup Bot desired load installs and links", func(t *testing.T) {
 		a, _, st, cfgPath, _ := newLocalSkinsFeatureSeam(t, "bots", true, true, false, false)
 		q := queueUpdates(a)
 		a.refresh(true)
 		drainLocalSkinsFeatureUI(t, a, q, "startup install", func() bool {
-			return st.installCalls == 1 && !a.localSkinsInstalling.Peek() && a.localSkins.Peek().Plugin.Installed && q.pending() == 0
+			return st.installCalls == 1 && st.linkCalls == 1 && !a.localSkinsInstalling.Peek() && a.localSkins.Peek().Plugin.Installed && q.pending() == 0
 		})
-		if st.installCalls != 1 || !st.installed {
-			t.Fatalf("install calls=%d installed=%v", st.installCalls, st.installed)
+		if st.installCalls != 1 || !st.installed || !st.enabled {
+			t.Fatalf("install calls=%d installed=%v enabled=%v", st.installCalls, st.installed, st.enabled)
 		}
 		saved, err := core.LoadConfig(cfgPath)
 		if err != nil {
@@ -356,20 +389,23 @@ func TestLocalSkinsStartupAndFeatureToggleReconcile(t *testing.T) {
 		}
 	})
 
-	t.Run("startup Online cleans installed plugin", func(t *testing.T) {
+	t.Run("startup Online unlinks installed plugin without deleting", func(t *testing.T) {
 		a, _, st, _, _ := newLocalSkinsFeatureSeam(t, "online", true, true, true, false)
 		a.refresh(true)
-		if st.uninstallCalls != 1 || st.installed {
-			t.Fatalf("uninstall calls=%d installed=%v", st.uninstallCalls, st.installed)
+		if st.unlinkCalls != 1 || st.uninstallCalls != 0 || !st.installed || st.enabled {
+			t.Fatalf("unlink=%d uninstall=%d installed=%v enabled=%v", st.unlinkCalls, st.uninstallCalls, st.installed, st.enabled)
 		}
 	})
 
-	t.Run("startup Online does not install", func(t *testing.T) {
+	t.Run("startup Online stores without linking", func(t *testing.T) {
 		a, _, st, _, _ := newLocalSkinsFeatureSeam(t, "online", true, true, false, false)
+		q := queueUpdates(a)
 		a.refresh(true)
-		time.Sleep(20 * time.Millisecond)
-		if st.installCalls != 0 || a.mode.Peek().Current != "online" {
-			t.Fatalf("install calls=%d mode=%q", st.installCalls, a.mode.Peek().Current)
+		drainLocalSkinsFeatureUI(t, a, q, "startup online stored install", func() bool {
+			return st.installCalls == 1 && st.installed && !a.localSkinsInstalling.Peek() && q.pending() == 0
+		})
+		if st.installCalls != 1 || st.enabled || st.linkCalls != 0 || a.mode.Peek().Current != "online" {
+			t.Fatalf("install calls=%d enabled=%v link=%d mode=%q", st.installCalls, st.enabled, st.linkCalls, a.mode.Peek().Current)
 		}
 	})
 
@@ -404,21 +440,28 @@ func TestLocalSkinsStartupAndFeatureToggleReconcile(t *testing.T) {
 
 func TestLocalSkinsFeatureOffInOnlineRemovesLeftoverPlugin(t *testing.T) {
 	a, _, st, _, _ := newLocalSkinsFeatureSeam(t, "online", true, true, true, false)
-	st.uninstallErr = errors.New("cleanup failed")
 	a.refresh(true)
-	if st.uninstallCalls != 1 || !st.installed || !a.localSkinsInstallFailed.Peek() {
-		t.Fatalf("setup leftover state calls=%d installed=%v failed=%v", st.uninstallCalls, st.installed, a.localSkinsInstallFailed.Peek())
-	}
 	tt := localSkinsFeatureTester(a)
 	openLocalSkins(t, a, tt)
-	st.uninstallErr = nil
+	st.uninstallErr = errors.New("cleanup failed")
+	q := queueUpdates(a)
 	if err := tt.Click(a.T("skins.featureEnable")); err != nil {
 		t.Fatalf("toggle feature off: %v", err)
 	}
-	tt.Frame()
-	if st.uninstallCalls != 2 || st.installed {
-		t.Fatalf("feature off left plugin in online: calls=%d installed=%v", st.uninstallCalls, st.installed)
+	drainLocalSkinsFeatureUI(t, a, q, "failed online uninstall", func() bool {
+		return st.uninstallCalls == 1 && !a.localSkinsUninstalling.Peek() && a.localSkinsInstallFailed.Peek() && q.pending() == 0
+	})
+	if !st.installed {
+		t.Fatal("failed uninstall reported plugin removed")
 	}
+	st.uninstallErr = nil
+	tt.Frame()
+	if err := tt.Click(a.T("skins.retryInstall")); err != nil {
+		t.Fatalf("retry uninstall: %v", err)
+	}
+	drainLocalSkinsFeatureUI(t, a, q, "online feature off retry", func() bool {
+		return st.uninstallCalls == 2 && !a.localSkinsUninstalling.Peek() && !st.installed && q.pending() == 0
+	})
 	if a.localSkinsFeature.Peek() || a.localSkinsEnable.Peek() {
 		t.Fatalf("feature=%v pref=%v", a.localSkinsFeature.Peek(), a.localSkinsEnable.Peek())
 	}
@@ -646,7 +689,7 @@ func TestLocalSkinsUninstallDisablesControlsWhileInProgress(t *testing.T) {
 }
 
 func TestLocalSkinsRecordErrorDoesNotShowInstallFailureRetry(t *testing.T) {
-	a, _, st, _, _ := newLocalSkinsFeatureSeam(t, "online", true, true, false, false)
+	a, _, st, _, _ := newLocalSkinsFeatureSeam(t, "online", true, true, true, false)
 	a.refresh(true)
 	tt := localSkinsFeatureTester(a)
 	openLocalSkins(t, a, tt)
@@ -678,9 +721,12 @@ func TestLocalSkinsFeatureAndPreferencePersistAcrossAppRecreation(t *testing.T) 
 	if err := tt.Click(a.T("skins.enable")); err != nil {
 		t.Fatalf("toggle preference off: %v", err)
 	}
-	drainLocalSkinsFeatureUI(t, a, q, "preference-off uninstall", func() bool {
-		return st.uninstallCalls == 1 && !a.localSkinsUninstalling.Peek() && !st.installed && q.pending() == 0
+	drainLocalSkinsFeatureUI(t, a, q, "preference-off unlink", func() bool {
+		return st.unlinkCalls == 1 && !a.localSkinsUninstalling.Peek() && st.installed && !st.enabled && q.pending() == 0
 	})
+	if st.uninstallCalls != 0 {
+		t.Fatalf("preference off uninstalled hidden store: %d", st.uninstallCalls)
+	}
 	saved, err := core.LoadConfig(cfgPath)
 	if err != nil {
 		t.Fatal(err)
@@ -694,8 +740,8 @@ func TestLocalSkinsFeatureAndPreferencePersistAcrossAppRecreation(t *testing.T) 
 	if !recreated.localSkinsFeature.Peek() || recreated.localSkinsEnable.Peek() {
 		t.Fatalf("recreated signals feature=%v pref=%v", recreated.localSkinsFeature.Peek(), recreated.localSkinsEnable.Peek())
 	}
-	if st.installCalls != 0 {
-		t.Fatalf("recreated app installed with preference off: %d", st.installCalls)
+	if st.installCalls != 0 || !st.installed || st.enabled {
+		t.Fatalf("recreated app installed=%d installedNow=%v enabled=%v", st.installCalls, st.installed, st.enabled)
 	}
 	tt2 := localSkinsFeatureTester(recreated)
 	overviewBox := localSkinsFeatureCheckbox(t, tt2, recreated.T("skins.enable"))
@@ -712,8 +758,8 @@ func TestLocalSkinsFeatureAndPreferencePersistAcrossAppRecreation(t *testing.T) 
 	}
 }
 
-func TestLocalSkinsOnlineSwitchUninstallsAndFailureKeepsBot(t *testing.T) {
-	t.Run("online switch uninstalls plugin and keeps feature preference", func(t *testing.T) {
+func TestLocalSkinsOnlineSwitchUnlinksAndKeepsStoredPlugin(t *testing.T) {
+	t.Run("online switch unlinks plugin and keeps feature preference", func(t *testing.T) {
 		a, _, st, cfgPath, _ := newLocalSkinsFeatureSeam(t, "bots", true, true, true, false)
 		stateDir := a.stateDir()
 		if err := os.MkdirAll(stateDir, 0o755); err != nil {
@@ -733,12 +779,12 @@ func TestLocalSkinsOnlineSwitchUninstallsAndFailureKeepsBot(t *testing.T) {
 		if err := tt.Click("Online play"); err != nil {
 			t.Fatalf("switch online: %v", err)
 		}
-		drainLocalSkinsFeatureUI(t, a, q, "online uninstall", func() bool {
-			return st.uninstallCalls == 1 && !a.localSkinsUninstalling.Peek() && q.pending() == 0
+		drainLocalSkinsFeatureUI(t, a, q, "online unlink", func() bool {
+			return st.unlinkCalls == 1 && !st.enabled && q.pending() == 0
 		})
 		tt.Frame()
-		if a.mode.Peek().Current != "online" || st.installed {
-			t.Fatalf("mode=%q installed=%v", a.mode.Peek().Current, st.installed)
+		if a.mode.Peek().Current != "online" || !st.installed || st.uninstallCalls != 0 {
+			t.Fatalf("mode=%q installed=%v uninstallCalls=%d", a.mode.Peek().Current, st.installed, st.uninstallCalls)
 		}
 		after, err := os.ReadFile(storePath)
 		if err != nil {
@@ -756,31 +802,31 @@ func TestLocalSkinsOnlineSwitchUninstallsAndFailureKeepsBot(t *testing.T) {
 		}
 	})
 
-	t.Run("uninstall failure blocks online switch and preserves state", func(t *testing.T) {
+	t.Run("unlink failure keeps online switch and reports", func(t *testing.T) {
 		a, _, st, cfgPath, _ := newLocalSkinsFeatureSeam(t, "bots", true, true, true, false)
-		st.uninstallErr = core.ErrLocalSkinUninstallCS2Running
+		st.unlinkErr = core.ErrLocalSkinLinkFailed
 		a.refresh(true)
 		tt := localSkinsFeatureTester(a)
 		q := queueUpdates(a)
 		if err := tt.Click("Online play"); err != nil {
 			t.Fatalf("switch online: %v", err)
 		}
-		drainLocalSkinsFeatureUI(t, a, q, "failed online uninstall", func() bool {
-			return st.uninstallCalls == 1 && q.pending() == 0
+		drainLocalSkinsFeatureUI(t, a, q, "failed online unlink", func() bool {
+			return st.unlinkCalls == 1 && q.pending() == 0
 		})
 		tt.Frame()
-		if a.notice.Peek() != a.T("skins.uninstallCs2Running") {
-			t.Fatalf("localized uninstall failure notice = %q", a.notice.Peek())
+		if a.notice.Peek() != a.T("skins.linkFailed") {
+			t.Fatalf("localized unlink failure notice = %q", a.notice.Peek())
 		}
-		if a.mode.Peek().Current != "bots" || !st.installed || !a.localSkinsFeature.Peek() || !a.localSkinsEnable.Peek() {
+		if a.mode.Peek().Current != "online" || !st.installed || !a.localSkinsFeature.Peek() || !a.localSkinsEnable.Peek() {
 			t.Fatalf("state mode=%q installed=%v feature=%v pref=%v", a.mode.Peek().Current, st.installed, a.localSkinsFeature.Peek(), a.localSkinsEnable.Peek())
 		}
 		saved, err := core.LoadConfig(cfgPath)
 		if err != nil {
 			t.Fatal(err)
 		}
-		if saved.Mode != "bots" || !saved.LocalSkinsFeatureEnabled || !saved.LocalSkinsBotLoad {
-			t.Fatalf("saved config after failed switch = %+v", saved)
+		if saved.Mode != "online" || !saved.LocalSkinsFeatureEnabled || !saved.LocalSkinsBotLoad {
+			t.Fatalf("saved config after failed unlink = %+v", saved)
 		}
 	})
 }

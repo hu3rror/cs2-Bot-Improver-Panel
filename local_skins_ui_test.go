@@ -279,6 +279,8 @@ func TestLocalSkinsPluginStatusComesFromService(t *testing.T) {
 	cfg.FirstRunDone = true
 	cfg.Language = "english"
 	cfg.CSGOPath = csgo
+	cfg.LocalSkinsFeatureEnabled = true
+	cfg.LocalSkinsBotLoad = false
 	cfgPath := filepath.Join(t.TempDir(), "config.json")
 	a := newApp(cfgPath, cfg)
 	svc := &fakeUpstreamService{}
@@ -311,7 +313,7 @@ func TestLocalSkinsPluginStatusComesFromService(t *testing.T) {
 	if !called {
 		t.Fatal("component lifecycle service was not asked for plugin status")
 	}
-	if !tt.HasText(a.T("skins.statusDisabled")) || !tt.HasText(a.T("skins.defaultDisabled")) {
+	if !tt.HasText(a.T("skins.statusStored")) || !tt.HasText(a.T("skins.defaultDisabled")) {
 		t.Fatalf("service plugin status not shown: %v", tt.Texts())
 	}
 	if !tt.HasText(core.LocalSkinPluginVersion) || !tt.HasText(a.T("skins.checksumVerified")) {
@@ -339,6 +341,8 @@ func TestLocalSkinsCompatibilityStatusComesFromService(t *testing.T) {
 	cfg.FirstRunDone = true
 	cfg.Language = "english"
 	cfg.CSGOPath = csgo
+	cfg.LocalSkinsFeatureEnabled = true
+	cfg.LocalSkinsBotLoad = false
 	cfgPath := filepath.Join(t.TempDir(), "config.json")
 	a := newApp(cfgPath, cfg)
 	svc := &fakeUpstreamService{}

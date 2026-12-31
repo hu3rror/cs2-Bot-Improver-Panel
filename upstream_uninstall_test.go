@@ -17,7 +17,21 @@ import (
 
 const testUIBotsGameInfo = "search\n{\n\tGame\tcsgo/overrides/botprofile.vpk\n\n\tGame\tcsgo/addons/metamod\n\n\tGame\tcsgo\n}\n"
 
-func TestUpstreamUninstallSettingsButtonAndGates(t *testing.T) {
+func openPatchCheckDialog(t *testing.T, tt *ui.Tester) {
+	t.Helper()
+	for _, info := range tt.AccessAll() {
+		if info.Role == ui.RoleButton && strings.Contains(info.Name, "check details") {
+			if err := tt.Click(info.Name); err != nil {
+				t.Fatalf("open patch check: %v", err)
+			}
+			tt.Frame()
+			return
+		}
+	}
+	t.Fatalf("patch check button missing: %v", tt.AccessAll())
+}
+
+func TestUpstreamUninstallPatchCheckButtonAndGates(t *testing.T) {
 	csgo := writeUpstreamTestCS2Tree(t, "27459479")
 	gameinfoPath := filepath.Join(csgo, "gameinfo.gi")
 	if err := os.WriteFile(gameinfoPath, []byte(testUIBotsGameInfo), 0o644); err != nil {
@@ -31,7 +45,8 @@ func TestUpstreamUninstallSettingsButtonAndGates(t *testing.T) {
 	svc := &fakeUpstreamService{}
 	svc.inspectUninstallFn = func(string, string) core.UpstreamPatchUninstallInspection { return inspection }
 	a, tt := upstreamTestApp(t, &fakeUpdateService{}, svc, csgo)
-	showSettingsPage(t, a, tt)
+	a.upstreamUninstallCheck.Set(inspection)
+	openPatchCheckDialog(t, tt)
 	uninstallLabel := a.T("upstream.uninstall")
 	if _, ok := tt.AccessByRole(ui.RoleButton, uninstallLabel); !ok {
 		t.Fatalf("uninstall button missing: %v", tt.AccessAll())
@@ -66,6 +81,8 @@ func TestUpstreamUninstallSettingsButtonAndGates(t *testing.T) {
 	tt.Frame()
 
 	inspection = core.UpstreamPatchUninstallInspection{ManifestOwned: true, Tag: "v1.4.10", Online: true, CS2Running: true}
+	a.upstreamUninstallCheck.Set(inspection)
+	openPatchCheckDialog(t, tt)
 	if err := tt.Click(uninstallLabel); err != nil {
 		t.Fatalf("click uninstall running: %v", err)
 	}
@@ -87,6 +104,8 @@ func TestUpstreamUninstallSettingsButtonAndGates(t *testing.T) {
 		Online:        true,
 		Dependents:    []string{"local-skin-plugin"},
 	}
+	a.upstreamUninstallCheck.Set(inspection)
+	openPatchCheckDialog(t, tt)
 	if err := tt.Click(uninstallLabel); err != nil {
 		t.Fatalf("click uninstall dependent: %v", err)
 	}
@@ -110,7 +129,7 @@ func TestUpstreamUninstallHiddenWithoutManifestOwnership(t *testing.T) {
 		return core.UpstreamPatchUninstallInspection{}
 	}
 	a, tt := upstreamTestApp(t, &fakeUpdateService{}, svc, csgo)
-	showSettingsPage(t, a, tt)
+	openPatchCheckDialog(t, tt)
 	if _, ok := tt.AccessByRole(ui.RoleButton, a.T("upstream.uninstall")); ok {
 		t.Fatalf("uninstall button shown without manifest: %v", tt.AccessAll())
 	}
@@ -140,7 +159,7 @@ func TestUpstreamUninstallConfirmationProgressAndResult(t *testing.T) {
 	}
 	a, tt := upstreamTestApp(t, &fakeUpdateService{}, svc, csgo)
 	q := queueUpdates(a)
-	showSettingsPage(t, a, tt)
+	openPatchCheckDialog(t, tt)
 	if err := tt.Click(a.T("upstream.uninstall")); err != nil {
 		t.Fatalf("click uninstall: %v", err)
 	}
@@ -217,7 +236,7 @@ func TestUpstreamUninstallIncompleteAndRuntimeFailureUI(t *testing.T) {
 	}
 	a, tt := upstreamTestApp(t, &fakeUpdateService{}, svc, csgo)
 	q := queueUpdates(a)
-	showSettingsPage(t, a, tt)
+	openPatchCheckDialog(t, tt)
 	if err := tt.Click(a.T("upstream.uninstall")); err != nil {
 		t.Fatal(err)
 	}
@@ -243,6 +262,7 @@ func TestUpstreamUninstallIncompleteAndRuntimeFailureUI(t *testing.T) {
 	svc.uninstallFn = func(context.Context, core.UpstreamPatchUninstallRequest, func(int64, int64)) (core.UpstreamPatchUninstallResult, error) {
 		return core.UpstreamPatchUninstallResult{}, errors.New("injected failure")
 	}
+	openPatchCheckDialog(t, tt)
 	if err := tt.Click(a.T("upstream.uninstall")); err != nil {
 		t.Fatal(err)
 	}
@@ -285,13 +305,14 @@ func TestManifestOwnedUninstallCopyMatchesOwnedStateWithoutCatalogMatch(t *testi
 	}
 	a, tt := upstreamTestApp(t, &fakeUpdateService{}, svc, csgo)
 	showSettingsPage(t, a, tt)
-	if _, ok := tt.AccessByRole(ui.RoleButton, a.T("upstream.uninstall")); !ok {
-		t.Fatalf("uninstall button missing: %v", tt.AccessAll())
-	}
 	if !tt.HasText(a.Tf("upstream.installed", map[string]string{"tag": "v1.4.10"})) {
 		t.Fatalf("manifest-owned installed label missing: %v", tt.Texts())
 	}
 	if tt.HasText(a.T("upstream.unknownInstalled")) || tt.HasText(a.T("upstream.noVerified")) {
 		t.Fatalf("catalog-mismatch copy shown for manifest-owned state: %v", tt.Texts())
+	}
+	openPatchCheckDialog(t, tt)
+	if _, ok := tt.AccessByRole(ui.RoleButton, a.T("upstream.uninstall")); !ok {
+		t.Fatalf("uninstall button missing: %v", tt.AccessAll())
 	}
 }

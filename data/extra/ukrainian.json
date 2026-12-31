@@ -420,5 +420,15 @@
   "skins.uninstallPreferenceAction": "Вимкнення налаштування завантаження в режимі Bot видаляє локальний плагін скінів, залишаючи функцію локальних скінів увімкненою. Записи скінів, патч Upstream, спільне середовище виконання та некеровані файли зберігаються.",
   "knives.info": "Виберіть ножі та клавішу запуску. Натисніть її в грі, щоб скинути ножі. Зміни одразу зберігаються в панелі та всіх трьох конфігураціях ботів. Прив'язка використовує subclass_create і записує mp_drop_knife_enable.",
   "skins.featureInfo": "Увімкніть Локальні скіни перед встановленням локального плагіна скінів. Записи скінів залишаються редагованими.",
-  "upstream.installRequiresBots": "Switch Game mode to Play against bots before installing or updating the Upstream patch."
+  "upstream.installRequiresBots": "Switch Game mode to Play against bots before installing or updating the Upstream patch.",
+  "upstream.confirmResetsLocalSkins": "The Local skins feature will be turned off and the Local skin plugin hidden store removed. Skin records are kept.",
+  "upstream.uninstallResetsLocalSkins": "Uninstalling also turns off the Local skins feature and removes the Local skin plugin hidden store. Skin records are kept.",
+  "mode.requiresUpstreamPatch": "Install the Upstream patch before switching to Bot mode.",
+  "skins.statusStored": "Stored, not enabled in addons (not loaded in Online mode)",
+  "skins.linkCs2Running": "Close Counter-Strike 2 before changing local skin plugin links.",
+  "skins.linkConflict": "A file or folder blocks the Local skin plugin link path. Remove it and retry.",
+  "skins.linkFailed": "Could not change the Local skin plugin links. Close CS2 and retry.",
+  "skins.legacyLayoutTitle": "Old Local skin plugin layout detected",
+  "skins.legacyLayoutBody": "The Local skin plugin is installed directly in addons. Turn Enable local skins off, then on again to reinstall it in .cs2-panel-skins. The Panel does not move the old files automatically.",
+  "skins.updatePlugin": "Update plugin"
 }

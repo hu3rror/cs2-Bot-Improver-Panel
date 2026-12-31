@@ -420,5 +420,15 @@
   "skins.uninstallPreferenceAction": "停用 Bot 載入偏好會解除安裝本機皮膚外掛，但本機皮膚功能維持開啟。皮膚記錄、上游修補、共用執行環境與非受管檔案都會保留。",
   "knives.info": "選擇刀具和觸發鍵。進入遊戲後按該鍵即可掉落所選刀具。變更會立即儲存到面板和三份電腦人設定檔。綁定使用 subclass_create，並寫入 mp_drop_knife_enable。",
   "skins.featureInfo": "先開啟本機皮膚功能，再安裝本機皮膚外掛。皮膚記錄仍可編輯。",
-  "upstream.installRequiresBots": "請先將遊戲模式切換到與電腦人對戰，再安裝或更新 Upstream patch。"
+  "upstream.installRequiresBots": "請先將遊戲模式切換到與電腦人對戰，再安裝或更新 Upstream patch。",
+  "upstream.confirmResetsLocalSkins": "The Local skins feature will be turned off and the Local skin plugin hidden store removed. Skin records are kept.",
+  "upstream.uninstallResetsLocalSkins": "Uninstalling also turns off the Local skins feature and removes the Local skin plugin hidden store. Skin records are kept.",
+  "mode.requiresUpstreamPatch": "Install the Upstream patch before switching to Bot mode.",
+  "skins.statusStored": "Stored, not enabled in addons (not loaded in Online mode)",
+  "skins.linkCs2Running": "Close Counter-Strike 2 before changing local skin plugin links.",
+  "skins.linkConflict": "A file or folder blocks the Local skin plugin link path. Remove it and retry.",
+  "skins.linkFailed": "Could not change the Local skin plugin links. Close CS2 and retry.",
+  "skins.legacyLayoutTitle": "Old Local skin plugin layout detected",
+  "skins.legacyLayoutBody": "The Local skin plugin is installed directly in addons. Turn Enable local skins off, then on again to reinstall it in .cs2-panel-skins. The Panel does not move the old files automatically.",
+  "skins.updatePlugin": "Update plugin"
 }

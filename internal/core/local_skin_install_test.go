@@ -78,14 +78,14 @@ func TestLocalSkinPluginInstallWritesOfflineConfigAndOwnedManifest(t *testing.T)
 	if err != nil {
 		t.Fatalf("install: %v", err)
 	}
-	if !result.Installed || !result.Enabled || result.ManifestPath != ComponentManifestPath(stateDir, LocalSkinPluginComponentID) {
+	if !result.Installed || result.Enabled || result.ManifestPath != ComponentManifestPath(stateDir, LocalSkinPluginComponentID) {
 		t.Fatalf("result = %+v", result)
 	}
 	manifest, found, err := LoadComponentManifest(stateDir, LocalSkinPluginComponentID)
 	if err != nil || !found {
 		t.Fatalf("manifest found=%v err=%v", found, err)
 	}
-	if !manifest.Enabled || manifest.Version != LocalSkinPluginVersion || manifest.PayloadSHA256 != LocalSkinPluginArchiveSHA256 {
+	if manifest.Enabled || manifest.Version != LocalSkinPluginVersion || manifest.PayloadSHA256 != LocalSkinPluginArchiveSHA256 {
 		t.Fatalf("manifest identity = %+v", manifest)
 	}
 	if len(manifest.Dependencies) != 1 || manifest.Dependencies[0] != UpstreamPatchComponentID {
@@ -99,7 +99,7 @@ func TestLocalSkinPluginInstallWritesOfflineConfigAndOwnedManifest(t *testing.T)
 		t.Fatalf("owned files = %d, want %d", len(manifest.OwnedFiles), len(bundle))
 	}
 	for _, f := range manifest.OwnedFiles {
-		allowed := strings.HasPrefix(f.Path, "addons/counterstrikesharp/plugins/InventorySimulator/") || f.Path == "addons/counterstrikesharp/gamedata/inventory-simulator.json"
+		allowed := strings.HasPrefix(f.Path, localSkinStoreRel("addons/counterstrikesharp/plugins/InventorySimulator/")) || f.Path == localSkinStoreRel("addons/counterstrikesharp/gamedata/inventory-simulator.json")
 		if !allowed {
 			t.Fatalf("unexpected owned file %q", f.Path)
 		}
@@ -117,7 +117,7 @@ func TestLocalSkinPluginInstallWritesOfflineConfigAndOwnedManifest(t *testing.T)
 			}
 		}
 	}
-	if len(manifest.GeneratedFiles) != 1 || manifest.GeneratedFiles[0].Path != LocalSkinPluginInventoryRelPath {
+	if len(manifest.GeneratedFiles) != 1 || manifest.GeneratedFiles[0].Path != localSkinStoreRel(LocalSkinPluginInventoryRelPath) {
 		t.Fatalf("generated files = %+v", manifest.GeneratedFiles)
 	}
 	for _, dir := range manifest.CreatedDirectories {
@@ -267,7 +267,7 @@ func TestLocalSkinPluginUpgradeUpdatesOutdatedManifestAndBacksUpModifiedFile(t *
 	if err != nil {
 		t.Fatalf("upgrade: %v", err)
 	}
-	if !result.Installed || !result.Enabled || result.Version != LocalSkinPluginVersion {
+	if !result.Installed || result.Enabled || result.Version != LocalSkinPluginVersion {
 		t.Fatalf("upgrade result = %+v", result)
 	}
 	after, found, err := LoadComponentManifest(stateDir, LocalSkinPluginComponentID)
@@ -291,7 +291,7 @@ func TestLocalSkinPluginUpgradeUpdatesOutdatedManifestAndBacksUpModifiedFile(t *
 	if err != nil || string(data) != "user modified" {
 		t.Fatalf("upgrade backup content = %q err=%v", data, err)
 	}
-	if got := InspectLocalSkins(csgo, stateDir); got.Plugin.State != LocalSkinPluginStateEnabled {
+	if got := InspectLocalSkins(csgo, stateDir); got.Plugin.State != LocalSkinPluginStateStored {
 		t.Fatalf("upgraded status = %+v", got.Plugin)
 	}
 }
@@ -337,10 +337,10 @@ func TestLocalSkinPluginInstallRollbackRemovesResidue(t *testing.T) {
 		t.Fatalf("err = %v", err)
 	}
 	for _, rel := range []string{
-		"addons/counterstrikesharp/plugins/InventorySimulator/InventorySimulator.dll",
-		"addons/counterstrikesharp/plugins/InventorySimulator/lang/en.json",
-		"addons/counterstrikesharp/gamedata/inventory-simulator.json",
-		LocalSkinPluginInventoryRelPath,
+		localSkinStoreRel("addons/counterstrikesharp/plugins/InventorySimulator/InventorySimulator.dll"),
+		localSkinStoreRel("addons/counterstrikesharp/plugins/InventorySimulator/lang/en.json"),
+		localSkinStoreRel("addons/counterstrikesharp/gamedata/inventory-simulator.json"),
+		localSkinStoreRel(LocalSkinPluginInventoryRelPath),
 	} {
 		if _, err := os.Stat(filepath.Join(csgo, filepath.FromSlash(rel))); !errors.Is(err, os.ErrNotExist) {
 			t.Fatalf("residue left at %s: %v", rel, err)

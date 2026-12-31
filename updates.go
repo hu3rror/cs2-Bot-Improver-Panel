@@ -304,10 +304,25 @@ func (a *App) refreshUpstreamStatus(csgo string, force bool) {
 	a.upstreamStatusRev = a.upstreamCatalogRev
 }
 
-func (a *App) upstreamActionEntry() *core.CatalogEntry {
-	if a.currentMode() == "online" {
-		return nil
+func (a *App) maybePromptUpstreamInstall() {
+	if a.upstreamInstallPrompted || a.firstRun.Peek() || a.installingUpstream.Peek() {
+		return
 	}
+	if a.csgoPath() == "" || a.stateDir() == "" {
+		return
+	}
+	if a.upstreamInstalled.Peek().State != core.InstalledStateNotInstalled {
+		return
+	}
+	entry := a.upstreamActionEntry()
+	if entry == nil {
+		return
+	}
+	a.upstreamInstallPrompted = true
+	a.openUpstreamInstall(entry)
+}
+
+func (a *App) upstreamActionEntry() *core.CatalogEntry {
 	entry := a.upstreamVerified.Get()
 	if entry == nil {
 		return nil
@@ -389,11 +404,6 @@ func (a *App) installUpstreamPatch() {
 	if entry == nil || a.installingUpstream.Get() {
 		return
 	}
-	if a.currentMode() == "online" {
-		a.notice.Set(a.T("upstream.installRequiresBots"))
-		a.fail(core.ErrUpstreamInstallRequiresBots)
-		return
-	}
 	svc := a.components
 	if svc == nil {
 		log.Printf("upstream patch install: service unavailable")
@@ -437,11 +447,8 @@ func (a *App) installUpstreamPatch() {
 				a.upstreamOpen.Set(false)
 				a.patchOpen.Set(false)
 				a.upstreamProgress.Set(-1)
-				noticeKey := "upstream.failed"
-				if errors.Is(err, core.ErrLocalSkinPluginBlocksUpstream) {
-					noticeKey = "upstream.updateBlockedLocalSkin"
-				}
-				a.notice.Set(a.T(noticeKey))
+				a.notice.Set(a.T("upstream.failed"))
+				a.syncLocalSkinsAfterUpstreamFailure()
 				a.refresh(false)
 			})
 			return
@@ -452,6 +459,7 @@ func (a *App) installUpstreamPatch() {
 			a.patchOpen.Set(false)
 			a.upstreamProgress.Set(-1)
 			a.upstreamTarget.Set(nil)
+			a.turnOffLocalSkinsFeature()
 			log.Printf("upstream patch installed: %s", target.Tag)
 			if result.BackupCount > 0 {
 				a.notice.Set(a.Tf("upstream.successPreInstallFileBackup", map[string]string{
@@ -490,6 +498,9 @@ func (a *App) upstreamDialog() {
 		dialogColumn(panel, 460, currentTheme().Space(3)).Children(func() {
 			ui.Text(a.upstreamConfirmTitle(*entry)).Style(titleStyle())
 			ui.Text(a.T("upstream.confirmRequirement"))
+			ui.Show(func() bool { return a.localSkins.Peek().Plugin.Installed || a.localSkinsFeature.Peek() }, func() {
+				ui.Text(a.T("upstream.confirmResetsLocalSkins"))
+			})
 			ui.Show(func() bool { return a.upstreamPlatformLabel() != "" }, func() {
 				ui.Text(a.upstreamPlatformLabel()).Style(s.Of(smallStyle(), s.TextColor(s.Palette.TextMuted)))
 			})
@@ -579,6 +590,7 @@ func (a *App) uninstallUpstreamPatch() {
 					a.upstreamUninstallError.Set(a.uninstallErrorText(err))
 					a.notice.Set(a.T("upstream.uninstallFailed"))
 				}
+				a.syncLocalSkinsAfterUpstreamFailure()
 				a.refreshPreInstallFileBackups()
 				a.refreshUpstreamStatus(csgo, true)
 				a.refresh(false)
@@ -589,6 +601,7 @@ func (a *App) uninstallUpstreamPatch() {
 				res.Tag = a.upstreamUninstallCheck.Peek().Tag
 			}
 			a.upstreamUninstallResult.Set(&res)
+			a.turnOffLocalSkinsFeature()
 			a.notice.Set(a.Tf("upstream.uninstallSuccess", map[string]string{"tag": res.Tag}))
 			a.refreshPreInstallFileBackups()
 			a.refreshUpstreamStatus(csgo, true)
@@ -665,6 +678,9 @@ func (a *App) upstreamUninstallDialog() {
 					} else if eligible {
 						ui.Text(a.Tf("upstream.uninstallConfirm", map[string]string{"tag": inspection.Tag}))
 						ui.Text(a.T("upstream.uninstallRequirement"))
+						ui.Show(func() bool { return inspection.LocalSkinsPresent }, func() {
+							ui.Text(a.T("upstream.uninstallResetsLocalSkins"))
+						})
 					}
 					if errText := a.upstreamUninstallError.Get(); errText != "" {
 						ui.Text(errText).Style(danger)
@@ -1057,6 +1073,12 @@ func (a *App) patchDetailsDialog() {
 			ui.Row().Style(s.Align(s.Center)).Children(func() {
 				ui.Box().Style(s.Grow(1))
 				ui.Button(a.T("common.ok")).OnClick(func() { a.patchOpen.Set(false) })
+				ui.Show(func() bool { return a.upstreamUninstallCheck.Get().ManifestOwned }, func() {
+					ui.Button(a.T("upstream.uninstall")).Disabled(func() bool { return a.uninstallingUpstream.Get() }).OnClick(func() {
+						a.patchOpen.Set(false)
+						a.openUpstreamUninstall()
+					})
+				})
 				ui.Show(func() bool { return a.upstreamActionEntry() != nil }, func() {
 					ui.Button(func() string { return a.upstreamActionLabel() }).OnClick(func() {
 						entry := a.upstreamActionEntry()

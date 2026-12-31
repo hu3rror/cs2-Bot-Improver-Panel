@@ -21,6 +21,8 @@ type ComponentLifecycleService interface {
 	ReadLocalSkinsStore(string) (SkinRecordStore, error)
 	SaveLocalSkinsStore(string, string, SkinRecordStore) (SkinRecordStore, error)
 	EnableLocalSkinPlugin(context.Context, LocalSkinPluginEnableRequest, func(int64, int64)) (LocalSkinPluginInstallResult, error)
+	LinkLocalSkinPlugin(string, string) error
+	UnlinkLocalSkinPlugin(string, string) error
 	UninstallLocalSkinPlugin(context.Context, LocalSkinPluginUninstallRequest, func(int64, int64)) (LocalSkinPluginUninstallResult, error)
 	MigrateLegacyLocalSkins(context.Context, LocalSkinLegacyMigrationRequest, func(int64, int64)) (LocalSkinLegacyMigrationResult, error)
 }

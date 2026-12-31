@@ -420,5 +420,15 @@
   "skins.uninstallPreferenceAction": "关闭 Bot 加载偏好会卸载本地皮肤插件，但本地皮肤功能保持开启。皮肤记录、上游补丁、共享运行库和非受管文件都会保留。",
   "knives.info": "选择刀具和触发键。进入游戏后按该键即可掉落所选刀具。更改会立即保存到面板和三份机器人配置。绑定使用 subclass_create，并写入 mp_drop_knife_enable。",
   "skins.featureInfo": "先开启本地皮肤功能，再安装本地皮肤插件。皮肤记录仍可编辑。",
-  "upstream.installRequiresBots": "请先将游戏模式切换到与机器人对战，再安装或更新 Upstream patch。"
+  "upstream.installRequiresBots": "请先将游戏模式切换到与机器人对战，再安装或更新 Upstream patch。",
+  "upstream.confirmResetsLocalSkins": "将关闭本地皮肤功能并删除 Local skin plugin 隐藏副本，皮肤记录会保留。",
+  "upstream.uninstallResetsLocalSkins": "卸载也会关闭本地皮肤功能并删除 Local skin plugin 隐藏副本，皮肤记录会保留。",
+  "mode.requiresUpstreamPatch": "请先安装上游补丁，再切换到机器人模式。",
+  "skins.statusStored": "已存储、未在 addons 启用（online 模式不加载）",
+  "skins.linkCs2Running": "请先关闭 Counter-Strike 2，再更改本地皮肤插件链接。",
+  "skins.linkConflict": "有文件或文件夹占用了本地皮肤插件链接路径，请移除后重试。",
+  "skins.linkFailed": "无法更改本地皮肤插件链接，请关闭 CS2 后重试。",
+  "skins.legacyLayoutTitle": "检测到旧版本地皮肤插件布局",
+  "skins.legacyLayoutBody": "本地皮肤插件当前直接安装在 addons 中。请先关闭再开启“启用本地皮肤”，以便重新安装到 .cs2-panel-skins。面板不会自动移动旧文件。",
+  "skins.updatePlugin": "更新插件"
 }

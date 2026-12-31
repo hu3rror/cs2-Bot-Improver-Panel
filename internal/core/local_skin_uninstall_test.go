@@ -56,18 +56,18 @@ func TestLocalSkinUninstallRemovesOwnedRuntimeConfigAndEmptyDirsAndPreservesShar
 		removed[rel] = true
 	}
 	for _, want := range []string{
-		"addons/counterstrikesharp/plugins/InventorySimulator/InventorySimulator.dll",
-		"addons/counterstrikesharp/gamedata/inventory-simulator.json",
-		LocalSkinPluginInventoryRelPath,
+		localSkinStoreRel("addons/counterstrikesharp/plugins/InventorySimulator/InventorySimulator.dll"),
+		localSkinStoreRel("addons/counterstrikesharp/gamedata/inventory-simulator.json"),
+		localSkinStoreRel(LocalSkinPluginInventoryRelPath),
 	} {
 		if !removed[want] {
 			t.Fatalf("removed missing %q: %+v", want, result.Removed)
 		}
 	}
 	for _, rel := range []string{
-		"addons/counterstrikesharp/plugins/InventorySimulator/InventorySimulator.dll",
-		"addons/counterstrikesharp/gamedata/inventory-simulator.json",
-		LocalSkinPluginInventoryRelPath,
+		localSkinStoreRel("addons/counterstrikesharp/plugins/InventorySimulator/InventorySimulator.dll"),
+		localSkinStoreRel("addons/counterstrikesharp/gamedata/inventory-simulator.json"),
+		localSkinStoreRel(LocalSkinPluginInventoryRelPath),
 	} {
 		if _, err := os.Stat(filepath.Join(csgo, filepath.FromSlash(rel))); !errors.Is(err, os.ErrNotExist) {
 			t.Fatalf("owned file still present %s: %v", rel, err)
@@ -79,8 +79,8 @@ func TestLocalSkinUninstallRemovesOwnedRuntimeConfigAndEmptyDirsAndPreservesShar
 	if _, err := os.Stat(LocalSkinPluginInventoryPath(csgo)); !errors.Is(err, os.ErrNotExist) {
 		t.Fatalf("runtime inventory left: %v", err)
 	}
-	if _, err := os.Stat(filepath.Join(csgo, "addons/counterstrikesharp/plugins/InventorySimulator")); !errors.Is(err, os.ErrNotExist) {
-		t.Fatalf("empty plugin dir left: %v", err)
+	if _, err := os.Stat(filepath.Join(csgo, LocalSkinPluginStoreRelPath)); !errors.Is(err, os.ErrNotExist) {
+		t.Fatalf("empty hidden store left: %v", err)
 	}
 	assertSentinelsUnchanged(t, csgo, sentinels)
 	gotUpstream, err := os.ReadFile(ComponentManifestPath(stateDir, UpstreamPatchComponentID))
@@ -99,10 +99,10 @@ func TestLocalSkinUninstallRemovesOwnedRuntimeConfigAndEmptyDirsAndPreservesShar
 
 func TestLocalSkinUninstallBacksUpModifiedOwnedFiles(t *testing.T) {
 	csgo, stateDir, sentinels, _, _ := installLocalSkinForUninstall(t)
-	pluginRel := "addons/counterstrikesharp/plugins/InventorySimulator/InventorySimulator.dll"
+	pluginRel := localSkinStoreRel("addons/counterstrikesharp/plugins/InventorySimulator/InventorySimulator.dll")
 	modified := map[string][]byte{
-		pluginRel:                       []byte("modified plugin binary"),
-		LocalSkinPluginInventoryRelPath: []byte("{\"modified\":true}\n"),
+		pluginRel: []byte("modified plugin binary"),
+		localSkinStoreRel(LocalSkinPluginInventoryRelPath): []byte("{\"modified\":true}\n"),
 	}
 	for rel, data := range modified {
 		if err := os.WriteFile(filepath.Join(csgo, filepath.FromSlash(rel)), data, 0o644); err != nil {
@@ -136,7 +136,7 @@ func TestLocalSkinUninstallBacksUpModifiedOwnedFiles(t *testing.T) {
 
 func TestLocalSkinUninstallResidualFailsClosedAndRetryConverges(t *testing.T) {
 	csgo, stateDir, sentinels, _, _ := installLocalSkinForUninstall(t)
-	residualRel := "addons/counterstrikesharp/plugins/InventorySimulator/keep-me.txt"
+	residualRel := localSkinStoreRel("addons/counterstrikesharp/plugins/InventorySimulator/keep-me.txt")
 	residualPath := filepath.Join(csgo, filepath.FromSlash(residualRel))
 	if err := os.WriteFile(residualPath, []byte("unowned"), 0o644); err != nil {
 		t.Fatal(err)
@@ -183,7 +183,7 @@ func TestLocalSkinUninstallAfterOutdatedUpgradeArchivesModifiedConfigWithoutResi
 		t.Fatalf("save outdated manifest: %v", err)
 	}
 	modifiedConfig := []byte("{\"user\":true}\n")
-	configPath := filepath.Join(csgo, filepath.FromSlash(LocalSkinPluginInventoryRelPath))
+	configPath := LocalSkinPluginInventoryPath(csgo)
 	if err := os.WriteFile(configPath, modifiedConfig, 0o644); err != nil {
 		t.Fatal(err)
 	}
@@ -205,14 +205,14 @@ func TestLocalSkinUninstallAfterOutdatedUpgradeArchivesModifiedConfigWithoutResi
 	}
 	foundBackedUp := false
 	for _, rel := range result.BackedUp {
-		if strings.EqualFold(rel, LocalSkinPluginInventoryRelPath) {
+		if strings.EqualFold(rel, localSkinStoreRel(LocalSkinPluginInventoryRelPath)) {
 			foundBackedUp = true
 		}
 	}
 	if !foundBackedUp || result.BackupArchive == "" {
 		t.Fatalf("modified config not archived: %+v", result)
 	}
-	if archived, ok := zipEntryData(t, result.BackupArchive, LocalSkinPluginInventoryRelPath); !ok || archived != string(modifiedConfig) {
+	if archived, ok := zipEntryData(t, result.BackupArchive, localSkinStoreRel(LocalSkinPluginInventoryRelPath)); !ok || archived != string(modifiedConfig) {
 		t.Fatalf("archived config = %q ok=%v", archived, ok)
 	}
 	retry, err := UninstallLocalSkinPlugin(context.Background(), LocalSkinPluginUninstallRequest{CSGO: csgo, StateDir: stateDir}, nil)
@@ -235,7 +235,7 @@ func TestLocalSkinUninstallMigratesLegacyUntaggedModifiedBackupInCreatedDirector
 		t.Fatalf("save outdated manifest: %v", err)
 	}
 	modifiedConfig := []byte("{\"legacy_user\":true}\n")
-	configPath := filepath.Join(csgo, filepath.FromSlash(LocalSkinPluginInventoryRelPath))
+	configPath := LocalSkinPluginInventoryPath(csgo)
 	if err := os.WriteFile(configPath, modifiedConfig, 0o644); err != nil {
 		t.Fatal(err)
 	}
@@ -248,7 +248,7 @@ func TestLocalSkinUninstallMigratesLegacyUntaggedModifiedBackupInCreatedDirector
 	}
 	backupIndex := -1
 	for i := range manifest.Backups {
-		if strings.EqualFold(manifest.Backups[i].Path, LocalSkinPluginInventoryRelPath) {
+		if strings.EqualFold(manifest.Backups[i].Path, localSkinStoreRel(LocalSkinPluginInventoryRelPath)) {
 			backupIndex = i
 			break
 		}
@@ -270,10 +270,10 @@ func TestLocalSkinUninstallMigratesLegacyUntaggedModifiedBackupInCreatedDirector
 	if _, err := os.Stat(filepath.Dir(configPath)); !errors.Is(err, os.ErrNotExist) {
 		t.Fatalf("legacy config directory left after uninstall: %v", err)
 	}
-	if !containsString(result.BackedUp, LocalSkinPluginInventoryRelPath) || result.BackupArchive == "" {
+	if !containsString(result.BackedUp, localSkinStoreRel(LocalSkinPluginInventoryRelPath)) || result.BackupArchive == "" {
 		t.Fatalf("legacy modified config not archived: %+v", result)
 	}
-	if data, ok := zipEntryData(t, result.BackupArchive, LocalSkinPluginInventoryRelPath); !ok || data != string(modifiedConfig) {
+	if data, ok := zipEntryData(t, result.BackupArchive, localSkinStoreRel(LocalSkinPluginInventoryRelPath)); !ok || data != string(modifiedConfig) {
 		t.Fatalf("archived legacy config = %q ok=%v", data, ok)
 	}
 	retry, err := UninstallLocalSkinPlugin(context.Background(), LocalSkinPluginUninstallRequest{CSGO: csgo, StateDir: stateDir}, nil)
@@ -285,7 +285,7 @@ func TestLocalSkinUninstallMigratesLegacyUntaggedModifiedBackupInCreatedDirector
 
 func TestLocalSkinUninstallRollsBackOnFailure(t *testing.T) {
 	csgo, stateDir, sentinels, upstreamManifest, skinStore := installLocalSkinForUninstall(t)
-	pluginRel := "addons/counterstrikesharp/plugins/InventorySimulator/InventorySimulator.dll"
+	pluginRel := localSkinStoreRel("addons/counterstrikesharp/plugins/InventorySimulator/InventorySimulator.dll")
 	modified := []byte("modified plugin binary")
 	if err := os.WriteFile(filepath.Join(csgo, filepath.FromSlash(pluginRel)), modified, 0o644); err != nil {
 		t.Fatal(err)
@@ -305,7 +305,7 @@ func TestLocalSkinUninstallRollsBackOnFailure(t *testing.T) {
 	if got, readErr := os.ReadFile(filepath.Join(csgo, filepath.FromSlash(pluginRel))); readErr != nil || !bytes.Equal(got, modified) {
 		t.Fatalf("owned file not restored: got=%q err=%v", got, readErr)
 	}
-	if _, err := os.Stat(filepath.Join(csgo, filepath.FromSlash(LocalSkinPluginInventoryRelPath))); err != nil {
+	if _, err := os.Stat(LocalSkinPluginInventoryPath(csgo)); err != nil {
 		t.Fatalf("config not restored: %v", err)
 	}
 	if _, err := os.Stat(LocalSkinPluginInventoryPath(csgo)); err != nil {
@@ -348,42 +348,41 @@ func TestLocalSkinUninstallBlockedWhileCS2Running(t *testing.T) {
 	assertSentinelsUnchanged(t, csgo, sentinels)
 }
 
-func TestUpstreamGatesBlockWhenLocalSkinPluginInstalledOrDisabled(t *testing.T) {
-	for _, enabled := range []bool{true, false} {
-		name := "disabled"
-		if enabled {
-			name = "enabled"
+func TestUninstallUpstreamPatchRemovesLocalSkinPluginAndPreservesRecords(t *testing.T) {
+	for _, linked := range []bool{false, true} {
+		name := "stored"
+		if linked {
+			name = "linked"
 		}
 		t.Run(name, func(t *testing.T) {
-			csgo, stateDir, _, upstreamManifest, _ := installLocalSkinForUninstall(t)
-			manifest, found, err := LoadComponentManifest(stateDir, LocalSkinPluginComponentID)
-			if err != nil || !found {
-				t.Fatalf("manifest found=%v err=%v", found, err)
-			}
-			manifest.Enabled = enabled
-			if err := SaveComponentManifest(stateDir, manifest); err != nil {
-				t.Fatal(err)
+			csgo, stateDir, _, _, skinStore := installLocalSkinForUninstall(t)
+			if linked {
+				if err := LinkLocalSkinPlugin(csgo, stateDir); err != nil {
+					t.Fatalf("link local skin: %v", err)
+				}
 			}
 			svc := NewComponentLifecycleService()
 			inspection := svc.InspectUpstreamUninstall(csgo, stateDir)
-			if inspection.Eligible || len(inspection.Dependents) == 0 || !containsString(inspection.Dependents, LocalSkinPluginComponentID) {
+			if !inspection.Eligible || !inspection.LocalSkinsPresent || len(inspection.Dependents) != 0 {
 				t.Fatalf("inspection = %+v", inspection)
 			}
-			if _, err := svc.UninstallUpstreamPatch(context.Background(), UpstreamPatchUninstallRequest{CSGO: csgo, StateDir: stateDir}, nil); !errors.Is(err, ErrComponentHasDependents) {
-				t.Fatalf("uninstall upstream err = %v", err)
+			if _, err := svc.UninstallUpstreamPatch(context.Background(), UpstreamPatchUninstallRequest{CSGO: csgo, StateDir: stateDir}, nil); err != nil {
+				t.Fatalf("uninstall upstream: %v", err)
 			}
-			if _, err := svc.InstallUpstreamPatch(context.Background(), UpstreamPatchInstallRequest{CSGO: csgo, StateDir: stateDir}, nil); !errors.Is(err, ErrLocalSkinPluginBlocksUpstream) {
-				t.Fatalf("update upstream err = %v", err)
+			if _, ok, err := LoadComponentManifest(stateDir, LocalSkinPluginComponentID); err != nil || ok {
+				t.Fatalf("local skin manifest still present: ok=%v err=%v", ok, err)
 			}
-			gotUpstream, readErr := os.ReadFile(ComponentManifestPath(stateDir, UpstreamPatchComponentID))
-			if readErr != nil || !bytes.Equal(gotUpstream, upstreamManifest) {
-				t.Fatalf("upstream manifest changed: %v", readErr)
+			if _, err := os.Stat(filepath.Join(csgo, LocalSkinPluginStoreRelPath)); !errors.Is(err, os.ErrNotExist) {
+				t.Fatalf("hidden store still present: %v", err)
 			}
-			if _, err := UninstallLocalSkinPlugin(context.Background(), LocalSkinPluginUninstallRequest{CSGO: csgo, StateDir: stateDir}, nil); err != nil {
-				t.Fatalf("uninstall local skin: %v", err)
+			for _, spec := range localSkinLinkSpecs() {
+				if _, err := os.Lstat(filepath.Join(csgo, filepath.FromSlash(spec.LinkRel))); !errors.Is(err, os.ErrNotExist) {
+					t.Fatalf("local skin link still present %s: %v", spec.LinkRel, err)
+				}
 			}
-			if _, err := svc.InstallUpstreamPatch(context.Background(), UpstreamPatchInstallRequest{CSGO: csgo, StateDir: stateDir}, nil); errors.Is(err, ErrLocalSkinPluginBlocksUpstream) {
-				t.Fatalf("upstream update still blocked after plugin uninstall")
+			gotStore, err := os.ReadFile(SkinStorePath(stateDir))
+			if err != nil || !bytes.Equal(gotStore, skinStore) {
+				t.Fatalf("skin store changed: err=%v", err)
 			}
 		})
 	}

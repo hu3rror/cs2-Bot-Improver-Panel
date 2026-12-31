@@ -2,7 +2,6 @@ package core
 
 import (
 	"context"
-	"errors"
 	"net/http"
 	"net/http/httptest"
 	"os"
@@ -10,7 +9,7 @@ import (
 	"testing"
 )
 
-func TestInstallUpstreamPatchWithCustomRejectsOnlineMode(t *testing.T) {
+func TestInstallUpstreamPatchWithCustomAllowsOnlineModeAndPreservesMode(t *testing.T) {
 	csgo := writeTestCS2Tree(t)
 	writeTestModules(t, csgo)
 	if err := os.WriteFile(filepath.Join(csgo, "gameinfo.gi"), []byte(testOnlineGameInfo), 0o644); err != nil {
@@ -26,15 +25,17 @@ func TestInstallUpstreamPatchWithCustomRejectsOnlineMode(t *testing.T) {
 	defer srv.Close()
 	entry.Asset.URL = srv.URL + "/patch.zip"
 	stateDir := t.TempDir()
-	_, err := InstallUpstreamPatchWithCustom(context.Background(), csgo, entry, nil, nil, stateDir, "")
-	if !errors.Is(err, ErrUpstreamInstallRequiresBots) {
-		t.Fatalf("error = %v, want %v", err, ErrUpstreamInstallRequiresBots)
+	if _, err := InstallUpstreamPatchWithCustom(context.Background(), csgo, entry, nil, nil, stateDir, ""); err != nil {
+		t.Fatalf("install in online mode: %v", err)
 	}
-	if requests != 0 {
-		t.Fatalf("downloaded archive in online mode: requests = %d", requests)
+	if requests != 1 {
+		t.Fatalf("requests = %d, want 1", requests)
 	}
-	if _, ok, err := LoadComponentManifest(stateDir, UpstreamPatchComponentID); err != nil || ok {
-		t.Fatalf("manifest installed in online mode: ok=%v err=%v", ok, err)
+	if _, ok, err := LoadComponentManifest(stateDir, UpstreamPatchComponentID); err != nil || !ok {
+		t.Fatalf("manifest not installed in online mode: ok=%v err=%v", ok, err)
+	}
+	if got := ReadMode(csgo, ""); got.Current != "online" {
+		t.Fatalf("mode after online install = %+v, want online", got)
 	}
 }
 

@@ -105,6 +105,7 @@ func (a *App) view() {
 		a.upstreamUninstallDialog()
 		a.upstreamAdoptionDialog()
 		a.localSkinsLegacyDialog()
+		a.localSkinsLegacyLayoutDialog()
 		a.customGuardDialog()
 		a.rulesResetDialog()
 		a.botSkinsConfirmDialog()

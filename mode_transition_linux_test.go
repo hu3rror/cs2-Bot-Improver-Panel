@@ -83,10 +83,20 @@ func stopDeferredModeCS2Process(t *testing.T, cmd *exec.Cmd) {
 	}
 }
 
-func TestDeferredModeTransitionUninstallsFirstAfterCS2Exits(t *testing.T) {
+func TestDeferredModeTransitionUnlinksAfterCS2Exits(t *testing.T) {
 	a, svc, csgo, gameinfo, localConfig := newModeTransitionApp(t, "bots")
-	installed := true
-	setModeTransitionPluginState(svc, &installed)
+	a.cfg.LocalSkinsFeatureEnabled = true
+	a.cfg.LocalSkinsBotLoad = true
+	a.localSkinsFeature.Set(true)
+	a.localSkinsEnable.Set(true)
+	enabled := true
+	svc.inspectLocalSkinsFn = func(string, string) core.LocalSkinsInspection {
+		state := core.LocalSkinPluginStateStored
+		if enabled {
+			state = core.LocalSkinPluginStateEnabled
+		}
+		return core.LocalSkinsInspection{Plugin: core.LocalSkinPluginStatus{Component: core.LocalSkinPluginComponentID, State: state, Installed: true, Enabled: enabled, DefaultDisabled: true}}
+	}
 	stateDir := a.stateDir()
 	if _, err := core.SaveSkinStore(stateDir, core.EmptySkinStore()); err != nil {
 		t.Fatal(err)
@@ -110,39 +120,30 @@ func TestDeferredModeTransitionUninstallsFirstAfterCS2Exits(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	uninstallCalls := 0
+	unlinkCalls := 0
+	linkCalls := 0
 	enableCalls := 0
+	uninstallCalls := 0
+	svc.linkLocalSkinPluginFn = func(string, string) error {
+		linkCalls++
+		enabled = true
+		return nil
+	}
+	svc.unlinkLocalSkinPluginFn = func(gotCSGO, gotState string) error {
+		unlinkCalls++
+		if gotCSGO != csgo || gotState != stateDir {
+			t.Fatalf("unlink request = %q %q", gotCSGO, gotState)
+		}
+		enabled = false
+		return nil
+	}
 	svc.enableLocalSkinPluginFn = func(context.Context, core.LocalSkinPluginEnableRequest, func(int64, int64)) (core.LocalSkinPluginInstallResult, error) {
 		enableCalls++
 		return core.LocalSkinPluginInstallResult{}, nil
 	}
-	svc.uninstallLocalSkinPluginFn = func(_ context.Context, request core.LocalSkinPluginUninstallRequest, _ func(int64, int64)) (core.LocalSkinPluginUninstallResult, error) {
+	svc.uninstallLocalSkinPluginFn = func(context.Context, core.LocalSkinPluginUninstallRequest, func(int64, int64)) (core.LocalSkinPluginUninstallResult, error) {
 		uninstallCalls++
-		if request.CSGO != csgo || request.StateDir != stateDir {
-			t.Fatalf("uninstall request = %+v", request)
-		}
-		gotInfo, err := os.ReadFile(gameinfo)
-		if err != nil {
-			t.Fatal(err)
-		}
-		if !strings.Contains(string(gotInfo), "botprofile.vpk") {
-			t.Fatalf("gameinfo changed before deferred uninstall: %s", gotInfo)
-		}
-		gotLocal, err := os.ReadFile(localConfig)
-		if err != nil {
-			t.Fatal(err)
-		}
-		if !strings.Contains(string(gotLocal), "-novid -insecure") {
-			t.Fatalf("launch options changed before deferred uninstall: %s", gotLocal)
-		}
-		if a.cfg.Mode != "bots" {
-			t.Fatalf("config mode changed before deferred uninstall: %q", a.cfg.Mode)
-		}
-		installed = false
-		return core.LocalSkinPluginUninstallResult{
-			Tag:     core.LocalSkinPluginVersion,
-			Removed: []string{"addons/counterstrikesharp/plugins/InventorySimulator/InventorySimulator.dll"},
-		}, nil
+		return core.LocalSkinPluginUninstallResult{}, nil
 	}
 
 	cmd := startDeferredModeCS2Process(t)
@@ -152,8 +153,8 @@ func TestDeferredModeTransitionUninstallsFirstAfterCS2Exits(t *testing.T) {
 		t.Fatalf("click Online Mode: %v", err)
 	}
 	tt.Frame()
-	if uninstallCalls != 0 {
-		t.Fatalf("uninstall called while CS2 running: %d", uninstallCalls)
+	if unlinkCalls != 0 {
+		t.Fatalf("unlink called while CS2 running: %d", unlinkCalls)
 	}
 	if a.cfg.Mode != "bots" || a.modeIdx.Get() != 0 {
 		t.Fatalf("pending switch applied early: cfg=%q idx=%d", a.cfg.Mode, a.modeIdx.Get())
@@ -183,11 +184,8 @@ func TestDeferredModeTransitionUninstallsFirstAfterCS2Exits(t *testing.T) {
 	stopDeferredModeCS2Process(t, cmd)
 	refreshDeferredModeInUI(tt, ctx, a)
 	tt.Frame()
-	if uninstallCalls != 1 {
-		t.Fatalf("uninstall calls = %d", uninstallCalls)
-	}
-	if enableCalls != 0 {
-		t.Fatalf("enable calls = %d", enableCalls)
+	if unlinkCalls != 1 || enabled || enableCalls != 0 || uninstallCalls != 0 {
+		t.Fatalf("after exit unlink=%d enabled=%v enable=%d uninstall=%d", unlinkCalls, enabled, enableCalls, uninstallCalls)
 	}
 	gotInfo, err = os.ReadFile(gameinfo)
 	if err != nil {
@@ -213,8 +211,8 @@ func TestDeferredModeTransitionUninstallsFirstAfterCS2Exits(t *testing.T) {
 	if a.mode.Peek().Current != "online" || a.modeIdx.Get() != 0 {
 		t.Fatalf("mode=%+v modeIdx=%d", a.mode.Peek(), a.modeIdx.Get())
 	}
-	if a.localSkins.Peek().Plugin.Installed {
-		t.Fatal("local skin plugin still marked installed")
+	if !a.localSkins.Peek().Plugin.Installed || a.localSkins.Peek().Plugin.Enabled {
+		t.Fatalf("local skin plugin state installed=%v enabled=%v", a.localSkins.Peek().Plugin.Installed, a.localSkins.Peek().Plugin.Enabled)
 	}
 	storeAfter, err := os.ReadFile(core.SkinStorePath(stateDir))
 	if err != nil || !bytes.Equal(storeAfter, storeBefore) {
@@ -229,11 +227,8 @@ func TestDeferredModeTransitionUninstallsFirstAfterCS2Exits(t *testing.T) {
 		t.Fatalf("click Bot Mode: %v", err)
 	}
 	tt.Frame()
-	if enableCalls != 0 {
-		t.Fatalf("switching to Bot installed plugin: enable calls = %d", enableCalls)
-	}
-	if uninstallCalls != 1 {
-		t.Fatalf("bot switch uninstalled plugin: uninstall calls = %d", uninstallCalls)
+	if linkCalls != 1 || !enabled || enableCalls != 0 || uninstallCalls != 0 {
+		t.Fatalf("bot switch link=%d enabled=%v enable=%d uninstall=%d", linkCalls, enabled, enableCalls, uninstallCalls)
 	}
 	gotInfo, err = os.ReadFile(gameinfo)
 	if err != nil {
@@ -244,14 +239,19 @@ func TestDeferredModeTransitionUninstallsFirstAfterCS2Exits(t *testing.T) {
 	}
 }
 
-func TestDeferredModeTransitionAbortsOnUninstallFailure(t *testing.T) {
+func TestDeferredModeTransitionReportsUnlinkFailureAfterCS2Exits(t *testing.T) {
 	a, svc, _, gameinfo, localConfig := newModeTransitionApp(t, "bots")
-	installed := true
-	setModeTransitionPluginState(svc, &installed)
-	uninstallCalls := 0
-	svc.uninstallLocalSkinPluginFn = func(context.Context, core.LocalSkinPluginUninstallRequest, func(int64, int64)) (core.LocalSkinPluginUninstallResult, error) {
-		uninstallCalls++
-		return core.LocalSkinPluginUninstallResult{}, core.ErrLocalSkinUninstallCS2Running
+	a.cfg.LocalSkinsFeatureEnabled = true
+	a.cfg.LocalSkinsBotLoad = true
+	a.localSkinsFeature.Set(true)
+	a.localSkinsEnable.Set(true)
+	unlinkCalls := 0
+	svc.inspectLocalSkinsFn = func(string, string) core.LocalSkinsInspection {
+		return core.LocalSkinsInspection{Plugin: core.LocalSkinPluginStatus{Component: core.LocalSkinPluginComponentID, State: core.LocalSkinPluginStateEnabled, Installed: true, Enabled: true, DefaultDisabled: true}}
+	}
+	svc.unlinkLocalSkinPluginFn = func(string, string) error {
+		unlinkCalls++
+		return core.ErrLocalSkinLinkFailed
 	}
 
 	cmd := startDeferredModeCS2Process(t)
@@ -272,44 +272,51 @@ func TestDeferredModeTransitionAbortsOnUninstallFailure(t *testing.T) {
 	stopDeferredModeCS2Process(t, cmd)
 	refreshDeferredModeInUI(tt, ctx, a)
 	tt.Frame()
-	if uninstallCalls != 1 {
-		t.Fatalf("uninstall calls = %d", uninstallCalls)
+	if unlinkCalls != 1 {
+		t.Fatalf("unlink calls = %d", unlinkCalls)
 	}
-	if a.mode.Peek().Current != "bots" || a.modeIdx.Get() != 1 || a.cfg.Mode != "bots" {
-		t.Fatalf("mode changed after failed deferred uninstall: mode=%+v idx=%d cfg=%q", a.mode.Peek(), a.modeIdx.Get(), a.cfg.Mode)
+	if a.mode.Peek().Current != "online" || a.modeIdx.Get() != 0 || a.cfg.Mode != "online" {
+		t.Fatalf("mode after failed deferred unlink: mode=%+v idx=%d cfg=%q", a.mode.Peek(), a.modeIdx.Get(), a.cfg.Mode)
 	}
 	saved, err = core.LoadConfig(a.cfgPath)
 	if err != nil {
 		t.Fatal(err)
 	}
-	if saved.Mode != "bots" || !saved.Insecure || saved.Pending.Mode || saved.Pending.ModeTarget != "" {
-		t.Fatalf("failed deferred transition persisted config = %+v", saved)
+	if saved.Mode != "online" || saved.Insecure || saved.Pending.Mode || saved.Pending.ModeTarget != "" {
+		t.Fatalf("deferred transition persisted config = %+v", saved)
 	}
 	gotInfo, err := os.ReadFile(gameinfo)
 	if err != nil {
 		t.Fatal(err)
 	}
-	if !strings.Contains(string(gotInfo), "botprofile.vpk") {
-		t.Fatalf("gameinfo changed after failed deferred uninstall: %s", gotInfo)
+	if string(gotInfo) != modeTransitionOnlineGameInfo {
+		t.Fatalf("gameinfo after deferred unlink failure: %s", gotInfo)
 	}
 	gotLocal, err := os.ReadFile(localConfig)
 	if err != nil {
 		t.Fatal(err)
 	}
-	if !strings.Contains(string(gotLocal), "-novid -insecure") {
-		t.Fatalf("launch options changed after failed deferred uninstall: %s", gotLocal)
+	if strings.Contains(string(gotLocal), "-insecure") || !strings.Contains(string(gotLocal), "-novid") {
+		t.Fatalf("launch options after deferred unlink failure: %s", gotLocal)
 	}
-	if !tt.HasText(a.T("skins.uninstallCs2Running")) {
-		t.Fatalf("localized failure missing: %v", tt.Texts())
+	if a.localSkinsError.Peek() != a.T("skins.linkFailed") || a.notice.Peek() != a.T("skins.linkFailed") {
+		t.Fatalf("localized failure missing: error=%q notice=%q", a.localSkinsError.Peek(), a.notice.Peek())
 	}
 }
 
 func TestDeferredModeTransitionNoPendingSwitchLeavesModeUnchanged(t *testing.T) {
 	a, svc, _, gameinfo, localConfig := newModeTransitionApp(t, "bots")
-	installed := true
-	setModeTransitionPluginState(svc, &installed)
+	a.cfg.LocalSkinsFeatureEnabled = true
+	a.cfg.LocalSkinsBotLoad = true
+	a.localSkinsFeature.Set(true)
+	a.localSkinsEnable.Set(true)
+	svc.inspectLocalSkinsFn = func(string, string) core.LocalSkinsInspection {
+		return core.LocalSkinsInspection{Plugin: core.LocalSkinPluginStatus{Component: core.LocalSkinPluginComponentID, State: core.LocalSkinPluginStateEnabled, Installed: true, Enabled: true, DefaultDisabled: true}}
+	}
 	uninstallCalls := 0
 	enableCalls := 0
+	linkCalls := 0
+	unlinkCalls := 0
 	svc.uninstallLocalSkinPluginFn = func(context.Context, core.LocalSkinPluginUninstallRequest, func(int64, int64)) (core.LocalSkinPluginUninstallResult, error) {
 		uninstallCalls++
 		return core.LocalSkinPluginUninstallResult{}, errors.New("unexpected uninstall")
@@ -318,13 +325,21 @@ func TestDeferredModeTransitionNoPendingSwitchLeavesModeUnchanged(t *testing.T) 
 		enableCalls++
 		return core.LocalSkinPluginInstallResult{}, errors.New("unexpected enable")
 	}
+	svc.linkLocalSkinPluginFn = func(string, string) error {
+		linkCalls++
+		return errors.New("unexpected link")
+	}
+	svc.unlinkLocalSkinPluginFn = func(string, string) error {
+		unlinkCalls++
+		return errors.New("unexpected unlink")
+	}
 
 	cmd := startDeferredModeCS2Process(t)
 	a.refresh(false)
 	stopDeferredModeCS2Process(t, cmd)
 	a.refresh(false)
-	if uninstallCalls != 0 || enableCalls != 0 {
-		t.Fatalf("unexpected component calls: uninstall=%d enable=%d", uninstallCalls, enableCalls)
+	if uninstallCalls != 0 || enableCalls != 0 || linkCalls != 0 || unlinkCalls != 0 {
+		t.Fatalf("unexpected component calls: uninstall=%d enable=%d link=%d unlink=%d", uninstallCalls, enableCalls, linkCalls, unlinkCalls)
 	}
 	if a.mode.Peek().Current != "bots" || a.modeIdx.Get() != 1 || a.cfg.Mode != "bots" {
 		t.Fatalf("mode changed without pending switch: mode=%+v idx=%d cfg=%q", a.mode.Peek(), a.modeIdx.Get(), a.cfg.Mode)

@@ -21,9 +21,9 @@ import (
 )
 
 var (
-	ErrCS2Running                  = errors.New("close Counter-Strike 2 before installing the upstream patch")
-	ErrPatchNotCompatible          = errors.New("upstream patch is not verified for this CS2 build")
-	ErrUpstreamInstallRequiresBots = errors.New("switch to Bot mode before installing or updating the upstream patch")
+	ErrCS2Running                    = errors.New("close Counter-Strike 2 before installing the upstream patch")
+	ErrPatchNotCompatible            = errors.New("upstream patch is not verified for this CS2 build")
+	ErrBotsModeRequiresUpstreamPatch = errors.New("install the upstream patch before switching to Bot mode")
 )
 
 var upstreamCS2Running = CS2Running
@@ -566,13 +566,6 @@ func DownloadPatchArchive(ctx context.Context, entry CatalogEntry, progress func
 	return name, nil
 }
 
-func gatePatchInstallMode(csgo string) error {
-	if readMode(csgo, "", false).Current == "online" {
-		return ErrUpstreamInstallRequiresBots
-	}
-	return nil
-}
-
 func upstreamPatchCachePath(stateDir string, entry CatalogEntry) string {
 	safe := strings.Map(func(r rune) rune {
 		switch {
@@ -706,7 +699,6 @@ func loadSavedPatchSettings(stateDir, recorded string) (savedPatchSettings, bool
 		rules:         f.Rules,
 		knives:        f.Knives,
 		difficulty:    f.Difficulty,
-		mode:          ModeInfo{Current: "bots"},
 		customProfile: f.CustomProfile,
 		stateDir:      stateDir,
 		recorded:      recorded,
@@ -736,16 +728,13 @@ func InstallUpstreamPatch(ctx context.Context, csgo string, entry CatalogEntry, 
 
 func InstallUpstreamPatchWithCustom(ctx context.Context, csgo string, entry CatalogEntry, installedEntry *CatalogEntry, progress func(int64, int64), stateDir, recorded string) (PatchInstallResult, error) {
 	var result PatchInstallResult
-	if err := gateUpstreamPatchUpdate(stateDir); err != nil {
-		return result, err
-	}
 	if err := validateCatalogEntry(entry); err != nil {
 		return result, err
 	}
 	if err := preflightInstall(csgo, entry); err != nil {
 		return result, err
 	}
-	if err := gatePatchInstallMode(csgo); err != nil {
+	if err := RemoveLocalSkinPluginForUpstream(ctx, csgo, stateDir); err != nil {
 		return result, err
 	}
 	totalFiles := sumCatalogSizes(entry.Files)
@@ -775,16 +764,13 @@ func InstallPatchArchive(csgo string, entry CatalogEntry, installedEntry *Catalo
 
 func InstallPatchArchiveWithCustom(csgo string, entry CatalogEntry, installedEntry *CatalogEntry, archivePath string, progress func(int64, int64), stateDir, recorded string) (PatchInstallResult, error) {
 	var result PatchInstallResult
-	if err := gateUpstreamPatchUpdate(stateDir); err != nil {
-		return result, err
-	}
 	if err := validateCatalogEntry(entry); err != nil {
 		return result, err
 	}
 	if err := preflightInstall(csgo, entry); err != nil {
 		return result, err
 	}
-	if err := gatePatchInstallMode(csgo); err != nil {
+	if err := RemoveLocalSkinPluginForUpstream(context.Background(), csgo, stateDir); err != nil {
 		return result, err
 	}
 	total := 2 * sumCatalogSizes(entry.Files)
@@ -889,6 +875,9 @@ func installPatchArchiveCore(csgo string, entry CatalogEntry, installedEntry *Ca
 		if err != nil {
 			return result, err
 		}
+	}
+	if currentMode := ReadMode(csgo, "").Current; currentMode == "online" || currentMode == "bots" {
+		settings.mode = ModeInfo{Current: currentMode}
 	}
 	var done int64
 	err = extractCatalogArchive(archivePath, entry, stage, func(f CatalogFile) {
@@ -1342,6 +1331,11 @@ func capturePatchSettings(csgo, stateDir, recorded string) (savedPatchSettings, 
 
 func applyPatchSettings(csgo string, s savedPatchSettings, result *PatchInstallResult) error {
 	if !s.hasCfg {
+		if s.mode.Current == "online" || s.mode.Current == "bots" {
+			if err := setModeWith(csgo, s.mode.Current, false); err != nil {
+				return err
+			}
+		}
 		if s.stateDir != "" {
 			if err := reconcileCustomDifficultiesForInstall(csgo, s.stateDir, s.customActive); err != nil {
 				result.CustomDifficultyError = err

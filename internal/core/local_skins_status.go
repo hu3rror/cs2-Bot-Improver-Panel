@@ -10,6 +10,7 @@ import (
 
 const (
 	LocalSkinPluginStateNotInstalled = "not_installed"
+	LocalSkinPluginStateStored       = "stored"
 	LocalSkinPluginStateDisabled     = "disabled"
 	LocalSkinPluginStateEnabled      = "enabled"
 	LocalSkinPluginStateBroken       = "broken"
@@ -17,13 +18,14 @@ const (
 )
 
 type LocalSkinPluginStatus struct {
-	Component       string   `json:"component"`
-	State           string   `json:"state"`
-	Installed       bool     `json:"installed"`
-	Enabled         bool     `json:"enabled"`
-	DefaultDisabled bool     `json:"default_disabled"`
-	Detail          string   `json:"detail,omitempty"`
-	BrokenPaths     []string `json:"broken_paths,omitempty"`
+	Component          string   `json:"component"`
+	State              string   `json:"state"`
+	Installed          bool     `json:"installed"`
+	Enabled            bool     `json:"enabled"`
+	DefaultDisabled    bool     `json:"default_disabled"`
+	LegacyAddonsLayout bool     `json:"legacy_addons_layout,omitempty"`
+	Detail             string   `json:"detail,omitempty"`
+	BrokenPaths        []string `json:"broken_paths,omitempty"`
 }
 
 type LocalSkinsInspection struct {
@@ -101,16 +103,33 @@ func InspectLocalSkins(csgo, stateDir string) LocalSkinsInspection {
 		status.Detail = err.Error()
 	case found:
 		status.Installed = true
-		status.Enabled = manifest.Enabled
+		hiddenStore := localSkinManifestUsesHiddenStore(manifest)
+		status.LegacyAddonsLayout = !hiddenStore
+		linksActive := hiddenStore && localSkinLinksActive(csgo)
+		if hiddenStore {
+			status.Enabled = linksActive
+		} else {
+			status.Enabled = manifest.Enabled
+		}
 		if problems := localSkinManifestFileProblems(csgo, manifest); len(problems) > 0 {
-			status.Enabled = false
+			if !hiddenStore {
+				status.Enabled = false
+			}
 			status.State = LocalSkinPluginStateBroken
 			status.BrokenPaths = problems
 			status.Detail = fmt.Sprintf("Installed Local skin plugin files are missing or modified: %s. Repair or reinstall the Local skin plugin.", strings.Join(problems, ", "))
 		} else if localSkinManifestOutdated(manifest) {
-			status.Enabled = false
+			if !hiddenStore {
+				status.Enabled = false
+			}
 			status.State = LocalSkinPluginStateOutdated
 			status.Detail = localSkinOutdatedDetail(manifest)
+		} else if hiddenStore {
+			if linksActive {
+				status.State = LocalSkinPluginStateEnabled
+			} else {
+				status.State = LocalSkinPluginStateStored
+			}
 		} else if manifest.Enabled {
 			status.State = LocalSkinPluginStateEnabled
 		} else {

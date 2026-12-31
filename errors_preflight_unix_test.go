@@ -42,6 +42,9 @@ func TestLaunchOptionsPreflightUnwritableDirectoryShowsActionableDetail(t *testi
 	cfg.Language = "english"
 	cfg.SetMode("online")
 	a := newApp(filepath.Join(t.TempDir(), "config.json"), cfg)
+	a.components = &fakeUpstreamService{inspectFn: func(string, core.Catalog) core.UpstreamPatchInspection {
+		return core.UpstreamPatchInspection{Installed: core.InstalledPatch{State: core.InstalledStateInstalled, Tag: "v1.4.10"}}
+	}}
 	a.refresh(true)
 	tt := ui.NewTester(a.view, 980, 700)
 	tt.Frame()

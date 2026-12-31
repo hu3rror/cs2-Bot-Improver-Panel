@@ -24,12 +24,13 @@ var (
 var componentUninstallStepHook func(stage, rel string) error
 
 type UpstreamPatchUninstallInspection struct {
-	ManifestOwned bool     `json:"manifest_owned"`
-	Tag           string   `json:"tag"`
-	CS2Running    bool     `json:"cs2_running"`
-	Online        bool     `json:"online"`
-	Dependents    []string `json:"dependents"`
-	Eligible      bool     `json:"eligible"`
+	ManifestOwned     bool     `json:"manifest_owned"`
+	Tag               string   `json:"tag"`
+	CS2Running        bool     `json:"cs2_running"`
+	Online            bool     `json:"online"`
+	Dependents        []string `json:"dependents"`
+	LocalSkinsPresent bool     `json:"local_skins_present"`
+	Eligible          bool     `json:"eligible"`
 }
 
 type UpstreamPatchUninstallRequest struct {
@@ -90,7 +91,7 @@ func upstreamDependents(stateDir string) ([]string, error) {
 	}
 	dependents := make([]string, 0)
 	for _, m := range manifests {
-		if m.Component == UpstreamPatchComponentID {
+		if m.Component == UpstreamPatchComponentID || m.Component == LocalSkinPluginComponentID {
 			continue
 		}
 		for _, dep := range m.Dependencies {
@@ -120,6 +121,9 @@ func InspectUpstreamUninstall(csgo, stateDir string) UpstreamPatchUninstallInspe
 	}
 	dependents, depErr := upstreamDependents(stateDir)
 	inspection.Dependents = dependents
+	if _, ok, err := LoadComponentManifest(stateDir, LocalSkinPluginComponentID); err == nil && ok {
+		inspection.LocalSkinsPresent = true
+	}
 	inspection.Eligible = inspection.ManifestOwned && !inspection.CS2Running && inspection.Online && depErr == nil && len(inspection.Dependents) == 0
 	return inspection
 }
@@ -352,11 +356,16 @@ func UninstallUpstreamPatchWithProgress(ctx context.Context, csgo, stateDir stri
 		if _, ok, loadErr := LoadComponentManifest(stateDir, UpstreamPatchComponentID); loadErr != nil {
 			return result, loadErr
 		} else if ok {
+			if err := gateUpstreamUninstall(csgo, stateDir); err != nil {
+				return result, err
+			}
+			if err := RemoveLocalSkinPluginForUpstream(ctx, csgo, stateDir); err != nil {
+				return result, err
+			}
 			captured, captureErr := capturePatchSettings(csgo, stateDir, "")
 			if captureErr != nil {
 				return result, captureErr
 			}
-			captured.mode = ModeInfo{Current: "bots"}
 			saved = captured
 			saveSettings = true
 		}

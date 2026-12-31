@@ -420,5 +420,15 @@
   "skins.uninstallPreferenceAction": "Desativar a preferência de carregamento no modo Bot desinstala o plugin de skins locais e mantém o recurso de skins locais ativado. Registros de skins, o patch Upstream, o runtime compartilhado e arquivos não pertencentes são preservados.",
   "knives.info": "Escolha facas e uma tecla de gatilho. Pressione-a no jogo para soltar as facas. As alterações são salvas imediatamente no painel e nas três configurações dos bots. A associação usa subclass_create e grava mp_drop_knife_enable.",
   "skins.featureInfo": "Ative Skins locais antes de instalar o plugin de skins locais. Os registros de skins continuam editáveis.",
-  "upstream.installRequiresBots": "Switch Game mode to Play against bots before installing or updating the Upstream patch."
+  "upstream.installRequiresBots": "Switch Game mode to Play against bots before installing or updating the Upstream patch.",
+  "upstream.confirmResetsLocalSkins": "The Local skins feature will be turned off and the Local skin plugin hidden store removed. Skin records are kept.",
+  "upstream.uninstallResetsLocalSkins": "Uninstalling also turns off the Local skins feature and removes the Local skin plugin hidden store. Skin records are kept.",
+  "mode.requiresUpstreamPatch": "Install the Upstream patch before switching to Bot mode.",
+  "skins.statusStored": "Stored, not enabled in addons (not loaded in Online mode)",
+  "skins.linkCs2Running": "Close Counter-Strike 2 before changing local skin plugin links.",
+  "skins.linkConflict": "A file or folder blocks the Local skin plugin link path. Remove it and retry.",
+  "skins.linkFailed": "Could not change the Local skin plugin links. Close CS2 and retry.",
+  "skins.legacyLayoutTitle": "Old Local skin plugin layout detected",
+  "skins.legacyLayoutBody": "The Local skin plugin is installed directly in addons. Turn Enable local skins off, then on again to reinstall it in .cs2-panel-skins. The Panel does not move the old files automatically.",
+  "skins.updatePlugin": "Update plugin"
 }

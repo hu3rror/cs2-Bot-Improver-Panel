@@ -50,6 +50,9 @@ func newModeTransitionApp(t *testing.T, mode string) (*App, *fakeUpstreamService
 	cfgPath := filepath.Join(t.TempDir(), "config.json")
 	a := newApp(cfgPath, cfg)
 	svc := &fakeUpstreamService{}
+	svc.inspectFn = func(string, core.Catalog) core.UpstreamPatchInspection {
+		return core.UpstreamPatchInspection{Installed: core.InstalledPatch{State: core.InstalledStateInstalled, Tag: "v1.4.10"}}
+	}
 	a.components = svc
 	a.refresh(true)
 	return a, svc, csgo, gameinfo, localConfig
@@ -73,10 +76,20 @@ func setModeTransitionPluginState(svc *fakeUpstreamService, installed *bool) {
 	}
 }
 
-func TestOnlineModeTransitionUninstallsLocalSkinPluginBeforeSwitching(t *testing.T) {
+func TestOnlineModeTransitionUnlinksLocalSkinPluginAndKeepsStore(t *testing.T) {
 	a, svc, csgo, gameinfo, localConfig := newModeTransitionApp(t, "bots")
-	installed := true
-	setModeTransitionPluginState(svc, &installed)
+	a.cfg.LocalSkinsFeatureEnabled = true
+	a.cfg.LocalSkinsBotLoad = true
+	a.localSkinsFeature.Set(true)
+	a.localSkinsEnable.Set(true)
+	installed, enabled := true, true
+	svc.inspectLocalSkinsFn = func(string, string) core.LocalSkinsInspection {
+		state := core.LocalSkinPluginStateStored
+		if enabled {
+			state = core.LocalSkinPluginStateEnabled
+		}
+		return core.LocalSkinsInspection{Plugin: core.LocalSkinPluginStatus{Component: core.LocalSkinPluginComponentID, State: state, Installed: installed, Enabled: enabled, DefaultDisabled: true}}
+	}
 	stateDir := a.stateDir()
 	store := core.EmptySkinStore()
 	if _, err := core.SaveSkinStore(stateDir, store); err != nil {
@@ -102,36 +115,33 @@ func TestOnlineModeTransitionUninstallsLocalSkinPluginBeforeSwitching(t *testing
 		t.Fatal(err)
 	}
 
-	uninstallCalls := 0
+	unlinkCalls := 0
+	linkCalls := 0
 	enableCalls := 0
+	uninstallCalls := 0
+	svc.linkLocalSkinPluginFn = func(gotCSGO, gotState string) error {
+		linkCalls++
+		if gotCSGO != csgo || gotState != stateDir {
+			t.Fatalf("link request = %q %q", gotCSGO, gotState)
+		}
+		enabled = true
+		return nil
+	}
+	svc.unlinkLocalSkinPluginFn = func(gotCSGO, gotState string) error {
+		unlinkCalls++
+		if gotCSGO != csgo || gotState != stateDir {
+			t.Fatalf("unlink request = %q %q", gotCSGO, gotState)
+		}
+		enabled = false
+		return nil
+	}
 	svc.enableLocalSkinPluginFn = func(context.Context, core.LocalSkinPluginEnableRequest, func(int64, int64)) (core.LocalSkinPluginInstallResult, error) {
 		enableCalls++
 		return core.LocalSkinPluginInstallResult{}, nil
 	}
-	svc.uninstallLocalSkinPluginFn = func(_ context.Context, request core.LocalSkinPluginUninstallRequest, _ func(int64, int64)) (core.LocalSkinPluginUninstallResult, error) {
+	svc.uninstallLocalSkinPluginFn = func(context.Context, core.LocalSkinPluginUninstallRequest, func(int64, int64)) (core.LocalSkinPluginUninstallResult, error) {
 		uninstallCalls++
-		if request.CSGO != csgo || request.StateDir != stateDir {
-			t.Fatalf("uninstall request = %+v", request)
-		}
-		gotInfo, err := os.ReadFile(gameinfo)
-		if err != nil {
-			t.Fatal(err)
-		}
-		if !strings.Contains(string(gotInfo), "botprofile.vpk") {
-			t.Fatalf("gameinfo changed before uninstall: %s", gotInfo)
-		}
-		gotLocal, err := os.ReadFile(localConfig)
-		if err != nil {
-			t.Fatal(err)
-		}
-		if !strings.Contains(string(gotLocal), "-novid -insecure") {
-			t.Fatalf("launch options changed before uninstall: %s", gotLocal)
-		}
-		if a.cfg.Mode != "bots" {
-			t.Fatalf("config mode changed before uninstall: %q", a.cfg.Mode)
-		}
-		installed = false
-		return core.LocalSkinPluginUninstallResult{Tag: core.LocalSkinPluginVersion, Removed: []string{"addons/counterstrikesharp/plugins/InventorySimulator/InventorySimulator.dll"}}, nil
+		return core.LocalSkinPluginUninstallResult{}, nil
 	}
 
 	tt := ui.NewTester(a.view, 980, 700)
@@ -140,11 +150,8 @@ func TestOnlineModeTransitionUninstallsLocalSkinPluginBeforeSwitching(t *testing
 		t.Fatalf("click Online Mode: %v", err)
 	}
 	tt.Frame()
-	if uninstallCalls != 1 {
-		t.Fatalf("uninstall calls = %d", uninstallCalls)
-	}
-	if enableCalls != 0 {
-		t.Fatalf("enable calls = %d", enableCalls)
+	if unlinkCalls != 1 || enableCalls != 0 || uninstallCalls != 0 {
+		t.Fatalf("calls unlink=%d enable=%d uninstall=%d", unlinkCalls, enableCalls, uninstallCalls)
 	}
 	gotInfo, err := os.ReadFile(gameinfo)
 	if err != nil {
@@ -170,8 +177,8 @@ func TestOnlineModeTransitionUninstallsLocalSkinPluginBeforeSwitching(t *testing
 	if a.mode.Peek().Current != "online" || a.modeIdx.Get() != 0 {
 		t.Fatalf("mode=%+v modeIdx=%d", a.mode.Peek(), a.modeIdx.Get())
 	}
-	if a.localSkins.Peek().Plugin.Installed {
-		t.Fatal("local skin plugin still marked installed")
+	if !installed || enabled {
+		t.Fatalf("plugin after online installed=%v enabled=%v", installed, enabled)
 	}
 	storeAfter, err := os.ReadFile(core.SkinStorePath(stateDir))
 	if err != nil || !bytes.Equal(storeAfter, storeBefore) {
@@ -189,11 +196,8 @@ func TestOnlineModeTransitionUninstallsLocalSkinPluginBeforeSwitching(t *testing
 		t.Fatalf("click Bot Mode: %v", err)
 	}
 	tt.Frame()
-	if enableCalls != 0 {
-		t.Fatalf("switching to Bot installed plugin: enable calls = %d", enableCalls)
-	}
-	if uninstallCalls != 1 {
-		t.Fatalf("bot switch uninstalled plugin: uninstall calls = %d", uninstallCalls)
+	if linkCalls != 1 || enabled != true || enableCalls != 0 || uninstallCalls != 0 {
+		t.Fatalf("bot switch link=%d enabled=%v enable=%d uninstall=%d", linkCalls, enabled, enableCalls, uninstallCalls)
 	}
 	gotInfo, err = os.ReadFile(gameinfo)
 	if err != nil {
@@ -204,14 +208,20 @@ func TestOnlineModeTransitionUninstallsLocalSkinPluginBeforeSwitching(t *testing
 	}
 }
 
-func TestOnlineModeTransitionAbortsOnUninstallFailure(t *testing.T) {
-	a, svc, _, gameinfo, localConfig := newModeTransitionApp(t, "bots")
-	installed := true
-	setModeTransitionPluginState(svc, &installed)
-	uninstallCalls := 0
-	svc.uninstallLocalSkinPluginFn = func(context.Context, core.LocalSkinPluginUninstallRequest, func(int64, int64)) (core.LocalSkinPluginUninstallResult, error) {
-		uninstallCalls++
-		return core.LocalSkinPluginUninstallResult{}, core.ErrLocalSkinUninstallCS2Running
+func TestOnlineModeTransitionReportsUnlinkFailureWithoutRevertingSwitch(t *testing.T) {
+	a, svc, _, gameinfo, _ := newModeTransitionApp(t, "bots")
+	a.cfg.LocalSkinsFeatureEnabled = true
+	a.cfg.LocalSkinsBotLoad = true
+	a.localSkinsFeature.Set(true)
+	a.localSkinsEnable.Set(true)
+	enabled := true
+	svc.inspectLocalSkinsFn = func(string, string) core.LocalSkinsInspection {
+		return core.LocalSkinsInspection{Plugin: core.LocalSkinPluginStatus{Component: core.LocalSkinPluginComponentID, State: core.LocalSkinPluginStateEnabled, Installed: true, Enabled: enabled, DefaultDisabled: true}}
+	}
+	unlinkCalls := 0
+	svc.unlinkLocalSkinPluginFn = func(string, string) error {
+		unlinkCalls++
+		return core.ErrLocalSkinLinkFailed
 	}
 
 	tt := ui.NewTester(a.view, 980, 700)
@@ -220,71 +230,76 @@ func TestOnlineModeTransitionAbortsOnUninstallFailure(t *testing.T) {
 		t.Fatalf("click Online Mode: %v", err)
 	}
 	tt.Frame()
-	if uninstallCalls != 1 {
-		t.Fatalf("uninstall calls = %d", uninstallCalls)
+	if unlinkCalls != 1 {
+		t.Fatalf("unlink calls = %d", unlinkCalls)
 	}
-	if a.mode.Peek().Current != "bots" || a.modeIdx.Get() != 1 || a.cfg.Mode != "bots" {
-		t.Fatalf("mode changed: mode=%+v idx=%d cfg=%q", a.mode.Peek(), a.modeIdx.Get(), a.cfg.Mode)
+	if a.mode.Peek().Current != "online" || a.modeIdx.Get() != 0 || a.cfg.Mode != "online" {
+		t.Fatalf("mode changed after unlink failure: mode=%+v idx=%d cfg=%q", a.mode.Peek(), a.modeIdx.Get(), a.cfg.Mode)
 	}
 	saved, err := core.LoadConfig(a.cfgPath)
 	if err != nil {
 		t.Fatal(err)
 	}
-	if saved.Mode != "bots" || !saved.Insecure {
-		t.Fatalf("failed transition persisted config = %+v", saved)
+	if saved.Mode != "online" || saved.Insecure {
+		t.Fatalf("failed unlink persisted config = %+v", saved)
 	}
 	gotInfo, err := os.ReadFile(gameinfo)
 	if err != nil {
 		t.Fatal(err)
 	}
-	if !strings.Contains(string(gotInfo), "botprofile.vpk") {
-		t.Fatalf("gameinfo changed after failed uninstall: %s", gotInfo)
+	if string(gotInfo) != modeTransitionOnlineGameInfo {
+		t.Fatalf("gameinfo after unlink failure: %s", gotInfo)
 	}
-	gotLocal, err := os.ReadFile(localConfig)
-	if err != nil {
-		t.Fatal(err)
-	}
-	if !strings.Contains(string(gotLocal), "-novid -insecure") {
-		t.Fatalf("launch options changed after failed uninstall: %s", gotLocal)
-	}
-	if !tt.HasText(a.T("skins.uninstallCs2Running")) {
-		t.Fatalf("localized failure missing: %v", tt.Texts())
+	if !enabled || a.notice.Peek() != a.T("skins.linkFailed") || a.localSkinsError.Peek() != a.T("skins.linkFailed") {
+		t.Fatalf("unlink failure not reported: enabled=%v notice=%q error=%q", enabled, a.notice.Peek(), a.localSkinsError.Peek())
 	}
 }
 
-func TestOnlineModeTransitionIncompleteUninstallAbortsAndReportsResiduals(t *testing.T) {
-	a, svc, _, gameinfo, _ := newModeTransitionApp(t, "bots")
-	installed := true
-	setModeTransitionPluginState(svc, &installed)
-	const residual = "addons/plugin.dll"
-	svc.uninstallLocalSkinPluginFn = func(context.Context, core.LocalSkinPluginUninstallRequest, func(int64, int64)) (core.LocalSkinPluginUninstallResult, error) {
-		return core.LocalSkinPluginUninstallResult{Incomplete: true, Residuals: []string{residual}}, nil
+func TestOnlineModeTransitionUnlinkFailureAllowsRetry(t *testing.T) {
+	a, svc, _, _, _ := newModeTransitionApp(t, "bots")
+	a.cfg.LocalSkinsFeatureEnabled = true
+	a.cfg.LocalSkinsBotLoad = true
+	a.localSkinsFeature.Set(true)
+	a.localSkinsEnable.Set(true)
+	enabled := true
+	svc.inspectLocalSkinsFn = func(string, string) core.LocalSkinsInspection {
+		state := core.LocalSkinPluginStateStored
+		if enabled {
+			state = core.LocalSkinPluginStateEnabled
+		}
+		return core.LocalSkinsInspection{Plugin: core.LocalSkinPluginStatus{Component: core.LocalSkinPluginComponentID, State: state, Installed: true, Enabled: enabled, DefaultDisabled: true}}
 	}
-
+	unlinkCalls := 0
+	svc.unlinkLocalSkinPluginFn = func(string, string) error {
+		unlinkCalls++
+		if unlinkCalls == 1 {
+			return core.ErrLocalSkinLinkFailed
+		}
+		enabled = false
+		return nil
+	}
 	tt := ui.NewTester(a.view, 980, 700)
 	tt.Frame()
 	if err := tt.Click("Online play"); err != nil {
 		t.Fatalf("click Online Mode: %v", err)
 	}
 	tt.Frame()
-	if a.mode.Peek().Current != "bots" || a.modeIdx.Get() != 1 || a.cfg.Mode != "bots" {
-		t.Fatalf("mode changed: mode=%+v idx=%d cfg=%q", a.mode.Peek(), a.modeIdx.Get(), a.cfg.Mode)
+	if !a.localSkinsInstallFailed.Peek() {
+		t.Fatal("unlink failure not marked")
 	}
-	gotInfo, err := os.ReadFile(gameinfo)
-	if err != nil {
-		t.Fatal(err)
+	tt.Resize(1000, 1400)
+	a.page.Set(pageLocalSkins)
+	tt.Frame()
+	if !tt.HasText(a.T("skins.retryInstall")) {
+		t.Fatalf("retry control missing: %v", tt.Texts())
 	}
-	if !strings.Contains(string(gotInfo), "botprofile.vpk") {
-		t.Fatalf("gameinfo changed after incomplete uninstall: %s", gotInfo)
+	q := queueUpdates(a)
+	if err := tt.Click(a.T("skins.retryInstall")); err != nil {
+		t.Fatalf("retry unlink: %v", err)
 	}
-	want := a.Tf("skins.uninstallIncomplete", map[string]string{"paths": residual})
-	if !tt.HasText(want) {
-		t.Fatalf("incomplete notice missing: %v", tt.Texts())
-	}
-	modal := a.errorMessage()
-	if strings.Contains(modal, a.T("errcat.io")) || !strings.Contains(modal, residual) {
-		t.Fatalf("incomplete modal = %q, want residual without generic write failure", modal)
-	}
+	drainLocalSkinsFeatureUI(t, a, q, "retry unlink", func() bool {
+		return unlinkCalls == 2 && !enabled && !a.localSkinsInstallFailed.Peek() && q.pending() == 0
+	})
 }
 
 func TestOnlineModeTransitionWithoutPluginSkipsUninstall(t *testing.T) {
@@ -509,22 +524,30 @@ func TestInitialModeRadioFollowsGameInfoOverStaleConfig(t *testing.T) {
 	a := newApp(cfgPath, cfg)
 	svc := &fakeUpstreamService{}
 	enableCalls := 0
+	linkCalls := 0
 	enabled := false
+	svc.inspectFn = func(string, core.Catalog) core.UpstreamPatchInspection {
+		return core.UpstreamPatchInspection{Installed: core.InstalledPatch{State: core.InstalledStateInstalled, Tag: "v1.4.10"}}
+	}
 	svc.inspectLocalSkinsFn = func(string, string) core.LocalSkinsInspection {
-		state := core.LocalSkinPluginStateNotInstalled
+		state := core.LocalSkinPluginStateStored
 		if enabled {
 			state = core.LocalSkinPluginStateEnabled
 		}
 		return core.LocalSkinsInspection{
-			Plugin:   core.LocalSkinPluginStatus{Component: core.LocalSkinPluginComponentID, State: state, Installed: enabled, Enabled: enabled, DefaultDisabled: true},
+			Plugin:   core.LocalSkinPluginStatus{Component: core.LocalSkinPluginComponentID, State: state, Installed: true, Enabled: enabled, DefaultDisabled: true},
 			Payload:  core.LocalSkinPluginPayloadStatus{Version: core.LocalSkinPluginVersion, ChecksumStatus: core.LocalSkinPluginChecksumVerified},
 			SteamIDs: core.SteamIDDetection{Accounts: []core.SteamAccount{{SteamID64: "76561198000000001", MostRecent: true}}},
 		}
 	}
 	svc.enableLocalSkinPluginFn = func(context.Context, core.LocalSkinPluginEnableRequest, func(int64, int64)) (core.LocalSkinPluginInstallResult, error) {
 		enableCalls++
+		return core.LocalSkinPluginInstallResult{Component: core.LocalSkinPluginComponentID, Version: core.LocalSkinPluginVersion, Installed: true, Enabled: false}, nil
+	}
+	svc.linkLocalSkinPluginFn = func(string, string) error {
+		linkCalls++
 		enabled = true
-		return core.LocalSkinPluginInstallResult{Component: core.LocalSkinPluginComponentID, Version: core.LocalSkinPluginVersion, Installed: true, Enabled: true}, nil
+		return nil
 	}
 	a.components = svc
 	a.refresh(true)
@@ -564,8 +587,8 @@ func TestInitialModeRadioFollowsGameInfoOverStaleConfig(t *testing.T) {
 	if a.cfg.Mode != "bots" || a.modeIdx.Get() != 1 || a.mode.Peek().Current != "bots" {
 		t.Fatalf("explicit bot switch failed cfg=%q idx=%d mode=%+v", a.cfg.Mode, a.modeIdx.Get(), a.mode.Peek())
 	}
-	if enableCalls != 0 {
-		t.Fatalf("enable calls before bot load preference = %d", enableCalls)
+	if enableCalls != 0 || linkCalls != 0 {
+		t.Fatalf("unexpected component calls enable=%d link=%d", enableCalls, linkCalls)
 	}
 	box, ok := tt.AccessByRole(ui.RoleCheckBox, a.T("skins.enable"))
 	if !ok || box.Checked || box.Disabled {
@@ -575,8 +598,8 @@ func TestInitialModeRadioFollowsGameInfoOverStaleConfig(t *testing.T) {
 	if err := tt.Click(a.T("skins.enable")); err != nil {
 		t.Fatalf("enable bot load preference: %v", err)
 	}
-	drainLocalSkinsFeatureUI(t, a, q, "enable after bot", func() bool {
-		return enableCalls == 1 && !a.localSkinsInstalling.Peek() && a.localSkins.Peek().Plugin.Enabled && q.pending() == 0
+	drainLocalSkinsFeatureUI(t, a, q, "link after bot preference", func() bool {
+		return linkCalls == 1 && !a.localSkinsInstalling.Peek() && a.localSkins.Peek().Plugin.Enabled && q.pending() == 0
 	})
 	tt.Frame()
 	if !a.localSkinsEnable.Peek() || a.cfg.Mode != "bots" || a.mode.Peek().Current != "bots" {

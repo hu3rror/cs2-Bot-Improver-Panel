@@ -8,12 +8,12 @@ import (
 	"testing"
 )
 
-func TestLocalSkinPluginInstallWritesInventoryToPluginDefaultPath(t *testing.T) {
+func TestLocalSkinPluginInstallWritesInventoryToHiddenStoreMirrorPath(t *testing.T) {
 	csgo, stateDir := localSkinInstallFixture(t)
 	if _, err := InstallLocalSkinPlugin(context.Background(), LocalSkinPluginInstallRequest{CSGO: csgo, StateDir: stateDir}, nil); err != nil {
 		t.Fatalf("install: %v", err)
 	}
-	pluginInventory := filepath.Join(csgo, "addons", "counterstrikesharp", "configs", "plugins", "InventorySimulator", "inventories.json")
+	pluginInventory := filepath.Join(csgo, filepath.FromSlash(localSkinStoreRel(LocalSkinPluginInventoryRelPath)))
 	got, err := os.ReadFile(pluginInventory)
 	if err != nil {
 		t.Fatalf("plugin default inventories.json missing: %v", err)
@@ -64,10 +64,10 @@ func TestSaveLocalSkinStoreUpdatesPluginDefaultInventoryAndManifest(t *testing.T
 	if err != nil {
 		t.Fatal(err)
 	}
-	if manifest.GeneratedFiles[0].Path != LocalSkinPluginInventoryRelPath || manifest.GeneratedFiles[0].Size != size || manifest.GeneratedFiles[0].SHA256 != sum {
+	if manifest.GeneratedFiles[0].Path != localSkinStoreRel(LocalSkinPluginInventoryRelPath) || manifest.GeneratedFiles[0].Size != size || manifest.GeneratedFiles[0].SHA256 != sum {
 		t.Fatalf("manifest generated file = %+v, want size %d hash %s", manifest.GeneratedFiles[0], size, sum)
 	}
-	if inspection := InspectLocalSkins(csgo, stateDir); inspection.Plugin.State != LocalSkinPluginStateEnabled {
+	if inspection := InspectLocalSkins(csgo, stateDir); inspection.Plugin.State != LocalSkinPluginStateStored {
 		t.Fatalf("plugin status = %+v", inspection.Plugin)
 	}
 }

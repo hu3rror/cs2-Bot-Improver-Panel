@@ -42,6 +42,9 @@ func TestModeToggleSwitchesGameInfoAndPersistsConfig(t *testing.T) {
 	cfg.CSGOPath = csgo
 	cfg.SetMode("online")
 	a := newApp(cfgPath, cfg)
+	a.components = &fakeUpstreamService{inspectFn: func(string, core.Catalog) core.UpstreamPatchInspection {
+		return core.UpstreamPatchInspection{Installed: core.InstalledPatch{State: core.InstalledStateInstalled, Tag: "v1.4.10"}}
+	}}
 	a.refresh(true)
 	body, err := os.ReadFile(localConfig)
 	if err != nil {
@@ -164,6 +167,9 @@ func TestDeferredLaunchOptionsReapplyUsesCurrentMode(t *testing.T) {
 	cfg.CSGOPath = csgo
 	cfg.SetMode("online")
 	a := newApp(filepath.Join(t.TempDir(), "config.json"), cfg)
+	a.components = &fakeUpstreamService{inspectFn: func(string, core.Catalog) core.UpstreamPatchInspection {
+		return core.UpstreamPatchInspection{Installed: core.InstalledPatch{State: core.InstalledStateInstalled, Tag: "v1.4.10"}}
+	}}
 	a.refresh(true)
 	body, err := os.ReadFile(localConfig)
 	if err != nil {

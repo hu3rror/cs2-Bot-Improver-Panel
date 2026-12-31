@@ -2,7 +2,6 @@ package main
 
 import (
 	"context"
-	"errors"
 	"os"
 	"path/filepath"
 	"strings"
@@ -22,9 +21,13 @@ type scopedFlowState struct {
 	cs2Running           bool
 	pluginInstallErr     error
 	pluginUninstallErr   error
+	linkErr              error
+	unlinkErr            error
 	patchInstallErr      error
 	patchUninstallErr    error
 	enableCalls          int
+	linkCalls            int
+	unlinkCalls          int
 	pluginUninstallCalls int
 	patchInstallCalls    int
 	patchUninstallCalls  int
@@ -70,6 +73,7 @@ func newScopedFlowApp(t *testing.T, mode string, feature, pref bool, setup ...fu
 		t.Fatal(err)
 	}
 	a := newApp(cfgPath, cfg)
+	a.upstreamInstallPrompted = true
 	st := &scopedFlowState{}
 	entry := core.CatalogEntry{Tag: "v1.0.0", Platform: "windows"}
 	svc := &fakeUpstreamService{}
@@ -132,13 +136,31 @@ func newScopedFlowApp(t *testing.T, mode string, feature, pref bool, setup ...fu
 			return core.LocalSkinPluginInstallResult{}, st.pluginInstallErr
 		}
 		st.pluginInstalled = true
-		st.pluginEnabled = true
+		st.pluginEnabled = false
 		return core.LocalSkinPluginInstallResult{
 			Component: core.LocalSkinPluginComponentID,
 			Version:   core.LocalSkinPluginVersion,
 			Installed: true,
-			Enabled:   true,
+			Enabled:   false,
 		}, nil
+	}
+	svc.linkLocalSkinPluginFn = func(string, string) error {
+		st.linkCalls++
+		st.events = append(st.events, "plugin:link")
+		if st.linkErr != nil {
+			return st.linkErr
+		}
+		st.pluginEnabled = true
+		return nil
+	}
+	svc.unlinkLocalSkinPluginFn = func(string, string) error {
+		st.unlinkCalls++
+		st.events = append(st.events, "plugin:unlink")
+		if st.unlinkErr != nil {
+			return st.unlinkErr
+		}
+		st.pluginEnabled = false
+		return nil
 	}
 	svc.uninstallLocalSkinPluginFn = func(_ context.Context, _ core.LocalSkinPluginUninstallRequest, progress func(int64, int64)) (core.LocalSkinPluginUninstallResult, error) {
 		st.pluginUninstallCalls++
@@ -282,9 +304,12 @@ func TestPlayBotModeCheckboxTogglesPreferenceWithoutConfirmation(t *testing.T) {
 	if err := tt.Click(a.T("skins.enable")); err != nil {
 		t.Fatalf("uncheck preference: %v", err)
 	}
-	drainFlow(t, a, q, "pref off uninstalls plugin", func() bool {
-		return st.pluginUninstallCalls == 1 && !st.pluginInstalled && !a.localSkinsUninstalling.Peek() && q.pending() == 0
+	drainFlow(t, a, q, "pref off unlinks plugin", func() bool {
+		return st.unlinkCalls == 1 && st.pluginInstalled && !st.pluginEnabled && q.pending() == 0
 	})
+	if st.pluginUninstallCalls != 0 {
+		t.Fatalf("preference off uninstalled hidden store: %d", st.pluginUninstallCalls)
+	}
 	if a.localSkinsEnable.Peek() {
 		t.Fatal("preference still on after uncheck")
 	}
@@ -302,9 +327,12 @@ func TestPlayBotModeCheckboxTogglesPreferenceWithoutConfirmation(t *testing.T) {
 	if err := tt.Click(a.T("skins.enable")); err != nil {
 		t.Fatalf("recheck preference: %v", err)
 	}
-	drainFlow(t, a, q, "pref on installs plugin", func() bool {
-		return st.enableCalls == 1 && st.pluginEnabled && !a.localSkinsInstalling.Peek() && q.pending() == 0
+	drainFlow(t, a, q, "pref on links stored plugin", func() bool {
+		return st.linkCalls == 1 && st.pluginEnabled && q.pending() == 0
 	})
+	if st.enableCalls != 0 {
+		t.Fatalf("preference on reinstalled hidden store: %d", st.enableCalls)
+	}
 }
 
 func TestLocalSkinsFeatureOffUninstallsWithoutConfirmation(t *testing.T) {
@@ -331,8 +359,8 @@ func TestLocalSkinsFeatureOffUninstallsWithoutConfirmation(t *testing.T) {
 	}
 }
 
-func TestBotToOnlineUninstallsPluginAndPatch(t *testing.T) {
-	a, _, st, _, gameinfo := newScopedFlowApp(t, "bots", true, true, func(st *scopedFlowState) {
+func TestBotToOnlineUnlinksPluginAndKeepsPatch(t *testing.T) {
+	a, _, st, cfgPath, gameinfo := newScopedFlowApp(t, "bots", true, true, func(st *scopedFlowState) {
 		st.pluginInstalled = true
 		st.pluginEnabled = true
 		st.patchInstalled = true
@@ -344,11 +372,11 @@ func TestBotToOnlineUninstallsPluginAndPatch(t *testing.T) {
 	if err := tt.Click("Online play"); err != nil {
 		t.Fatalf("switch online: %v", err)
 	}
-	if st.pluginUninstallCalls != 1 || st.patchUninstallCalls != 1 {
-		t.Fatalf("uninstall calls plugin=%d patch=%d", st.pluginUninstallCalls, st.patchUninstallCalls)
+	if st.unlinkCalls != 1 || st.pluginUninstallCalls != 0 || st.patchUninstallCalls != 0 {
+		t.Fatalf("calls unlink=%d pluginUninstall=%d patchUninstall=%d", st.unlinkCalls, st.pluginUninstallCalls, st.patchUninstallCalls)
 	}
-	if st.pluginInstalled || st.patchOwned {
-		t.Fatalf("state after online plugin=%v patch=%v", st.pluginInstalled, st.patchOwned)
+	if !st.pluginInstalled || st.pluginEnabled || !st.patchOwned {
+		t.Fatalf("state after online plugin=%v enabled=%v patch=%v", st.pluginInstalled, st.pluginEnabled, st.patchOwned)
 	}
 	if got := currentGameInfoMode(t, gameinfo); got != "online" {
 		t.Fatalf("gameinfo mode = %q", got)
@@ -359,97 +387,6 @@ func TestBotToOnlineUninstallsPluginAndPatch(t *testing.T) {
 	if !a.localSkinsFeature.Peek() || !a.localSkinsEnable.Peek() {
 		t.Fatalf("feature/preference should persist: %v/%v", a.localSkinsFeature.Peek(), a.localSkinsEnable.Peek())
 	}
-}
-
-func TestBotToOnlinePatchUninstallFailureRollsBackToBot(t *testing.T) {
-	a, _, st, cfgPath, gameinfo := newScopedFlowApp(t, "bots", true, true, func(st *scopedFlowState) {
-		st.pluginInstalled = true
-		st.pluginEnabled = true
-		st.patchInstalled = true
-		st.patchOwned = true
-		st.patchUninstallErr = errors.New("patch uninstall failed")
-	})
-	a.refresh(true)
-	tt := ui.NewTester(a.view, 1000, 1200)
-	if err := tt.Click("Online play"); err != nil {
-		t.Fatalf("switch online: %v", err)
-	}
-	if a.currentMode() != "bots" {
-		t.Fatalf("mode after rollback = %q", a.currentMode())
-	}
-	if got := currentGameInfoMode(t, gameinfo); got != "bots" {
-		t.Fatalf("gameinfo after rollback = %q", got)
-	}
-	if !st.pluginInstalled || !st.patchOwned {
-		t.Fatalf("rollback did not restore plugin/patch: plugin=%v patch=%v events=%v", st.pluginInstalled, st.patchOwned, st.events)
-	}
-	if st.enableCalls == 0 {
-		t.Fatalf("plugin not reinstalled: events=%v", st.events)
-	}
-	saved, err := core.LoadConfig(cfgPath)
-	if err != nil {
-		t.Fatal(err)
-	}
-	if saved.Mode != "bots" {
-		t.Fatalf("saved mode = %q", saved.Mode)
-	}
-	if !a.errOpen.Peek() {
-		t.Fatal("error dialog not shown")
-	}
-}
-
-func TestOnlineToBotInstallsPatchAndPlugin(t *testing.T) {
-	a, _, st, cfgPath, gameinfo := newScopedFlowApp(t, "online", true, true)
-	q := queueUpdates(a)
-	a.refresh(true)
-	tt := ui.NewTester(a.view, 1000, 1200)
-	tt.Frame()
-	if err := tt.Click("Play against bots"); err != nil {
-		t.Fatalf("switch bots: %v", err)
-	}
-	drainFlow(t, a, q, "online to bot", func() bool {
-		return st.patchInstallCalls == 1 && st.enableCalls == 1 && st.patchInstalled && st.pluginEnabled && !a.modeTransitioning.Peek() && q.pending() == 0
-	})
-	if got := currentGameInfoMode(t, gameinfo); got != "bots" {
-		t.Fatalf("gameinfo mode = %q", got)
-	}
-	if a.currentMode() != "bots" {
-		t.Fatalf("mode = %q", a.currentMode())
-	}
-	if len(st.events) < 2 || st.events[0] != "patch:install" || st.events[1] != "plugin:install" {
-		t.Fatalf("events = %v", st.events)
-	}
-	saved, err := core.LoadConfig(cfgPath)
-	if err != nil {
-		t.Fatal(err)
-	}
-	if saved.Mode != "bots" {
-		t.Fatalf("saved mode = %q", saved.Mode)
-	}
-}
-
-func TestOnlineToBotRollsBackToOnlineOnPluginInstallFailure(t *testing.T) {
-	a, _, st, cfgPath, gameinfo := newScopedFlowApp(t, "online", true, true)
-	q := queueUpdates(a)
-	a.refresh(true)
-	st.pluginInstallErr = errors.New("plugin install failed")
-	tt := ui.NewTester(a.view, 1000, 1200)
-	tt.Frame()
-	if err := tt.Click("Play against bots"); err != nil {
-		t.Fatalf("switch bots: %v", err)
-	}
-	drainFlow(t, a, q, "online to bot rollback", func() bool {
-		return st.patchUninstallCalls == 1 && !a.modeTransitioning.Peek() && q.pending() == 0
-	})
-	if a.currentMode() != "online" {
-		t.Fatalf("mode after rollback = %q", a.currentMode())
-	}
-	if got := currentGameInfoMode(t, gameinfo); got != "online" {
-		t.Fatalf("gameinfo after rollback = %q", got)
-	}
-	if st.patchOwned || st.pluginInstalled {
-		t.Fatalf("rollback left components: patch=%v plugin=%v", st.patchOwned, st.pluginInstalled)
-	}
 	saved, err := core.LoadConfig(cfgPath)
 	if err != nil {
 		t.Fatal(err)
@@ -457,131 +394,217 @@ func TestOnlineToBotRollsBackToOnlineOnPluginInstallFailure(t *testing.T) {
 	if saved.Mode != "online" {
 		t.Fatalf("saved mode = %q", saved.Mode)
 	}
-	if !a.errOpen.Peek() {
-		t.Fatal("error dialog not shown")
-	}
-	tt.Frame()
-	if !tt.HasText(a.T("skins.retryInstall")) {
-		t.Fatalf("retry button missing in error dialog: %v", tt.Texts())
-	}
-	st.pluginInstallErr = nil
-	if err := tt.Click(a.T("skins.retryInstall")); err != nil {
-		t.Fatalf("retry install: %v", err)
-	}
-	drainFlow(t, a, q, "online to bot retry", func() bool {
-		return st.patchInstallCalls == 2 && st.enableCalls == 2 && st.patchInstalled && st.pluginEnabled && a.currentMode() == "bots" && !a.modeTransitioning.Peek() && !a.errOpen.Peek() && q.pending() == 0
-	})
-	if got := currentGameInfoMode(t, gameinfo); got != "bots" {
-		t.Fatalf("gameinfo after retry = %q", got)
-	}
 }
 
-func TestOnlineToBotRollbackFailureIsReported(t *testing.T) {
-	a, _, st, _, gameinfo := newScopedFlowApp(t, "online", true, true)
-	q := queueUpdates(a)
-	a.refresh(true)
-	st.pluginInstallErr = errors.New("plugin install failed")
-	st.patchUninstallErr = errors.New("rollback patch uninstall failed")
-	tt := ui.NewTester(a.view, 1000, 1200)
-	tt.Frame()
-	if err := tt.Click("Play against bots"); err != nil {
-		t.Fatalf("switch bots: %v", err)
-	}
-	drainFlow(t, a, q, "online to bot rollback failure", func() bool {
-		return st.patchUninstallCalls == 1 && !a.modeTransitioning.Peek() && q.pending() == 0
-	})
-	if a.currentMode() != "online" || currentGameInfoMode(t, gameinfo) != "online" {
-		t.Fatalf("mode after rollback = %q gameinfo = %q", a.currentMode(), currentGameInfoMode(t, gameinfo))
-	}
-	if !a.errOpen.Peek() {
-		t.Fatal("error dialog not shown")
-	}
-	detail := a.errValue.Peek().Detail
-	if !strings.Contains(detail, "plugin install failed") || !strings.Contains(detail, "rollback patch uninstall failed") {
-		t.Fatalf("rollback error dropped from detail = %q", detail)
-	}
-	tt.Frame()
-	if tt.HasText(a.T("skins.retryInstall")) {
-		t.Fatal("retry button shown when rollback failed")
-	}
-}
-
-func TestOnlineToBotRollbackReinstallsPartiallyRemovedPatchBeforePlugin(t *testing.T) {
-	a, svc, st, _, gameinfo := newScopedFlowApp(t, "bots", true, true, func(st *scopedFlowState) {
-		st.patchOwned = true
-		st.patchInstalled = true
+func TestBotToOnlineUnlinkFailureKeepsPatchAndReports(t *testing.T) {
+	a, _, st, _, gameinfo := newScopedFlowApp(t, "bots", true, true, func(st *scopedFlowState) {
 		st.pluginInstalled = true
 		st.pluginEnabled = true
-	})
-	q := queueUpdates(a)
-	a.refresh(true)
-	svc.uninstallFn = func(_ context.Context, _ core.UpstreamPatchUninstallRequest, progress func(int64, int64)) (core.UpstreamPatchUninstallResult, error) {
-		st.patchUninstallCalls++
-		st.events = append(st.events, "patch:uninstall")
-		if currentGameInfoMode(t, gameinfo) != "online" {
-			t.Fatalf("patch uninstall attempted outside online mode")
-		}
-		st.patchInstalled = false
+		st.patchInstalled = true
 		st.patchOwned = true
-		return core.UpstreamPatchUninstallResult{Incomplete: true}, nil
-	}
+		st.unlinkErr = core.ErrLocalSkinLinkFailed
+	})
+	a.refresh(true)
 	tt := ui.NewTester(a.view, 1000, 1200)
 	tt.Frame()
 	if err := tt.Click("Online play"); err != nil {
 		t.Fatalf("switch online: %v", err)
 	}
-	drainFlow(t, a, q, "online rollback partial patch", func() bool {
-		return st.patchUninstallCalls == 1 && !a.modeTransitioning.Peek() && q.pending() == 0
-	})
-	if a.currentMode() != "bots" || currentGameInfoMode(t, gameinfo) != "bots" {
-		t.Fatalf("mode after rollback = %q gameinfo = %q", a.currentMode(), currentGameInfoMode(t, gameinfo))
+	if a.currentMode() != "online" || currentGameInfoMode(t, gameinfo) != "online" {
+		t.Fatalf("mode after unlink failure = %q gameinfo = %q", a.currentMode(), currentGameInfoMode(t, gameinfo))
 	}
-	if st.patchInstallCalls != 1 || !st.patchInstalled || !st.pluginEnabled || !st.pluginInstalled {
-		t.Fatalf("rollback did not restore components: patchCalls=%d patchInstalled=%v pluginEnabled=%v pluginInstalled=%v", st.patchInstallCalls, st.patchInstalled, st.pluginEnabled, st.pluginInstalled)
+	if st.patchUninstallCalls != 0 || !st.patchOwned || !st.pluginInstalled {
+		t.Fatalf("components changed: patchUninstall=%d patch=%v plugin=%v", st.patchUninstallCalls, st.patchOwned, st.pluginInstalled)
 	}
-	if len(st.events) < 4 || st.events[0] != "plugin:uninstall" || st.events[1] != "patch:uninstall" || st.events[2] != "patch:install" || st.events[3] != "plugin:install" {
-		t.Fatalf("events = %v", st.events)
+	if !a.localSkinsInstallFailed.Peek() || a.notice.Peek() != a.T("skins.linkFailed") {
+		t.Fatalf("unlink failure not reported: failed=%v notice=%q", a.localSkinsInstallFailed.Peek(), a.notice.Peek())
 	}
 }
 
-func TestStartupReconcilesOnlineCleanupAndBotInstall(t *testing.T) {
-	t.Run("online cleanup", func(t *testing.T) {
-		a, _, st, _, gameinfo := newScopedFlowApp(t, "online", true, true)
-		q := queueUpdates(a)
+func TestOnlineToBotWithoutPatchIsBlocked(t *testing.T) {
+	a, _, st, _, gameinfo := newScopedFlowApp(t, "online", true, true, func(st *scopedFlowState) {
 		st.pluginInstalled = true
-		st.pluginEnabled = true
+		st.pluginEnabled = false
+	})
+	a.refresh(true)
+	tt := ui.NewTester(a.view, 1000, 1200)
+	tt.Frame()
+	if err := tt.Click("Play against bots"); err != nil {
+		t.Fatalf("switch bots: %v", err)
+	}
+	if a.currentMode() != "online" || currentGameInfoMode(t, gameinfo) != "online" {
+		t.Fatalf("mode changed without patch: %q gameinfo=%q", a.currentMode(), currentGameInfoMode(t, gameinfo))
+	}
+	if st.patchInstallCalls != 0 || st.enableCalls != 0 || st.linkCalls != 0 {
+		t.Fatalf("component action attempted without patch: patch=%d enable=%d link=%d", st.patchInstallCalls, st.enableCalls, st.linkCalls)
+	}
+	if !a.errOpen.Peek() {
+		t.Fatal("error dialog not shown")
+	}
+	if a.errValue.Peek().Code != "E1086" {
+		t.Fatalf("error code = %q", a.errValue.Peek().Code)
+	}
+}
+
+func TestOnlineToBotWithPatchLinksStoredPlugin(t *testing.T) {
+	a, _, st, cfgPath, gameinfo := newScopedFlowApp(t, "online", true, true, func(st *scopedFlowState) {
 		st.patchInstalled = true
 		st.patchOwned = true
-		a.refresh(true)
-		drainFlow(t, a, q, "online startup cleanup", func() bool {
-			return st.pluginUninstallCalls == 1 && st.patchUninstallCalls == 1 && !st.pluginInstalled && !st.patchOwned && q.pending() == 0
+		st.pluginInstalled = true
+		st.pluginEnabled = false
+	})
+	q := queueUpdates(a)
+	a.refresh(true)
+	tt := ui.NewTester(a.view, 1000, 1200)
+	tt.Frame()
+	if err := tt.Click("Play against bots"); err != nil {
+		t.Fatalf("switch bots: %v", err)
+	}
+	drainFlow(t, a, q, "online to bot link", func() bool {
+		return st.linkCalls == 1 && st.pluginEnabled && a.currentMode() == "bots" && !a.modeTransitioning.Peek() && q.pending() == 0
+	})
+	if got := currentGameInfoMode(t, gameinfo); got != "bots" {
+		t.Fatalf("gameinfo mode = %q", got)
+	}
+	if st.patchInstallCalls != 0 || st.enableCalls != 0 || st.pluginUninstallCalls != 0 || st.patchUninstallCalls != 0 || !st.patchOwned {
+		t.Fatalf("mode switch touched components: patchInstall=%d enable=%d patchUninstall=%d patchOwned=%v", st.patchInstallCalls, st.enableCalls, st.patchUninstallCalls, st.patchOwned)
+	}
+	saved, err := core.LoadConfig(cfgPath)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if saved.Mode != "bots" {
+		t.Fatalf("saved mode = %q", saved.Mode)
+	}
+}
+
+func TestOnlineToBotLinkFailureKeepsSwitchAndReportsRetry(t *testing.T) {
+	a, _, st, _, gameinfo := newScopedFlowApp(t, "online", true, true, func(st *scopedFlowState) {
+		st.patchInstalled = true
+		st.patchOwned = true
+		st.pluginInstalled = true
+		st.pluginEnabled = false
+		st.linkErr = core.ErrLocalSkinLinkFailed
+	})
+	q := queueUpdates(a)
+	a.refresh(true)
+	tt := ui.NewTester(a.view, 1000, 1200)
+	tt.Frame()
+	if err := tt.Click("Play against bots"); err != nil {
+		t.Fatalf("switch bots: %v", err)
+	}
+	drainFlow(t, a, q, "online to bot link error", func() bool {
+		return st.linkCalls == 1 && !a.modeTransitioning.Peek() && a.localSkinsInstallFailed.Peek() && q.pending() == 0
+	})
+	if a.currentMode() != "bots" || currentGameInfoMode(t, gameinfo) != "bots" || st.pluginEnabled {
+		t.Fatalf("mode=%q gameinfo=%q enabled=%v", a.currentMode(), currentGameInfoMode(t, gameinfo), st.pluginEnabled)
+	}
+	if a.localSkinsError.Peek() != a.T("skins.linkFailed") {
+		t.Fatalf("localized error = %q", a.localSkinsError.Peek())
+	}
+	st.linkErr = nil
+	a.retryLocalSkinsReconcile()
+	drainFlow(t, a, q, "online to bot link retry", func() bool {
+		return st.linkCalls == 2 && st.pluginEnabled && !a.localSkinsInstallFailed.Peek() && q.pending() == 0
+	})
+}
+
+func TestOnlineToBotBlockedWithoutPatchPreservesStoredPlugin(t *testing.T) {
+	a, _, st, _, gameinfo := newScopedFlowApp(t, "online", true, true, func(st *scopedFlowState) {
+		st.pluginInstalled = true
+		st.pluginEnabled = false
+	})
+	a.refresh(true)
+	tt := ui.NewTester(a.view, 1000, 1200)
+	tt.Frame()
+	if err := tt.Click("Play against bots"); err != nil {
+		t.Fatalf("switch bots: %v", err)
+	}
+	if a.currentMode() != "online" || currentGameInfoMode(t, gameinfo) != "online" {
+		t.Fatalf("mode after blocked switch = %q gameinfo=%q", a.currentMode(), currentGameInfoMode(t, gameinfo))
+	}
+	if st.patchInstallCalls != 0 || st.enableCalls != 0 || st.linkCalls != 0 || st.pluginUninstallCalls != 0 {
+		t.Fatalf("blocked switch touched components: patch=%d enable=%d link=%d uninstall=%d", st.patchInstallCalls, st.enableCalls, st.linkCalls, st.pluginUninstallCalls)
+	}
+	if !st.pluginInstalled || st.pluginEnabled {
+		t.Fatalf("stored plugin changed: installed=%v enabled=%v", st.pluginInstalled, st.pluginEnabled)
+	}
+	if !a.errOpen.Peek() {
+		t.Fatal("error dialog not shown")
+	}
+}
+
+func TestModeSwitchesKeepUpstreamPatchAcrossRounds(t *testing.T) {
+	a, _, st, _, gameinfo := newScopedFlowApp(t, "bots", true, true, func(st *scopedFlowState) {
+		st.patchInstalled = true
+		st.patchOwned = true
+		st.pluginInstalled = true
+		st.pluginEnabled = true
+	})
+	a.refresh(true)
+	tt := ui.NewTester(a.view, 1000, 1200)
+	tt.Frame()
+	if err := tt.Click("Online play"); err != nil {
+		t.Fatalf("switch online: %v", err)
+	}
+	if err := tt.Click("Play against bots"); err != nil {
+		t.Fatalf("switch bots: %v", err)
+	}
+	if currentGameInfoMode(t, gameinfo) != "bots" || a.currentMode() != "bots" {
+		t.Fatalf("mode = %q gameinfo = %q", a.currentMode(), currentGameInfoMode(t, gameinfo))
+	}
+	if st.patchInstallCalls != 0 || st.patchUninstallCalls != 0 || !st.patchOwned {
+		t.Fatalf("patch changed: install=%d uninstall=%d owned=%v", st.patchInstallCalls, st.patchUninstallCalls, st.patchOwned)
+	}
+	if st.unlinkCalls != 1 || st.linkCalls != 1 || st.enableCalls != 0 || st.pluginUninstallCalls != 0 || !st.pluginInstalled || !st.pluginEnabled {
+		t.Fatalf("plugin link cycle: unlink=%d link=%d enable=%d uninstall=%d installed=%v enabled=%v", st.unlinkCalls, st.linkCalls, st.enableCalls, st.pluginUninstallCalls, st.pluginInstalled, st.pluginEnabled)
+	}
+}
+
+func TestStartupUnlinksOnlineAndLinksBotWithoutInstallingComponents(t *testing.T) {
+	t.Run("online startup unlinks and keeps patch", func(t *testing.T) {
+		a, _, st, _, gameinfo := newScopedFlowApp(t, "online", true, true, func(st *scopedFlowState) {
+			st.pluginInstalled = true
+			st.pluginEnabled = true
+			st.patchInstalled = true
+			st.patchOwned = true
 		})
-		if currentGameInfoMode(t, gameinfo) != "online" {
-			t.Fatal("startup cleanup changed gameinfo")
+		q := queueUpdates(a)
+		a.refresh(true)
+		drainFlow(t, a, q, "online startup unlink", func() bool {
+			return st.unlinkCalls == 1 && !st.pluginEnabled && st.pluginInstalled && q.pending() == 0
+		})
+		if st.patchUninstallCalls != 0 || !st.patchOwned || currentGameInfoMode(t, gameinfo) != "online" {
+			t.Fatalf("patch=%v uninstall=%d gameinfo=%q", st.patchOwned, st.patchUninstallCalls, currentGameInfoMode(t, gameinfo))
 		}
 	})
 
-	t.Run("bot startup installs missing components", func(t *testing.T) {
-		a, _, st, _, gameinfo := newScopedFlowApp(t, "bots", true, true)
+	t.Run("bot startup links stored plugin and keeps patch", func(t *testing.T) {
+		a, _, st, _, gameinfo := newScopedFlowApp(t, "bots", true, true, func(st *scopedFlowState) {
+			st.pluginInstalled = true
+			st.pluginEnabled = false
+			st.patchInstalled = true
+			st.patchOwned = true
+		})
 		q := queueUpdates(a)
 		a.refresh(true)
-		drainFlow(t, a, q, "bot startup install", func() bool {
-			return st.patchInstallCalls == 1 && st.enableCalls == 1 && st.patchOwned && st.pluginEnabled && q.pending() == 0
+		drainFlow(t, a, q, "bot startup link", func() bool {
+			return st.linkCalls == 1 && st.pluginEnabled && q.pending() == 0
 		})
-		if currentGameInfoMode(t, gameinfo) != "bots" {
-			t.Fatal("bot startup changed gameinfo")
+		if st.patchInstallCalls != 0 || st.enableCalls != 0 || !st.patchOwned || currentGameInfoMode(t, gameinfo) != "bots" {
+			t.Fatalf("patchInstall=%d enable=%d patch=%v gameinfo=%q", st.patchInstallCalls, st.enableCalls, st.patchOwned, currentGameInfoMode(t, gameinfo))
 		}
 	})
 }
 
-func TestOnlineModeRejectsPatchInstallAndUIHidesInstall(t *testing.T) {
-	a, svc, _, _, _ := newScopedFlowApp(t, "online", false, true)
+func TestOnlineModeAllowsPatchInstallAction(t *testing.T) {
+	a, _, _, _, _ := newScopedFlowApp(t, "online", false, true)
+	a.upstreamInstallPrompted = false
 	a.refresh(true)
-	if a.upstreamActionEntry() != nil {
-		t.Fatalf("online mode still offers upstream install action")
+	if a.upstreamActionEntry() == nil {
+		t.Fatal("online mode hides upstream install action")
 	}
-	svc.installFn = func(context.Context, core.UpstreamPatchInstallRequest, func(int64, int64)) (core.PatchInstallResult, error) {
-		t.Fatal("online mode attempted upstream patch install")
-		return core.PatchInstallResult{}, nil
+	if !a.upstreamOpen.Peek() {
+		t.Fatal("startup install prompt not opened for missing patch")
 	}
 }

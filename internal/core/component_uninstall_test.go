@@ -225,7 +225,7 @@ func TestUninstallGatesOnlineRunningAndDependents(t *testing.T) {
 
 	dependent := ComponentManifest{
 		SchemaVersion: ComponentManifestVersion,
-		Component:     "local-skin-plugin",
+		Component:     "other-component",
 		Platform:      PlatformWindows,
 		Version:       "1.0.0",
 		PayloadSHA256: strings.Repeat("a", 64),
@@ -244,7 +244,7 @@ func TestUninstallGatesOnlineRunningAndDependents(t *testing.T) {
 		t.Fatal(err)
 	}
 	inspection = svc.InspectUpstreamUninstall(csgo, stateDir)
-	if len(inspection.Dependents) != 1 || inspection.Dependents[0] != "local-skin-plugin" || inspection.Eligible {
+	if len(inspection.Dependents) != 1 || inspection.Dependents[0] != "other-component" || inspection.Eligible {
 		t.Fatalf("dependent inspection = %+v", inspection)
 	}
 	if _, err := svc.UninstallUpstreamPatch(context.Background(), request, nil); !errors.Is(err, ErrComponentHasDependents) {

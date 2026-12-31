@@ -54,10 +54,6 @@ type LocalSkinPluginInstallResult struct {
 	CreatedDirectories   []string `json:"created_directories,omitempty"`
 }
 
-func LocalSkinPluginInventoryPath(csgo string) string {
-	return filepath.Join(csgo, filepath.FromSlash(LocalSkinPluginInventoryRelPath))
-}
-
 func LocalSkinRuntimeInventoryBytes(store SkinRecordStore) ([]byte, error) {
 	projection, err := ProjectSkinInventory(store)
 	if errors.Is(err, ErrNoActiveSkinRecord) {
@@ -86,7 +82,8 @@ func syncLocalSkinPluginInventory(csgo, stateDir string, store SkinRecordStore) 
 	if err != nil {
 		return err
 	}
-	if !found || !manifestOwnsGeneratedFile(manifest, LocalSkinPluginInventoryRelPath) {
+	inventoryRel := localSkinStoreRel(LocalSkinPluginInventoryRelPath)
+	if !found || !manifestOwnsGeneratedFile(manifest, inventoryRel) {
 		return nil
 	}
 	data, err := LocalSkinRuntimeInventoryBytes(store)
@@ -102,7 +99,7 @@ func syncLocalSkinPluginInventory(csgo, stateDir string, store SkinRecordStore) 
 		return err
 	}
 	for i := range manifest.GeneratedFiles {
-		if strings.EqualFold(filepath.ToSlash(manifest.GeneratedFiles[i].Path), LocalSkinPluginInventoryRelPath) {
+		if strings.EqualFold(filepath.ToSlash(manifest.GeneratedFiles[i].Path), inventoryRel) {
 			manifest.GeneratedFiles[i].Size = size
 			manifest.GeneratedFiles[i].SHA256 = sum
 		}
@@ -220,7 +217,10 @@ func preflightLocalSkinPluginInstall(csgo, stateDir string, archive []byte) ([]l
 	}
 	compatibility := InspectLocalSkinCompatibility(csgo, stateDir)
 	blocking := make([]string, 0, len(compatibility.BlockingReasons))
-	_, priorFound, priorErr := LoadComponentManifest(stateDir, LocalSkinPluginComponentID)
+	priorManifest, priorFound, priorErr := LoadComponentManifest(stateDir, LocalSkinPluginComponentID)
+	if priorFound && priorErr == nil && !localSkinManifestUsesHiddenStore(priorManifest) {
+		return nil, fmt.Errorf("%w: legacy addons plugin layout; turn Local skins off then on again", ErrLocalSkinPluginBlocked)
+	}
 	for _, reason := range compatibility.BlockingReasons {
 		if reason.Code == LocalSkinCompatibilityReasonPluginStateInvalid && priorFound && priorErr == nil {
 			continue
@@ -247,18 +247,19 @@ func preflightLocalSkinPluginInstall(csgo, stateDir string, archive []byte) ([]l
 func buildLocalSkinManifest(csgo string, files []localSkinBundleFile, generatedRel string, tx *componentTransaction, createdDirs map[string]bool) (ComponentManifest, error) {
 	owned := make([]ManifestFile, 0, len(files))
 	for _, f := range files {
-		if err := checkInstallTarget(csgo, f.Rel); err != nil {
+		storedRel := localSkinStoreRel(f.Rel)
+		if err := checkInstallTarget(csgo, storedRel); err != nil {
 			return ComponentManifest{}, err
 		}
-		target := filepath.Join(csgo, filepath.FromSlash(f.Rel))
+		target := filepath.Join(csgo, filepath.FromSlash(storedRel))
 		size, sum, err := fileChecksum(target)
 		if err != nil {
-			return ComponentManifest{}, fmt.Errorf("installed file verification failed for local skin plugin %s: %v", f.Rel, err)
+			return ComponentManifest{}, fmt.Errorf("installed file verification failed for local skin plugin %s: %v", storedRel, err)
 		}
 		if size != f.Size || sum != f.SHA256 {
-			return ComponentManifest{}, fmt.Errorf("installed file verification failed for local skin plugin %s", f.Rel)
+			return ComponentManifest{}, fmt.Errorf("installed file verification failed for local skin plugin %s", storedRel)
 		}
-		owned = append(owned, ManifestFile{Path: f.Rel, Size: size, SHA256: sum})
+		owned = append(owned, ManifestFile{Path: storedRel, Size: size, SHA256: sum})
 	}
 	generated := []ManifestFile{}
 	if err := checkInstallTarget(csgo, generatedRel); err != nil {
@@ -322,7 +323,7 @@ func buildLocalSkinManifest(csgo string, files []localSkinBundleFile, generatedR
 		CreatedDirectories: created,
 		Backups:            append([]ManifestBackup(nil), tx.backups...),
 		Dependencies:       []string{UpstreamPatchComponentID},
-		Enabled:            true,
+		Enabled:            false,
 		LegacyAdopted:      tx.hasPrior && tx.prior.LegacyAdopted,
 	}
 	if err := ValidateComponentManifest(manifest); err != nil {
@@ -360,6 +361,12 @@ func installLocalSkinPluginArchive(ctx context.Context, csgo, stateDir string, a
 	if err := ctx.Err(); err != nil {
 		return result, err
 	}
+	if err := UnlinkLocalSkinPlugin(csgo, stateDir); err != nil {
+		if errors.Is(err, ErrLocalSkinLinkCS2Running) {
+			return result, ErrLocalSkinCS2Running
+		}
+		return result, err
+	}
 	lock, err := acquireComponentLock(stateDir)
 	if err != nil {
 		return result, err
@@ -369,7 +376,7 @@ func installLocalSkinPluginArchive(ctx context.Context, csgo, stateDir string, a
 	if err != nil {
 		return result, err
 	}
-	if hasPrior && prior.Enabled && !localSkinManifestOutdated(prior) && len(prior.OwnedFiles) > 0 {
+	if hasPrior && localSkinManifestUsesHiddenStore(prior) && !localSkinManifestOutdated(prior) && len(prior.OwnedFiles) > 0 {
 		verified := true
 		for _, f := range append(append([]ManifestFile{}, prior.OwnedFiles...), prior.GeneratedFiles...) {
 			size, sum, err := fileChecksum(filepath.Join(csgo, filepath.FromSlash(f.Path)))
@@ -379,11 +386,13 @@ func installLocalSkinPluginArchive(ctx context.Context, csgo, stateDir string, a
 			}
 		}
 		if verified {
+			if err := hideLocalSkinStorePath(csgo); err != nil {
+				return result, err
+			}
 			if err := regenerateLocalSkinRuntimeInventory(csgo, stateDir); err != nil {
 				return result, err
 			}
 			result.Installed = true
-			result.Enabled = true
 			result.ManifestPath = ComponentManifestPath(stateDir, LocalSkinPluginComponentID)
 			result.RuntimeInventoryPath = LocalSkinPluginInventoryPath(csgo)
 			return result, nil
@@ -402,9 +411,10 @@ func installLocalSkinPluginArchive(ctx context.Context, csgo, stateDir string, a
 	}
 	targets := make([]string, 0, len(files)+1)
 	for _, f := range files {
-		targets = append(targets, f.Rel)
+		targets = append(targets, localSkinStoreRel(f.Rel))
 	}
-	targets = append(targets, LocalSkinPluginInventoryRelPath)
+	inventoryRel := localSkinStoreRel(LocalSkinPluginInventoryRelPath)
+	targets = append(targets, inventoryRel)
 	sort.Strings(targets)
 	if err := CheckComponentTargetOwnership(stateDir, LocalSkinPluginComponentID, targets); err != nil {
 		return result, err
@@ -438,11 +448,12 @@ func installLocalSkinPluginArchive(ctx context.Context, csgo, stateDir string, a
 		if err := ctx.Err(); err != nil {
 			return result, rollback(err)
 		}
-		if err := callLocalSkinInstallHook("write", f.Rel); err != nil {
+		storedRel := localSkinStoreRel(f.Rel)
+		if err := callLocalSkinInstallHook("write", storedRel); err != nil {
 			return result, rollback(err)
 		}
-		target := filepath.Join(csgo, filepath.FromSlash(f.Rel))
-		if err := ensureInstallDirs(csgo, path.Dir(f.Rel), createdDirs); err != nil {
+		target := filepath.Join(csgo, filepath.FromSlash(storedRel))
+		if err := ensureInstallDirs(csgo, path.Dir(storedRel), createdDirs); err != nil {
 			return result, rollback(err)
 		}
 		if err := WriteFileAtomic(target, f.Data, 0o644); err != nil {
@@ -456,10 +467,10 @@ func installLocalSkinPluginArchive(ctx context.Context, csgo, stateDir string, a
 	if upstreamCS2Running() {
 		return result, rollback(ErrLocalSkinCS2Running)
 	}
-	if err := callLocalSkinInstallHook("inventory", LocalSkinPluginInventoryRelPath); err != nil {
+	if err := callLocalSkinInstallHook("inventory", inventoryRel); err != nil {
 		return result, rollback(err)
 	}
-	if err := ensureInstallDirs(csgo, path.Dir(LocalSkinPluginInventoryRelPath), createdDirs); err != nil {
+	if err := ensureInstallDirs(csgo, path.Dir(inventoryRel), createdDirs); err != nil {
 		return result, rollback(err)
 	}
 	inventoryTarget := LocalSkinPluginInventoryPath(csgo)
@@ -470,10 +481,13 @@ func installLocalSkinPluginArchive(ctx context.Context, csgo, stateDir string, a
 	if progress != nil {
 		progress(done, total)
 	}
+	if err := hideLocalSkinStorePath(csgo); err != nil {
+		return result, rollback(err)
+	}
 	if err := callLocalSkinInstallHook("manifest", LocalSkinPluginComponentID); err != nil {
 		return result, rollback(err)
 	}
-	manifest, err := buildLocalSkinManifest(csgo, files, LocalSkinPluginInventoryRelPath, tx, createdDirs)
+	manifest, err := buildLocalSkinManifest(csgo, files, inventoryRel, tx, createdDirs)
 	if err != nil {
 		return result, rollback(err)
 	}
@@ -485,7 +499,6 @@ func installLocalSkinPluginArchive(ctx context.Context, csgo, stateDir string, a
 	}
 	tx.finish()
 	result.Installed = true
-	result.Enabled = true
 	result.ManifestPath = ComponentManifestPath(stateDir, LocalSkinPluginComponentID)
 	result.RuntimeInventoryPath = inventoryTarget
 	result.CreatedDirectories = append([]string(nil), manifest.CreatedDirectories...)

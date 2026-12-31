@@ -20,8 +20,8 @@ func (a *App) localSkinsPluginStatusText() string {
 	switch plugin.State {
 	case core.LocalSkinPluginStateEnabled:
 		return a.T("skins.statusEnabled")
-	case core.LocalSkinPluginStateDisabled:
-		return a.T("skins.statusDisabled")
+	case core.LocalSkinPluginStateStored, core.LocalSkinPluginStateDisabled:
+		return a.T("skins.statusStored")
 	case core.LocalSkinPluginStateBroken:
 		return a.T("skins.statusBroken")
 	case core.LocalSkinPluginStateOutdated:
@@ -352,10 +352,35 @@ func (a *App) refreshLocalSkins(syncForm bool) {
 	a.localSkinsStore.Set(store)
 	a.localSkinsSelection.Set(selection)
 	a.syncLocalSkinsSignals()
+	a.maybePromptLegacyLocalSkinsLayout()
 	if syncForm {
 		a.localSkinsManual.Set(store.ManualSteamID)
 		a.loadLocalSkinsSlotForm()
 	}
+}
+
+func (a *App) maybePromptLegacyLocalSkinsLayout() {
+	if a.localSkinsLegacyLayoutShown || a.firstRun.Peek() {
+		return
+	}
+	if !a.localSkins.Peek().Plugin.LegacyAddonsLayout {
+		return
+	}
+	a.localSkinsLegacyLayoutShown = true
+	a.localSkinsLegacyLayoutOpen.Set(true)
+}
+
+func (a *App) localSkinsLegacyLayoutDialog() {
+	ui.Dialog(a.localSkinsLegacyLayoutOpen, func(panel ui.Element) {
+		dialogColumn(panel, 520, currentTheme().Space(3)).Children(func() {
+			ui.Text(a.T("skins.legacyLayoutTitle")).Style(titleStyle())
+			ui.Text(a.T("skins.legacyLayoutBody"))
+			ui.Row().Style(s.Align(s.Center)).Children(func() {
+				ui.Box().Style(s.Grow(1))
+				ui.PrimaryButton(a.T("common.ok")).OnClick(func() { a.localSkinsLegacyLayoutOpen.Set(false) })
+			})
+		})
+	})
 }
 
 func (a *App) selectLocalSkinsAccount(id string) {
@@ -686,6 +711,19 @@ func (a *App) localSkinsPluginCard() {
 		ui.Row().Style(s.Gap(currentTheme().Space(2)), s.Align(s.Center)).Children(func() {
 			ui.Text(a.T("skins.status")).Style(s.Of(smallStyle(), s.TextColor(s.Palette.TextMuted)))
 			ui.Text(a.localSkinsPluginStatusText())
+		})
+		ui.Show(func() bool { return a.localSkins.Get().Plugin.LegacyAddonsLayout }, func() {
+			ui.Text(a.T("skins.legacyLayoutBody")).Style(s.Of(smallStyle(), s.TextColor(s.Palette.Warning)))
+		})
+		ui.Show(func() bool {
+			plugin := a.localSkins.Get().Plugin
+			return a.localSkinsFeature.Get() && !plugin.LegacyAddonsLayout && (plugin.State == core.LocalSkinPluginStateOutdated || plugin.State == core.LocalSkinPluginStateBroken)
+		}, func() {
+			ui.Row().Style(s.Gap(currentTheme().Space(2)), s.Align(s.Center)).Children(func() {
+				ui.PrimaryButton(a.T("skins.updatePlugin")).Disabled(func() bool {
+					return a.localSkinsCS2Running() || a.localSkinsInstalling.Get() || a.localSkinsUninstalling.Get() || a.modeTransitioning.Get()
+				}).OnClick(func() { a.enableLocalSkinPlugin() })
+			})
 		})
 		ui.Show(func() bool {
 			return a.currentMode() == "bots" && a.localSkinsFeature.Get() && a.localSkinsEnable.Get() && !a.localSkins.Get().Plugin.Installed

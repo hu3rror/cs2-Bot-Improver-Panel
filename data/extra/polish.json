@@ -420,5 +420,15 @@
   "skins.uninstallPreferenceAction": "Wyłączenie preferencji ładowania w trybie Bot odinstaluje lokalną wtyczkę skinów, pozostawiając funkcję lokalnych skinów włączoną. Rekordy skinów, łata Upstream, wspólny runtime i pliki niezarządzane zostaną zachowane.",
   "knives.info": "Wybierz noże i klawisz wyzwalacza. Naciśnij go w grze, aby upuścić noże. Zmiany są od razu zapisywane w panelu i we wszystkich trzech konfiguracjach botów. Powiązanie używa subclass_create i zapisuje mp_drop_knife_enable.",
   "skins.featureInfo": "Włącz Lokalne skiny przed instalacją lokalnej wtyczki skinów. Rekordy skinów pozostają edytowalne.",
-  "upstream.installRequiresBots": "Switch Game mode to Play against bots before installing or updating the Upstream patch."
+  "upstream.installRequiresBots": "Switch Game mode to Play against bots before installing or updating the Upstream patch.",
+  "upstream.confirmResetsLocalSkins": "The Local skins feature will be turned off and the Local skin plugin hidden store removed. Skin records are kept.",
+  "upstream.uninstallResetsLocalSkins": "Uninstalling also turns off the Local skins feature and removes the Local skin plugin hidden store. Skin records are kept.",
+  "mode.requiresUpstreamPatch": "Install the Upstream patch before switching to Bot mode.",
+  "skins.statusStored": "Stored, not enabled in addons (not loaded in Online mode)",
+  "skins.linkCs2Running": "Close Counter-Strike 2 before changing local skin plugin links.",
+  "skins.linkConflict": "A file or folder blocks the Local skin plugin link path. Remove it and retry.",
+  "skins.linkFailed": "Could not change the Local skin plugin links. Close CS2 and retry.",
+  "skins.legacyLayoutTitle": "Old Local skin plugin layout detected",
+  "skins.legacyLayoutBody": "The Local skin plugin is installed directly in addons. Turn Enable local skins off, then on again to reinstall it in .cs2-panel-skins. The Panel does not move the old files automatically.",
+  "skins.updatePlugin": "Update plugin"
 }

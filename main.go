@@ -88,6 +88,9 @@ type App struct {
 	localSkinsLegacyError       *ui.Signal[string]
 	localSkinsMigrating         *ui.Signal[bool]
 	localSkinsMigrationProgress *ui.Signal[float64]
+	localSkinsLegacyLayoutOpen  *ui.Signal[bool]
+	localSkinsLegacyLayoutShown bool
+	upstreamInstallPrompted     bool
 	updateInfo                  *ui.Signal[*panelUpdate]
 	updateOpen                  *ui.Signal[bool]
 	updating                    *ui.Signal[bool]
@@ -268,6 +271,7 @@ func newApp(cfgPath string, cfg core.Config) *App {
 		localSkinsLegacyError:       ui.NewSignal(""),
 		localSkinsMigrating:         ui.NewSignal(false),
 		localSkinsMigrationProgress: ui.NewSignal(-1.0),
+		localSkinsLegacyLayoutOpen:  ui.NewSignal(false),
 		updateInfo:                  ui.NewSignal[*panelUpdate](nil),
 		updateOpen:                  ui.NewSignal(false),
 		updating:                    ui.NewSignal(false),
@@ -516,6 +520,7 @@ func (a *App) refresh(full bool) {
 	if reconcileErr != nil {
 		a.fail(reconcileErr)
 	}
+	a.maybePromptUpstreamInstall()
 }
 
 func (a *App) setItems(items core.BotItemsState) {
@@ -711,7 +716,7 @@ func (a *App) clearError() {
 func (a *App) errorMessage() string {
 	e := a.errValue.Get()
 	switch e.Code {
-	case "E1014", "E1048", "E1070", "E1075", "E1085":
+	case "E1014", "E1048", "E1070", "E1075", "E1086", "E1087", "E1088", "E1089", "E1090":
 		return a.errTextMsg(e.Detail)
 	}
 	if e.CustomOutcome != "" {
@@ -775,12 +780,18 @@ func (a *App) errTextMsg(msg string) string {
 		return a.T("skins.errorLocked")
 	case "close Counter-Strike 2 before uninstalling the local skin plugin":
 		return a.T("skins.uninstallCs2Running")
-	case "remove the local skin plugin before updating the upstream patch":
-		return a.T("upstream.updateBlockedLocalSkin")
+	case "close Counter-Strike 2 before changing local skin plugin links":
+		return a.T("skins.linkCs2Running")
+	case "local skin plugin link path is occupied":
+		return a.T("skins.linkConflict")
+	case "local skin plugin link failed":
+		return a.T("skins.linkFailed")
+	case "local skin plugin uses legacy addons layout":
+		return a.T("skins.legacyLayoutBody")
+	case "install the upstream patch before switching to Bot mode":
+		return a.T("mode.requiresUpstreamPatch")
 	case "switch to Online mode before uninstalling the upstream patch":
 		return a.T("upstream.uninstallRequiresOnline") + " " + a.T("upstream.uninstallManualSwitch")
-	case core.ErrUpstreamInstallRequiresBots.Error():
-		return a.T("upstream.installRequiresBots")
 	}
 	value := func(prefix string) (string, bool) {
 		if !strings.HasPrefix(msg, prefix) {
@@ -1427,4 +1438,6 @@ func (a *App) setLanguage(code string) {
 	if a.tray != nil {
 		a.tray.SetMenu(a.trayMenu())
 	}
+	a.maybePromptLegacyLocalSkinsLayout()
+	a.maybePromptUpstreamInstall()
 }
