@@ -157,6 +157,143 @@ func TestLocalSkinsInstallRetryReconcilesPlugin(t *testing.T) {
 	}
 }
 
+func TestLocalSkinsBrokenUnlinkFailureReportsLocalizedError(t *testing.T) {
+	a, tt, svc, _, _ := localSkinsPluginTestFixture(t, "bots")
+	a.localSkinsFeature.Set(true)
+	svc.inspectLocalSkinsFn = func(string, string) core.LocalSkinsInspection {
+		return core.LocalSkinsInspection{
+			Plugin: core.LocalSkinPluginStatus{
+				Component:       core.LocalSkinPluginComponentID,
+				State:           core.LocalSkinPluginStateBroken,
+				Installed:       true,
+				Enabled:         true,
+				LinksPresent:    true,
+				DefaultDisabled: true,
+			},
+			Payload: core.LocalSkinPluginPayloadStatus{Version: core.LocalSkinPluginVersion, ChecksumStatus: core.LocalSkinPluginChecksumVerified},
+			Compatibility: core.LocalSkinCompatibilityStatus{
+				Compatible:   true,
+				Dependencies: core.LocalSkinDependencyStatus{UpstreamPatchInstalled: true, RuntimeInstalled: true},
+			},
+		}
+	}
+	svc.unlinkLocalSkinPluginFn = func(string, string) error { return core.ErrLocalSkinLinkFailed }
+	a.reconcileLocalSkinsState()
+	tt.Frame()
+	if !a.localSkinsInstallFailed.Peek() || a.localSkinsError.Peek() != a.T("skins.linkFailed") {
+		t.Fatalf("broken unlink error not reported: failed=%v error=%q", a.localSkinsInstallFailed.Peek(), a.localSkinsError.Peek())
+	}
+}
+
+func TestLocalSkinsPartialLinksUnlinkedWhenBotLoadOff(t *testing.T) {
+	a, tt, svc, _, _ := localSkinsPluginTestFixture(t, "online")
+	a.localSkinsFeature.Set(true)
+	svc.inspectLocalSkinsFn = func(string, string) core.LocalSkinsInspection {
+		return core.LocalSkinsInspection{
+			Plugin: core.LocalSkinPluginStatus{
+				Component:       core.LocalSkinPluginComponentID,
+				State:           core.LocalSkinPluginStateStored,
+				Installed:       true,
+				Enabled:         false,
+				LinksPresent:    true,
+				DefaultDisabled: true,
+			},
+			Payload: core.LocalSkinPluginPayloadStatus{Version: core.LocalSkinPluginVersion, ChecksumStatus: core.LocalSkinPluginChecksumVerified},
+			Compatibility: core.LocalSkinCompatibilityStatus{
+				Compatible:   true,
+				Dependencies: core.LocalSkinDependencyStatus{UpstreamPatchInstalled: true, RuntimeInstalled: true},
+			},
+		}
+	}
+	unlinked := 0
+	svc.unlinkLocalSkinPluginFn = func(string, string) error {
+		unlinked++
+		return nil
+	}
+	a.reconcileLocalSkinsState()
+	tt.Frame()
+	if unlinked != 1 {
+		t.Fatalf("partial link unlink calls = %d, want 1", unlinked)
+	}
+}
+
+func TestLocalSkinsLinkConflictMessageIsDistinctFromGenericFailure(t *testing.T) {
+	a := newApp(filepath.Join(t.TempDir(), "config.json"), core.DefaultConfig())
+	if got := a.localSkinsInstallErrorText(core.ErrLocalSkinLinkConflict); got != a.T("skins.linkConflict") {
+		t.Fatalf("conflict message = %q", got)
+	}
+	if got := a.localSkinsInstallErrorText(core.ErrLocalSkinLinkFailed); got != a.T("skins.linkFailed") {
+		t.Fatalf("generic link message = %q", got)
+	}
+}
+
+func TestLocalSkinsUpdatePluginButtonRepairsOutdatedPlugin(t *testing.T) {
+	a, tt, svc, calls, _ := localSkinsPluginTestFixture(t, "bots")
+	a.localSkinsFeature.Set(true)
+	svc.inspectLocalSkinsFn = func(string, string) core.LocalSkinsInspection {
+		state := core.LocalSkinPluginStateOutdated
+		enabled := false
+		if *calls > 0 {
+			state = core.LocalSkinPluginStateEnabled
+			enabled = true
+		}
+		return core.LocalSkinsInspection{
+			Plugin: core.LocalSkinPluginStatus{
+				Component:       core.LocalSkinPluginComponentID,
+				State:           state,
+				Installed:       true,
+				Enabled:         enabled,
+				DefaultDisabled: true,
+			},
+			Payload: core.LocalSkinPluginPayloadStatus{Version: core.LocalSkinPluginVersion, ChecksumStatus: core.LocalSkinPluginChecksumVerified},
+			Compatibility: core.LocalSkinCompatibilityStatus{
+				Compatible:   true,
+				Dependencies: core.LocalSkinDependencyStatus{UpstreamPatchInstalled: true, RuntimeInstalled: true},
+			},
+		}
+	}
+	a.refreshLocalSkins(false)
+	tt.Frame()
+	if _, ok := tt.AccessByRole(ui.RoleButton, a.T("skins.updatePlugin")); !ok {
+		t.Fatalf("update button missing: %v", tt.Texts())
+	}
+	q := queueUpdates(a)
+	if err := tt.Click(a.T("skins.updatePlugin")); err != nil {
+		t.Fatalf("click update plugin: %v", err)
+	}
+	drainLocalSkinsFeatureUI(t, a, q, "update outdated plugin", func() bool {
+		return *calls == 1 && !a.localSkinsInstalling.Peek() && q.pending() == 0
+	})
+}
+
+func TestLocalSkinsLegacyLayoutPromptAndDisabledStatus(t *testing.T) {
+	a, tt, svc, _, _ := localSkinsPluginTestFixture(t, "bots")
+	svc.inspectLocalSkinsFn = func(string, string) core.LocalSkinsInspection {
+		return core.LocalSkinsInspection{
+			Plugin: core.LocalSkinPluginStatus{
+				Component:          core.LocalSkinPluginComponentID,
+				State:              core.LocalSkinPluginStateDisabled,
+				Installed:          true,
+				DefaultDisabled:    true,
+				LegacyAddonsLayout: true,
+			},
+			Payload: core.LocalSkinPluginPayloadStatus{Version: core.LocalSkinPluginVersion, ChecksumStatus: core.LocalSkinPluginChecksumVerified},
+			Compatibility: core.LocalSkinCompatibilityStatus{
+				Compatible:   true,
+				Dependencies: core.LocalSkinDependencyStatus{UpstreamPatchInstalled: true, RuntimeInstalled: true},
+			},
+		}
+	}
+	a.refreshLocalSkins(false)
+	tt.Frame()
+	if !tt.HasText(a.T("skins.legacyLayoutTitle")) {
+		t.Fatalf("legacy layout prompt missing: %v", tt.Texts())
+	}
+	if !tt.HasText(a.T("skins.statusDisabled")) {
+		t.Fatalf("legacy disabled status missing: %v", tt.Texts())
+	}
+}
+
 func TestLocalSkinsPageShowsVACAndThirdPartyNotice(t *testing.T) {
 	a, tt, _, _, _ := localSkinsPluginTestFixture(t, "bots")
 	if !tt.HasText(a.T("skins.vacNotice")) {

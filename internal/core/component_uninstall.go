@@ -6,6 +6,7 @@ import (
 	"encoding/hex"
 	"errors"
 	"fmt"
+	"log"
 	"os"
 	"path"
 	"path/filepath"
@@ -121,7 +122,10 @@ func InspectUpstreamUninstall(csgo, stateDir string) UpstreamPatchUninstallInspe
 	}
 	dependents, depErr := upstreamDependents(stateDir)
 	inspection.Dependents = dependents
-	if _, ok, err := LoadComponentManifest(stateDir, LocalSkinPluginComponentID); err == nil && ok {
+	if _, ok, err := LoadComponentManifest(stateDir, LocalSkinPluginComponentID); err != nil {
+		log.Printf("inspect local skin manifest for upstream uninstall: %v", err)
+		inspection.LocalSkinsPresent = true
+	} else if ok {
 		inspection.LocalSkinsPresent = true
 	}
 	inspection.Eligible = inspection.ManifestOwned && !inspection.CS2Running && inspection.Online && depErr == nil && len(inspection.Dependents) == 0

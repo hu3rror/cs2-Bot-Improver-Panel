@@ -4,8 +4,12 @@ import (
 	"bytes"
 	"context"
 	"errors"
+	"net/http"
+	"net/http/httptest"
 	"os"
 	"path/filepath"
+	"runtime"
+	"strings"
 	"testing"
 )
 
@@ -43,6 +47,13 @@ func TestLocalSkinPluginLinksExposeHiddenStoreAndUnlinkKeepsStore(t *testing.T) 
 	}
 	if !bytes.Equal(hiddenFile, linkedFile) {
 		t.Fatal("linked gamedata differs from hidden store")
+	}
+	gamedataInfo, err := os.Lstat(filepath.Join(csgo, filepath.FromSlash(LocalSkinPluginGamedataRel)))
+	if err != nil {
+		t.Fatal(err)
+	}
+	if runtime.GOOS != "windows" && gamedataInfo.Mode()&os.ModeSymlink == 0 {
+		t.Fatalf("gamedata link mode = %v, want symlink", gamedataInfo.Mode())
 	}
 	inventory, err := os.ReadFile(LocalSkinPluginInventoryPath(csgo))
 	if err != nil {
@@ -113,6 +124,80 @@ func TestLocalSkinPluginLinkConflictCleansPartialLinks(t *testing.T) {
 	}
 	if got := InspectLocalSkins(csgo, stateDir).Plugin; got.State != LocalSkinPluginStateStored || got.Enabled {
 		t.Fatalf("status after conflict = %+v", got)
+	}
+}
+
+func TestLocalSkinPluginLegacyLayoutIsDetectedAndRejected(t *testing.T) {
+	csgo, stateDir := localSkinInstallFixture(t)
+	if _, err := InstallLocalSkinPlugin(context.Background(), LocalSkinPluginInstallRequest{CSGO: csgo, StateDir: stateDir}, nil); err != nil {
+		t.Fatalf("install: %v", err)
+	}
+	manifest, found, err := LoadComponentManifest(stateDir, LocalSkinPluginComponentID)
+	if err != nil || !found {
+		t.Fatalf("manifest found=%v err=%v", found, err)
+	}
+	prefix := LocalSkinPluginStoreRelPath + "/"
+	for _, files := range [][]ManifestFile{manifest.OwnedFiles, manifest.GeneratedFiles} {
+		for i := range files {
+			rel := strings.TrimPrefix(files[i].Path, prefix)
+			src := filepath.Join(csgo, filepath.FromSlash(files[i].Path))
+			dst := filepath.Join(csgo, filepath.FromSlash(rel))
+			if err := os.MkdirAll(filepath.Dir(dst), 0o755); err != nil {
+				t.Fatal(err)
+			}
+			if err := os.Rename(src, dst); err != nil {
+				t.Fatal(err)
+			}
+			files[i].Path = rel
+		}
+	}
+	manifest.Enabled = false
+	if err := SaveComponentManifest(stateDir, manifest); err != nil {
+		t.Fatal(err)
+	}
+	if err := os.RemoveAll(filepath.Join(csgo, LocalSkinPluginStoreRelPath)); err != nil {
+		t.Fatal(err)
+	}
+	got := InspectLocalSkins(csgo, stateDir).Plugin
+	if !got.Installed || !got.LegacyAddonsLayout || got.State != LocalSkinPluginStateDisabled {
+		t.Fatalf("legacy status = %+v", got)
+	}
+	if err := LinkLocalSkinPlugin(csgo, stateDir); !errors.Is(err, ErrLocalSkinLegacyLayout) {
+		t.Fatalf("link error = %v", err)
+	}
+	if _, err := InstallLocalSkinPlugin(context.Background(), LocalSkinPluginInstallRequest{CSGO: csgo, StateDir: stateDir}, nil); !errors.Is(err, ErrLocalSkinPluginBlocked) {
+		t.Fatalf("install error = %v", err)
+	}
+}
+
+func TestUpstreamPatchArchiveFailurePreservesLocalSkinHiddenStore(t *testing.T) {
+	csgo, stateDir := localSkinInstallFixture(t)
+	if _, err := InstallLocalSkinPlugin(context.Background(), LocalSkinPluginInstallRequest{CSGO: csgo, StateDir: stateDir}, nil); err != nil {
+		t.Fatalf("install local skin: %v", err)
+	}
+	if err := os.Remove(ComponentManifestPath(stateDir, UpstreamPatchComponentID)); err != nil && !errors.Is(err, os.ErrNotExist) {
+		t.Fatal(err)
+	}
+	entry, _ := installTestArchive(t, csgo, "v1.4.10", testInstallPayload())
+	if _, err := InstallPatchArchiveWithCustom(csgo, entry, nil, filepath.Join(t.TempDir(), "missing.zip"), nil, stateDir, ""); err == nil {
+		t.Fatal("install with missing archive succeeded")
+	}
+	if _, ok, err := LoadComponentManifest(stateDir, LocalSkinPluginComponentID); err != nil || !ok {
+		t.Fatalf("local skin manifest after archive failure: ok=%v err=%v", ok, err)
+	}
+	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		http.Error(w, "download failed", http.StatusBadGateway)
+	}))
+	defer srv.Close()
+	entry.Asset.URL = srv.URL + "/patch.zip"
+	if _, err := InstallUpstreamPatchWithCustom(context.Background(), csgo, entry, nil, nil, stateDir, ""); err == nil {
+		t.Fatal("install with failing download succeeded")
+	}
+	if _, ok, err := LoadComponentManifest(stateDir, LocalSkinPluginComponentID); err != nil || !ok {
+		t.Fatalf("local skin manifest after download failure: ok=%v err=%v", ok, err)
+	}
+	if got := InspectLocalSkins(csgo, stateDir).Plugin; got.State != LocalSkinPluginStateStored {
+		t.Fatalf("local skin status after upstream failures = %+v", got)
 	}
 }
 

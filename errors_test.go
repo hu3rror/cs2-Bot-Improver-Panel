@@ -206,6 +206,7 @@ func TestErrorModalLocalizesModeRequiresUpstreamAndSkinLinkErrors(t *testing.T) 
 		{core.ErrLocalSkinLinkCS2Running, "E1087", "io", "skins.linkCs2Running"},
 		{core.ErrLocalSkinLinkConflict, "E1088", "io", "skins.linkConflict"},
 		{core.ErrLocalSkinLinkFailed, "E1089", "io", "skins.linkFailed"},
+		{core.ErrLocalSkinNotInstalled, "E1091", "config", "skins.errorInstallFailed"},
 	}
 	for _, tc := range cases {
 		a, tt := errorModalApp(t, "schinese")

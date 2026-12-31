@@ -716,7 +716,7 @@ func (a *App) clearError() {
 func (a *App) errorMessage() string {
 	e := a.errValue.Get()
 	switch e.Code {
-	case "E1014", "E1048", "E1070", "E1075", "E1086", "E1087", "E1088", "E1089", "E1090":
+	case "E1014", "E1048", "E1070", "E1075", "E1086", "E1087", "E1088", "E1089", "E1090", "E1091":
 		return a.errTextMsg(e.Detail)
 	}
 	if e.CustomOutcome != "" {
@@ -788,6 +788,8 @@ func (a *App) errTextMsg(msg string) string {
 		return a.T("skins.linkFailed")
 	case "local skin plugin uses legacy addons layout":
 		return a.T("skins.legacyLayoutBody")
+	case "local skin plugin is not installed":
+		return a.T("skins.errorInstallFailed")
 	case "install the upstream patch before switching to Bot mode":
 		return a.T("mode.requiresUpstreamPatch")
 	case "switch to Online mode before uninstalling the upstream patch":

@@ -3,6 +3,7 @@
 package core
 
 import (
+	"os"
 	"os/exec"
 	"path/filepath"
 	"syscall"
@@ -14,6 +15,10 @@ func createLocalSkinDirLink(linkPath, targetPath string) error {
 	cmd := exec.Command("cmd.exe", "/c", "mklink", "/J", linkPath, targetPath)
 	cmd.SysProcAttr = &syscall.SysProcAttr{HideWindow: true}
 	return cmd.Run()
+}
+
+func createLocalSkinFileLink(linkPath, targetPath string) error {
+	return os.Link(targetPath, linkPath)
 }
 
 func localSkinPathIsLinkObject(path string) bool {

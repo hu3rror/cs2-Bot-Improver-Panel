@@ -114,6 +114,7 @@ var errorRules = []errorRule{
 	{"local skin plugin link path is occupied", "E1088", "io"},
 	{"local skin plugin link failed", "E1089", "io"},
 	{"local skin plugin uses legacy addons layout", "E1090", "config"},
+	{"local skin plugin is not installed", "E1091", "config"},
 }
 
 func classifyError(err error) appError {

@@ -22,6 +22,7 @@ type LocalSkinPluginStatus struct {
 	State              string   `json:"state"`
 	Installed          bool     `json:"installed"`
 	Enabled            bool     `json:"enabled"`
+	LinksPresent       bool     `json:"links_present,omitempty"`
 	DefaultDisabled    bool     `json:"default_disabled"`
 	LegacyAddonsLayout bool     `json:"legacy_addons_layout,omitempty"`
 	Detail             string   `json:"detail,omitempty"`
@@ -108,6 +109,7 @@ func InspectLocalSkins(csgo, stateDir string) LocalSkinsInspection {
 		linksActive := hiddenStore && localSkinLinksActive(csgo)
 		if hiddenStore {
 			status.Enabled = linksActive
+			status.LinksPresent = localSkinLinksPresent(csgo, manifest)
 		} else {
 			status.Enabled = manifest.Enabled
 		}

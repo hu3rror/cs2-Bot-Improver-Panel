@@ -122,6 +122,29 @@ func TestUpstreamUninstallPatchCheckButtonAndGates(t *testing.T) {
 	}
 }
 
+func TestUpstreamUninstallConfirmationShowsLocalSkinsResetNotice(t *testing.T) {
+	csgo := writeUpstreamTestCS2Tree(t, "27459479")
+	svc := &fakeUpstreamService{}
+	svc.inspectUninstallFn = func(string, string) core.UpstreamPatchUninstallInspection {
+		return core.UpstreamPatchUninstallInspection{
+			ManifestOwned:     true,
+			Tag:               "v1.4.10",
+			Online:            true,
+			Eligible:          true,
+			LocalSkinsPresent: true,
+		}
+	}
+	a, tt := upstreamTestApp(t, &fakeUpdateService{}, svc, csgo)
+	openPatchCheckDialog(t, tt)
+	if err := tt.Click(a.T("upstream.uninstall")); err != nil {
+		t.Fatalf("click uninstall: %v", err)
+	}
+	tt.Frame()
+	if !tt.HasText(a.T("upstream.uninstallResetsLocalSkins")) {
+		t.Fatalf("local skins reset notice missing: %v", tt.Texts())
+	}
+}
+
 func TestUpstreamUninstallHiddenWithoutManifestOwnership(t *testing.T) {
 	csgo := writeUpstreamTestCS2Tree(t, "27459479")
 	svc := &fakeUpstreamService{}

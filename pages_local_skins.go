@@ -20,7 +20,12 @@ func (a *App) localSkinsPluginStatusText() string {
 	switch plugin.State {
 	case core.LocalSkinPluginStateEnabled:
 		return a.T("skins.statusEnabled")
-	case core.LocalSkinPluginStateStored, core.LocalSkinPluginStateDisabled:
+	case core.LocalSkinPluginStateStored:
+		return a.T("skins.statusStored")
+	case core.LocalSkinPluginStateDisabled:
+		if plugin.LegacyAddonsLayout {
+			return a.T("skins.statusDisabled")
+		}
 		return a.T("skins.statusStored")
 	case core.LocalSkinPluginStateBroken:
 		return a.T("skins.statusBroken")

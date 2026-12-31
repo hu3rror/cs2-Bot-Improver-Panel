@@ -106,11 +106,18 @@ func (a *App) reconcileLocalSkinsState() {
 		return
 	}
 	if plugin.State == core.LocalSkinPluginStateBroken {
-		if plugin.Enabled && !a.localSkinsCS2Running() {
-			if err := a.unlinkLocalSkinPluginSync(csgo); err == nil {
-				a.refreshLocalSkins(false)
-			}
+		if !plugin.Enabled && !plugin.LinksPresent {
+			return
 		}
+		if a.localSkinsCS2Running() {
+			a.localSkinsReconcileDeferred = true
+			return
+		}
+		if err := a.unlinkLocalSkinPluginSync(csgo); err != nil {
+			a.modeScopedError(err)
+			return
+		}
+		a.refreshLocalSkins(false)
 		return
 	}
 	desiredLinked := pref && mode == "bots"
@@ -131,17 +138,18 @@ func (a *App) reconcileLocalSkinsState() {
 		a.refreshLocalSkins(false)
 		return
 	}
-	if plugin.Enabled {
-		if a.localSkinsCS2Running() {
-			a.localSkinsReconcileDeferred = true
-			return
-		}
-		if err := a.unlinkLocalSkinPluginSync(csgo); err != nil {
-			a.modeScopedError(err)
-			return
-		}
-		a.refreshLocalSkins(false)
+	if !plugin.Enabled && !plugin.LinksPresent {
+		return
 	}
+	if a.localSkinsCS2Running() {
+		a.localSkinsReconcileDeferred = true
+		return
+	}
+	if err := a.unlinkLocalSkinPluginSync(csgo); err != nil {
+		a.modeScopedError(err)
+		return
+	}
+	a.refreshLocalSkins(false)
 }
 
 func (a *App) enableLocalSkinPlugin() {
@@ -206,7 +214,9 @@ func (a *App) localSkinsInstallErrorText(err error) string {
 		return a.T("skins.errorBlocked")
 	case errors.Is(err, core.ErrLocalSkinLinkCS2Running):
 		return a.T("skins.linkCs2Running")
-	case errors.Is(err, core.ErrLocalSkinLinkConflict), errors.Is(err, core.ErrLocalSkinLinkFailed):
+	case errors.Is(err, core.ErrLocalSkinLinkConflict):
+		return a.T("skins.linkConflict")
+	case errors.Is(err, core.ErrLocalSkinLinkFailed):
 		return a.T("skins.linkFailed")
 	case errors.Is(err, core.ErrComponentLocked):
 		return a.T("skins.errorLocked")

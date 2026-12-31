@@ -21,6 +21,7 @@ var (
 	ErrLocalSkinLinkConflict   = errors.New("local skin plugin link path is occupied")
 	ErrLocalSkinLinkFailed     = errors.New("local skin plugin link failed")
 	ErrLocalSkinLegacyLayout   = errors.New("local skin plugin uses legacy addons layout")
+	ErrLocalSkinNotInstalled   = errors.New("local skin plugin is not installed")
 )
 
 type localSkinLinkSpec struct {
@@ -81,6 +82,17 @@ func localSkinLinksActive(csgo string) bool {
 	return true
 }
 
+func localSkinLinksPresent(csgo string, manifest ComponentManifest) bool {
+	for _, spec := range localSkinLinkSpecs() {
+		linkPath := filepath.Join(csgo, filepath.FromSlash(spec.LinkRel))
+		targetPath := filepath.Join(csgo, filepath.FromSlash(spec.TargetRel))
+		if localSkinPathLinked(linkPath, targetPath) || localSkinPathIsLinkObject(linkPath) || localSkinLinkMatchesManifest(csgo, manifest, spec) {
+			return true
+		}
+	}
+	return false
+}
+
 func localSkinLinkMatchesManifest(csgo string, manifest ComponentManifest, spec localSkinLinkSpec) bool {
 	linkPath := filepath.Join(csgo, filepath.FromSlash(spec.LinkRel))
 	targetPath := filepath.Join(csgo, filepath.FromSlash(spec.TargetRel))
@@ -121,7 +133,7 @@ func LinkLocalSkinPlugin(csgo, stateDir string) error {
 		return err
 	}
 	if !found {
-		return errors.New("local skin plugin is not installed")
+		return ErrLocalSkinNotInstalled
 	}
 	if !localSkinManifestUsesHiddenStore(manifest) {
 		return ErrLocalSkinLegacyLayout
@@ -136,7 +148,7 @@ func LinkLocalSkinPlugin(csgo, stateDir string) error {
 		return err
 	}
 	if !found {
-		return errors.New("local skin plugin is not installed")
+		return ErrLocalSkinNotInstalled
 	}
 	if !localSkinManifestUsesHiddenStore(manifest) {
 		return ErrLocalSkinLegacyLayout
@@ -146,11 +158,20 @@ func LinkLocalSkinPlugin(csgo, stateDir string) error {
 	}
 	createdLinks := make([]string, 0, len(localSkinLinkSpecs()))
 	createdDirs := map[string]bool{}
-	cleanup := func() {
+	cleanup := func() error {
+		var errs []error
 		for i := len(createdLinks) - 1; i >= 0; i-- {
-			_ = os.Remove(createdLinks[i])
+			if err := os.Remove(createdLinks[i]); err != nil && !errors.Is(err, os.ErrNotExist) {
+				errs = append(errs, fmt.Errorf("remove created link %s: %w", createdLinks[i], err))
+			}
 		}
-		_ = removeTrackedDirs(createdDirs)
+		if err := removeTrackedDirs(createdDirs); err != nil {
+			errs = append(errs, fmt.Errorf("remove created directories: %w", err))
+		}
+		return errors.Join(errs...)
+	}
+	fail := func(cause error) error {
+		return errors.Join(cause, cleanup())
 	}
 	for _, spec := range localSkinLinkSpecs() {
 		linkPath := filepath.Join(csgo, filepath.FromSlash(spec.LinkRel))
@@ -161,42 +182,35 @@ func LinkLocalSkinPlugin(csgo, stateDir string) error {
 			}
 			if localSkinPathIsLinkObject(linkPath) {
 				if err := os.Remove(linkPath); err != nil {
-					cleanup()
-					return fmt.Errorf("%w: %s: %v", ErrLocalSkinLinkFailed, spec.LinkRel, err)
+					return fail(fmt.Errorf("%w: %s: %v", ErrLocalSkinLinkFailed, spec.LinkRel, err))
 				}
 			} else {
-				cleanup()
-				return fmt.Errorf("%w: %s", ErrLocalSkinLinkConflict, spec.LinkRel)
+				return fail(fmt.Errorf("%w: %s", ErrLocalSkinLinkConflict, spec.LinkRel))
 			}
 		} else if !errors.Is(err, os.ErrNotExist) {
-			cleanup()
-			return fmt.Errorf("%w: %s: %v", ErrLocalSkinLinkFailed, spec.LinkRel, err)
+			return fail(fmt.Errorf("%w: %s: %v", ErrLocalSkinLinkFailed, spec.LinkRel, err))
 		}
 		if err := mkdirAllTracked(csgo, path.Dir(spec.LinkRel), createdDirs); err != nil {
-			cleanup()
-			return fmt.Errorf("%w: %s: %v", ErrLocalSkinLinkFailed, spec.LinkRel, err)
+			return fail(fmt.Errorf("%w: %s: %v", ErrLocalSkinLinkFailed, spec.LinkRel, err))
 		}
 		var linkErr error
 		if spec.Dir {
 			linkErr = createLocalSkinDirLink(linkPath, targetPath)
 		} else {
-			linkErr = os.Link(targetPath, linkPath)
+			linkErr = createLocalSkinFileLink(linkPath, targetPath)
 		}
 		if linkErr != nil {
-			cleanup()
-			return fmt.Errorf("%w: %s: %v", ErrLocalSkinLinkFailed, spec.LinkRel, linkErr)
+			return fail(fmt.Errorf("%w: %s: %v", ErrLocalSkinLinkFailed, spec.LinkRel, linkErr))
 		}
 		createdLinks = append(createdLinks, linkPath)
 	}
 	if err := hideLocalSkinStorePath(csgo); err != nil {
-		cleanup()
-		return fmt.Errorf("%w: %v", ErrLocalSkinLinkFailed, err)
+		return fail(fmt.Errorf("%w: %v", ErrLocalSkinLinkFailed, err))
 	}
 	if !manifest.Enabled {
 		manifest.Enabled = true
 		if err := SaveComponentManifest(stateDir, manifest); err != nil {
-			cleanup()
-			return fmt.Errorf("%w: %v", ErrLocalSkinLinkFailed, err)
+			return fail(fmt.Errorf("%w: %v", ErrLocalSkinLinkFailed, err))
 		}
 	}
 	return nil

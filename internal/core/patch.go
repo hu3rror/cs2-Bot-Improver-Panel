@@ -734,9 +734,6 @@ func InstallUpstreamPatchWithCustom(ctx context.Context, csgo string, entry Cata
 	if err := preflightInstall(csgo, entry); err != nil {
 		return result, err
 	}
-	if err := RemoveLocalSkinPluginForUpstream(ctx, csgo, stateDir); err != nil {
-		return result, err
-	}
 	totalFiles := sumCatalogSizes(entry.Files)
 	total := entry.Asset.Size + 2*totalFiles
 	download := func(done, _ int64) {
@@ -768,9 +765,6 @@ func InstallPatchArchiveWithCustom(csgo string, entry CatalogEntry, installedEnt
 		return result, err
 	}
 	if err := preflightInstall(csgo, entry); err != nil {
-		return result, err
-	}
-	if err := RemoveLocalSkinPluginForUpstream(context.Background(), csgo, stateDir); err != nil {
 		return result, err
 	}
 	total := 2 * sumCatalogSizes(entry.Files)
@@ -903,6 +897,9 @@ func installPatchArchiveCore(csgo string, entry CatalogEntry, installedEntry *Ca
 	}
 	plannedDirs, err := plannedInstallDirs(csgo, relList)
 	if err != nil {
+		return result, err
+	}
+	if err := RemoveLocalSkinPluginForUpstream(context.Background(), csgo, stateDir); err != nil {
 		return result, err
 	}
 	createdDirs := map[string]bool{}
