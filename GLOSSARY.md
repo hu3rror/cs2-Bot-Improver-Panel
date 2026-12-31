@@ -64,21 +64,33 @@ _Avoid_: User-edited file, changed config
 A zip archive of the **Locally modified patch files** saved before an **Upstream patch** installation overwrites them.
 _Avoid_: Patch backup, user backup, config backup
 
+**Local skin plugin hidden store**:
+The `csgo/.cs2-panel-skins` directory that holds the bundled **Local skin plugin** files and its generated `inventories.json` in mirrored `addons` relative paths. It exists while the **Local skins feature** is on and remains after **Local skin plugin links** are removed in Online mode.
+_Avoid_: Plugin cache, plugin backup
+
+**Local skin plugin links**:
+Filesystem links that expose the **Local skin plugin hidden store** under `csgo/addons`. The panel creates them only when the **Local skins feature** and **Local skins bot load preference** are on and the current mode is Bot.
+_Avoid_: Plugin mapping, shortcut
+
 **Local skin plugin lifecycle state**:
-The state of the bundled **Local skin plugin** installation: `not_installed`, `disabled`, `enabled`, `outdated`, or `broken`. `outdated` means the installed component manifest version, tag, or payload SHA256 differs from the bundled payload. Enabling an `outdated` plugin repairs and upgrades it through the normal component transaction with backups.
+The state of the bundled **Local skin plugin**: `not_installed`, `stored`, `enabled`, `outdated`, or `broken`. `stored` means the **Local skin plugin hidden store** exists without **Local skin plugin links** and displays "已存储、未在 addons 启用（online 模式不加载）" in Online mode; `enabled` means the hidden store and links are active in Bot mode; `outdated` means the hidden store differs from the bundled payload; `broken` means hidden store files are missing or modified.
 _Avoid_: Stale plugin, old plugin version
 
 **Local skins feature**:
-The persisted user-facing switch for local skin support (Chinese UI labels 开启/关闭, English UI label `Enable local skins`; config `local_skins_feature_enabled`, default off). It is separate from **Local skin plugin lifecycle state**. Turning the feature off turns the **Local skins bot load preference** off and uninstalls the plugin while preserving skin records, **Upstream patch** files, and shared runtime. Turning the feature on resets the **Local skins bot load preference** to on.
+The persisted user-facing switch for local skin support (Chinese UI labels 开启/关闭, English UI label `Enable local skins`; config `local_skins_feature_enabled`, default off). It is separate from **Local skin plugin lifecycle state**. Turning the feature off turns the **Local skins bot load preference** off, removes **Local skin plugin links** and the **Local skin plugin hidden store**, and preserves skin records, **Upstream patch** files, and shared runtime; turning the feature on resets the preference to on and installs the hidden store without links in Online mode. Installing, updating, or uninstalling the **Upstream patch** also turns the feature off and removes the hidden store while preserving skin records.
 _Avoid_: Plugin enabled, plugin state
 
 **Local skins bot load preference**:
-The persisted intent to load the local skin plugin in Bot mode (Chinese UI labels 启用/停用, English UI label `Enable local skins in Bot mode`; config `local_skins_bot_load`, default on). The plugin is desired loaded only when the feature is on, the current mode is Bot, and this preference is on; the plugin is installed or uninstalled to match that state with no separate user install action. Turning the preference off preserves skin records, **Upstream patch** files, and shared runtime.
+The persisted intent to link the local skin plugin in Bot mode (Chinese UI labels 启用/停用, English UI label `Enable local skins in Bot mode`; config `local_skins_bot_load`, default on). The plugin is linked only when the feature is on, the current mode is Bot, and this preference is on, with no separate user install action. Turning the preference off removes **Local skin plugin links** and preserves the **Local skin plugin hidden store**, skin records, **Upstream patch** files, and shared runtime.
 _Avoid_: Plugin enabled, enable local skin plugin
 
-**Mode-scoped installation**:
-The rule that the **Upstream patch** and **Local skin plugin** exist in the game directory only in Bot mode: switching to Online uninstalls them, and switching to Bot reinstalls the patch and, when the **Local skins feature** and **Local skins bot load preference** are on, the plugin. A failed install or uninstall leaves the previous mode in place.
-_Avoid_: Mode sync, auto install
+**Mode switch**:
+The Online/Bot switch that edits only `csgo/gameinfo.gi`: Online removes the Bot search paths, and Bot adds them. It blocks switching to Bot while no **Upstream patch** is installed and never installs, updates, or uninstalls the **Upstream patch**.
+_Avoid_: Mode-scoped installation, mode sync
+
+**Legacy local skin plugin layout**:
+The old layout where **Local skin plugin** files live directly in `csgo/addons`. The panel does not migrate it automatically; it asks the user to turn the **Local skins feature** off and on, and switching to Online removes only legacy plugin files and turns the feature off while preserving skin records and **Upstream patch** files.
+_Avoid_: Migrated plugin, old plugin install
 
 **Legacy adoption**:
 The transient compatibility flow that snapshots legacy **Upstream patch** files, writes an adopted component manifest with `LegacyAdopted=true`, and immediately uninstalls the legacy patch. The panel does not expose a persistent `adopted` lifecycle state or UI state because the adopted manifest is removed before the operation returns.
