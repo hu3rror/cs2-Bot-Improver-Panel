@@ -266,6 +266,31 @@ func TestLocalSkinsUpdatePluginButtonRepairsOutdatedPlugin(t *testing.T) {
 	})
 }
 
+func TestLocalSkinsBrokenStatusShowsUpdateRepairButton(t *testing.T) {
+	a, tt, svc, _, _ := localSkinsPluginTestFixture(t, "bots")
+	a.localSkinsFeature.Set(true)
+	svc.inspectLocalSkinsFn = func(string, string) core.LocalSkinsInspection {
+		return core.LocalSkinsInspection{
+			Plugin: core.LocalSkinPluginStatus{
+				Component:       core.LocalSkinPluginComponentID,
+				State:           core.LocalSkinPluginStateBroken,
+				Installed:       true,
+				DefaultDisabled: true,
+			},
+			Payload: core.LocalSkinPluginPayloadStatus{Version: core.LocalSkinPluginVersion, ChecksumStatus: core.LocalSkinPluginChecksumVerified},
+			Compatibility: core.LocalSkinCompatibilityStatus{
+				Compatible:   true,
+				Dependencies: core.LocalSkinDependencyStatus{UpstreamPatchInstalled: true, RuntimeInstalled: true},
+			},
+		}
+	}
+	a.refreshLocalSkins(false)
+	tt.Frame()
+	if _, ok := tt.AccessByRole(ui.RoleButton, a.T("skins.updatePlugin")); !ok {
+		t.Fatalf("broken update repair button missing: %v", tt.Texts())
+	}
+}
+
 func TestLocalSkinsLegacyLayoutPromptAndDisabledStatus(t *testing.T) {
 	a, tt, svc, _, _ := localSkinsPluginTestFixture(t, "bots")
 	svc.inspectLocalSkinsFn = func(string, string) core.LocalSkinsInspection {

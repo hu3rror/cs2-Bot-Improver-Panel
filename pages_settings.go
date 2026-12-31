@@ -87,9 +87,6 @@ func (a *App) settingsMaintenanceCard() {
 			}
 		})
 		ui.Row().Style(s.Gap(currentTheme().Space(2)), s.Align(s.Center)).Children(func() {
-			ui.Show(func() bool { return a.upstreamActionEntry() != nil }, func() {
-				ui.PrimaryButton(func() string { return a.upstreamActionLabel() }).OnClick(func() { a.openUpstreamInstall(a.upstreamActionEntry()) })
-			})
 			ui.Show(func() bool {
 				return a.upstreamAdoptionCheck.Get().LegacyDetected && !a.upstreamAdoptionCheck.Get().ManifestOwned
 			}, func() {

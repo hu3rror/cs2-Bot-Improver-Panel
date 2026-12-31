@@ -89,7 +89,7 @@ The Online/Bot switch that edits only `csgo/gameinfo.gi`: Online removes the Bot
 _Avoid_: Mode-scoped installation, mode sync
 
 **Legacy local skin plugin layout**:
-The old layout where **Local skin plugin** files live directly in `csgo/addons`. The panel does not migrate it automatically; it asks the user to turn the **Local skins feature** off and on, and switching to Online removes only legacy plugin files and turns the feature off while preserving skin records and **Upstream patch** files.
+The old layout where **Local skin plugin** files live directly in `csgo/addons`. The panel does not migrate it automatically; it asks the user to turn the **Local skins feature** off and on, and switching to Online or starting with the feature off removes only legacy plugin files and turns the feature off while preserving skin records and **Upstream patch** files.
 _Avoid_: Migrated plugin, old plugin install
 
 **Legacy adoption**:

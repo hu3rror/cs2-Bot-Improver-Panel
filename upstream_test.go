@@ -359,6 +359,12 @@ func loadUpstreamCatalog(t *testing.T, a *App, q *uiQueue, svc *fakeUpstreamServ
 	q.drain()
 }
 
+func openPatchCheckWindow(t *testing.T, a *App, tt *ui.Tester) {
+	t.Helper()
+	a.patchOpen.Set(true)
+	tt.Frame()
+}
+
 func TestUpstreamInstallActionUsesExplicitUpstreamService(t *testing.T) {
 	csgo := writeUpstreamTestCS2Tree(t, "27459479")
 	entry := upstreamTestEntry(t, "v1.4.10", "27459479", "marker-v1")
@@ -372,6 +378,7 @@ func TestUpstreamInstallActionUsesExplicitUpstreamService(t *testing.T) {
 	q := queueUpdates(a)
 	loadUpstreamCatalog(t, a, q, installer)
 	showSettingsPage(t, a, tt)
+	openPatchCheckWindow(t, a, tt)
 	if _, ok := tt.AccessByRole(ui.RoleButton, a.Tf("upstream.install", map[string]string{"tag": "v1.4.10"})); !ok {
 		t.Fatalf("install action missing with explicit upstream service: %v", tt.AccessAll())
 	}
@@ -382,6 +389,7 @@ func TestUpstreamInstallActionUsesExplicitUpstreamService(t *testing.T) {
 	without.components = nil
 	without.refresh(true)
 	showSettingsPage(t, without, tt2)
+	openPatchCheckWindow(t, without, tt2)
 	if _, ok := tt2.AccessByRole(ui.RoleButton, without.Tf("upstream.install", map[string]string{"tag": "v1.4.10"})); ok {
 		t.Fatalf("install action shown without upstream service: %v", tt2.AccessAll())
 	}
@@ -404,6 +412,7 @@ func TestUpstreamInstallUsesExplicitUpstreamService(t *testing.T) {
 	q := queueUpdates(a)
 	loadUpstreamCatalog(t, a, q, installer)
 	showSettingsPage(t, a, tt)
+	openPatchCheckWindow(t, a, tt)
 	if err := tt.Click(a.Tf("upstream.install", map[string]string{"tag": "v1.4.10"})); err != nil {
 		t.Fatalf("click install: %v", err)
 	}
@@ -477,6 +486,7 @@ func TestUpstreamPatchStatesAndActionVisibility(t *testing.T) {
 		if !tt.HasText(a.Tf("upstream.verified", map[string]string{"tag": "v1.4.10"})) {
 			t.Fatalf("verified state missing: %v", tt.Texts())
 		}
+		openPatchCheckWindow(t, a, tt)
 		if _, ok := tt.AccessByRole(ui.RoleButton, a.Tf("upstream.install", map[string]string{"tag": "v1.4.10"})); !ok {
 			t.Fatalf("install action missing: %v", tt.AccessAll())
 		}
@@ -495,6 +505,7 @@ func TestUpstreamPatchStatesAndActionVisibility(t *testing.T) {
 		if !tt.HasText(a.Tf("upstream.installed", map[string]string{"tag": "v1.4.10"})) {
 			t.Fatalf("installed state missing: %v", tt.Texts())
 		}
+		openPatchCheckWindow(t, a, tt)
 		if _, ok := tt.AccessByRole(ui.RoleButton, a.Tf("upstream.install", map[string]string{"tag": "v1.4.10"})); ok {
 			t.Fatalf("install action shown for installed tag: %v", tt.AccessAll())
 		}
@@ -535,6 +546,7 @@ func TestUpstreamPatchStatesAndActionVisibility(t *testing.T) {
 		if !tt.HasText(a.Tf("upstream.verified", map[string]string{"tag": "v1.4.11"})) {
 			t.Fatalf("verified newest tag missing: %v", tt.Texts())
 		}
+		openPatchCheckWindow(t, a, tt)
 		if _, ok := tt.AccessByRole(ui.RoleButton, a.Tf("upstream.update", map[string]string{"tag": "v1.4.11"})); !ok {
 			t.Fatalf("update action missing: %v", tt.AccessAll())
 		}
@@ -578,6 +590,89 @@ func TestUpstreamPatchStatesAndActionVisibility(t *testing.T) {
 	})
 }
 
+func TestUpstreamActionOnlyInPatchCheckWindow(t *testing.T) {
+	csgo := writeUpstreamTestCS2Tree(t, "27459479")
+	entry := upstreamTestEntry(t, "v1.4.10", "27459479", "marker-v1")
+	svc := &fakeUpstreamService{catalog: upstreamTestCatalog(t, entry), latestTag: "v1.4.10"}
+	a, tt := upstreamTestApp(t, &fakeUpdateService{}, svc, csgo)
+	q := queueUpdates(a)
+	loadUpstreamCatalog(t, a, q, svc)
+	label := a.Tf("upstream.install", map[string]string{"tag": "v1.4.10"})
+
+	showSettingsPage(t, a, tt)
+	if _, ok := tt.AccessByRole(ui.RoleButton, label); ok {
+		t.Fatalf("install action shown on Settings: %v", tt.AccessAll())
+	}
+	if err := tt.Click(a.T("nav.play")); err != nil {
+		t.Fatalf("open Play: %v", err)
+	}
+	tt.Frame()
+	if _, ok := tt.AccessByRole(ui.RoleButton, label); ok {
+		t.Fatalf("install action shown on Play: %v", tt.AccessAll())
+	}
+	openPatchCheckWindow(t, a, tt)
+	if _, ok := tt.AccessByRole(ui.RoleButton, label); !ok {
+		t.Fatalf("install action missing from patch check window: %v", tt.AccessAll())
+	}
+}
+
+func TestUpstreamPatchFailureFeatureSyncUsesLocalSkinPresence(t *testing.T) {
+	csgo := writeUpstreamTestCS2Tree(t, "27459479")
+	entry := upstreamTestEntry(t, "v1.4.10", "27459479", "marker-v1")
+	present := true
+	svc := &fakeUpstreamService{
+		catalog:   upstreamTestCatalog(t, entry),
+		latestTag: "v1.4.10",
+		installFn: func(context.Context, core.UpstreamPatchInstallRequest, func(int64, int64)) (core.PatchInstallResult, error) {
+			return core.PatchInstallResult{}, errors.New("install failed")
+		},
+	}
+	svc.inspectLocalSkinsFn = func(string, string) core.LocalSkinsInspection {
+		return core.LocalSkinsInspection{
+			Plugin: core.LocalSkinPluginStatus{
+				Component: core.LocalSkinPluginComponentID,
+				State:     core.LocalSkinPluginStateStored,
+				Installed: present,
+			},
+		}
+	}
+	a, tt := upstreamTestApp(t, &fakeUpdateService{}, svc, csgo)
+	a.localSkinsFeature.Set(true)
+	a.localSkinsEnable.Set(true)
+	a.syncLocalSkinsSignals()
+	a.saveConfig()
+	q := queueUpdates(a)
+	loadUpstreamCatalog(t, a, q, svc)
+	label := a.Tf("upstream.install", map[string]string{"tag": "v1.4.10"})
+	openPatchCheckWindow(t, a, tt)
+	if err := tt.Click(label); err != nil {
+		t.Fatalf("click install: %v", err)
+	}
+	tt.Frame()
+	if err := tt.Click(a.T("upstream.confirmButton")); err != nil {
+		t.Fatalf("confirm first failure: %v", err)
+	}
+	waitFor(t, "first upstream failure UI", func() bool { return q.pending() > 0 })
+	q.drain()
+	if !a.localSkinsFeature.Peek() || !a.localSkinsEnable.Peek() {
+		t.Fatalf("feature cleared while plugin present: feature=%v pref=%v", a.localSkinsFeature.Peek(), a.localSkinsEnable.Peek())
+	}
+	present = false
+	openPatchCheckWindow(t, a, tt)
+	if err := tt.Click(label); err != nil {
+		t.Fatalf("click install again: %v", err)
+	}
+	tt.Frame()
+	if err := tt.Click(a.T("upstream.confirmButton")); err != nil {
+		t.Fatalf("confirm second failure: %v", err)
+	}
+	waitFor(t, "second upstream failure UI", func() bool { return q.pending() > 0 })
+	q.drain()
+	if a.localSkinsFeature.Peek() || a.localSkinsEnable.Peek() {
+		t.Fatalf("feature kept after plugin removed: feature=%v pref=%v", a.localSkinsFeature.Peek(), a.localSkinsEnable.Peek())
+	}
+}
+
 func TestUpstreamPatchInstallConfirmationProgressSuccessAndRefresh(t *testing.T) {
 	csgo := writeUpstreamTestCS2Tree(t, "27459479")
 	entry := upstreamTestEntry(t, "v1.4.10", "27459479", "marker-v1")
@@ -604,6 +699,7 @@ func TestUpstreamPatchInstallConfirmationProgressSuccessAndRefresh(t *testing.T)
 	q := queueUpdates(a)
 	loadUpstreamCatalog(t, a, q, svc)
 	showSettingsPage(t, a, tt)
+	openPatchCheckWindow(t, a, tt)
 	installLabel := a.Tf("upstream.install", map[string]string{"tag": "v1.4.10"})
 	if err := tt.Click(installLabel); err != nil {
 		t.Fatalf("click install: %v", err)
@@ -684,6 +780,7 @@ func TestUpstreamPatchInstallFailureShowsLocalizedNoticeWithoutDetail(t *testing
 	q := queueUpdates(a)
 	loadUpstreamCatalog(t, a, q, svc)
 	showSettingsPage(t, a, tt)
+	openPatchCheckWindow(t, a, tt)
 	updateLabel := a.Tf("upstream.update", map[string]string{"tag": "v1.4.11"})
 	if err := tt.Click(updateLabel); err != nil {
 		t.Fatalf("click update: %v", err)
@@ -709,6 +806,7 @@ func TestUpstreamPatchInstallFailureShowsLocalizedNoticeWithoutDetail(t *testing
 	if tt.HasText(a.T("upstream.confirmRequirement")) {
 		t.Fatalf("confirmation dialog stayed open after failure: %v", tt.Texts())
 	}
+	openPatchCheckWindow(t, a, tt)
 	if _, ok := tt.AccessByRole(ui.RoleButton, updateLabel); !ok {
 		t.Fatalf("update action missing after failure: %v", tt.AccessAll())
 	}
@@ -735,6 +833,7 @@ func TestUpstreamPatchUpdateTurnsOffLocalSkinsFeature(t *testing.T) {
 	q := queueUpdates(a)
 	loadUpstreamCatalog(t, a, q, svc)
 	showSettingsPage(t, a, tt)
+	openPatchCheckWindow(t, a, tt)
 	updateLabel := a.Tf("upstream.update", map[string]string{"tag": "v1.4.11"})
 	if err := tt.Click(updateLabel); err != nil {
 		t.Fatalf("click update: %v", err)
@@ -776,6 +875,7 @@ func TestUpstreamPatchButtonsLocalized(t *testing.T) {
 	})
 	q.drain()
 	showSettingsPage(t, a, tt)
+	openPatchCheckWindow(t, a, tt)
 	installLabel := a.Tf("upstream.install", map[string]string{"tag": "v1.4.10"})
 	if strings.TrimSpace(installLabel) == "" {
 		t.Fatal("empty localized install label")
@@ -838,6 +938,7 @@ func TestUpstreamPatchInstallPassesInstalledEntryAndBackupNotice(t *testing.T) {
 	if info, ok := tt.AccessByRole(ui.RoleButton, a.T("settings.preInstallFileBackupsOpen")); !ok || !info.Disabled {
 		t.Fatalf("open backup button not disabled when empty: ok=%v info=%+v", ok, info)
 	}
+	openPatchCheckWindow(t, a, tt)
 	updateLabel := a.Tf("upstream.update", map[string]string{"tag": "v1.4.11"})
 	if err := tt.Click(updateLabel); err != nil {
 		t.Fatalf("click update: %v", err)
@@ -903,6 +1004,7 @@ func TestUpstreamPatchInstallPassesNilInstalledEntryWithoutBackup(t *testing.T) 
 			q := queueUpdates(a)
 			loadUpstreamCatalog(t, a, q, svc)
 			showSettingsPage(t, a, tt)
+			openPatchCheckWindow(t, a, tt)
 			label := a.Tf("upstream.install", map[string]string{"tag": "v1.4.10"})
 			if err := tt.Click(label); err != nil {
 				t.Fatalf("click install: %v", err)

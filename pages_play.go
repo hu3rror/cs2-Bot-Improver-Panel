@@ -23,12 +23,6 @@ func (a *App) playReadinessCard() {
 				ui.Button(a.T("play.openSettings")).OnClick(func() { a.page.Set(pageSettings) })
 			})
 		})
-		ui.Show(func() bool { return a.upstreamActionEntry() != nil }, func() {
-			ui.Row().Style(s.Gap(currentTheme().Space(2)), s.Align(s.Center)).Children(func() {
-				ui.Box().Style(s.Grow(1))
-				ui.PrimaryButton(func() string { return a.upstreamActionLabel() }).OnClick(func() { a.openUpstreamInstall(a.upstreamActionEntry()) })
-			})
-		})
 	})
 }
 
