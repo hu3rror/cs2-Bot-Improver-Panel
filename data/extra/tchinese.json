@@ -400,6 +400,7 @@
   "upstream.uninstallResetsLocalSkins": "解除安裝也會關閉本機皮膚功能並刪除本機皮膚外掛隱藏儲存區。皮膚記錄會保留。",
   "mode.requiresUpstreamPatch": "切換到電腦人模式前，請先安裝上游補丁。",
   "mode.statusReady": "已就緒",
+  "mode.statusUpdating": "正在切換模式...",
   "mode.statusBlocked": "還需要處理：{reason}",
   "mode.statusPending": "目前：{current}；重啟 CS2 後切換到{target}",
   "mode.statusRunning": "CS2 正在執行",

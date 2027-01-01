@@ -186,7 +186,7 @@ func (a *App) retryFailedBotInstall() {
 }
 
 func (a *App) runDeferredModeScopedReconciliation() {
-	if !a.localSkinsReconcileDeferred || a.localSkinsCS2Running() {
+	if !a.localSkinsReconcileDeferred || a.localSkinsCS2Running() || (a.modeTransitioning.Peek() && !a.modeCommit) {
 		return
 	}
 	a.localSkinsReconcileDeferred = false

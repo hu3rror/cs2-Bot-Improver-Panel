@@ -10,7 +10,13 @@ func (a *App) applyPendingModeTransition(csgo string) {
 	a.resetPendingMode()
 	from := a.currentMode()
 	if target == from {
+		a.modeIdx.Set(indexOf([]string{"online", "bots"}, target))
 		a.saveConfig()
+		return
+	}
+	if a.modeAsync {
+		a.modeIdx.Set(indexOf([]string{"online", "bots"}, target))
+		a.requestModeTransition(target)
 		return
 	}
 	a.runModeTransition(from, target, csgo)

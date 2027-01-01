@@ -400,6 +400,7 @@
   "upstream.uninstallResetsLocalSkins": "Uninstalling also turns off the Local skins feature and removes the Local skin plugin hidden store. Skin records are kept.",
   "mode.requiresUpstreamPatch": "Install the Upstream patch before switching to Bot mode.",
   "mode.statusReady": "Ready",
+  "mode.statusUpdating": "Превключване на режима...",
   "mode.statusBlocked": "Needs attention: {reason}",
   "mode.statusPending": "Current: {current}; restart CS2 to switch to {target}",
   "mode.statusRunning": "CS2 is running",

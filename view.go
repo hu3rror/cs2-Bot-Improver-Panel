@@ -447,6 +447,12 @@ func (a *App) modeReadiness() modeReadinessState {
 			action:      func() { a.page.Set(pageSettings) },
 		}
 	}
+	if a.modeTransitioning.Get() {
+		return modeReadinessState{
+			status: "yellow",
+			text:   a.T("mode.statusUpdating"),
+		}
+	}
 	if a.pendingMode.Get() || a.mode.Get().Pending {
 		current := a.mode.Get().Current
 		if current != "online" && current != "bots" {
@@ -541,6 +547,9 @@ func readinessTextStyle(status string) s.Attr {
 func (a *App) modeStatus() string {
 	if a.csgo.Get() == "" {
 		return "off"
+	}
+	if a.modeTransitioning.Get() {
+		return "yellow"
 	}
 	m := a.mode.Get()
 	if m.Current == "" {

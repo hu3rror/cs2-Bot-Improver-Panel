@@ -400,6 +400,7 @@
   "upstream.uninstallResetsLocalSkins": "卸载也会关闭本地皮肤功能并删除本地皮肤插件隐藏存储区。皮肤记录会保留。",
   "mode.requiresUpstreamPatch": "切换到电脑玩家模式前，请先安装上游补丁。",
   "mode.statusReady": "已就绪",
+  "mode.statusUpdating": "正在切换模式...",
   "mode.statusBlocked": "还需要处理：{reason}",
   "mode.statusPending": "当前：{current}；重启 CS2 后切换到{target}",
   "mode.statusRunning": "CS2 正在运行",

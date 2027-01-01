@@ -10,6 +10,7 @@ import (
 	"reflect"
 	"strconv"
 	"strings"
+	"sync"
 	"sync/atomic"
 	"time"
 
@@ -164,6 +165,12 @@ type App struct {
 	quitting                                                         bool
 	tray                                                             *mygo.Tray
 	showPending                                                      bool
+	modeAsync                                                        bool
+	modeMu                                                           sync.Mutex
+	modeDesired                                                      string
+	modeWorkerRunning                                                bool
+	modeCommit                                                       bool
+	skipLaunchOptionsSync                                            bool
 }
 
 var (
@@ -571,7 +578,7 @@ func (a *App) syncActualMode(csgo string) bool {
 	if changed {
 		a.cfg.SetMode(actual.Current)
 	}
-	if actual.Current == "online" {
+	if actual.Current == "online" && !a.skipLaunchOptionsSync && (!a.modeTransitioning.Peek() || a.modeCommit) {
 		if _, err := a.syncLaunchOptions(csgo); err != nil {
 			log.Printf("startup launch options cleanup: %v", err)
 		}
@@ -889,7 +896,7 @@ func (a *App) reportLaunchOptionsFailure(err error) {
 }
 
 func (a *App) reapplyLaunchOptions(csgo string) {
-	if !a.launchOptionsReapply || csgo == "" || core.SteamRunning() {
+	if !a.launchOptionsReapply || csgo == "" || core.SteamRunning() || (a.modeTransitioning.Peek() && !a.modeCommit) {
 		return
 	}
 	a.launchOptionsReapply = false
@@ -924,7 +931,12 @@ func (a *App) applyMode(i int) {
 		return
 	}
 	a.resetPendingMode()
-	a.runModeTransition(from, mode, csgo)
+	if !a.modeAsync {
+		a.runModeTransition(from, mode, csgo)
+		return
+	}
+	a.modeIdx.Set(i)
+	a.requestModeTransition(mode)
 }
 
 func (a *App) runModeTransition(from, to, csgo string) {
@@ -1259,6 +1271,9 @@ func (a *App) applyDropKnivesEnabled(on bool) {
 }
 
 func (a *App) launch() {
+	if a.modeTransitioning.Peek() {
+		return
+	}
 	csgo := a.csgoPath()
 	if csgo == "" {
 		a.notice.Set(a.T("notice.chooseDirFirst"))
@@ -1361,9 +1376,15 @@ func (a *App) refreshPreInstallFileBackups() {
 
 func (a *App) poll() {
 	if a.win != nil && (!a.win.IsVisible() || a.win.IsMinimized()) {
+		if a.modeTransitioning.Peek() {
+			return
+		}
 		a.applyPendingModeTransition(a.csgoPath())
 		a.runDeferredLocalSkinsReconciliation()
 		a.reapplyLaunchOptions(a.csgoPath())
+		return
+	}
+	if a.modeTransitioning.Peek() {
 		return
 	}
 	a.refresh(false)
@@ -1425,6 +1446,7 @@ func main() {
 			e.PreventDefault()
 			a.win.Hide()
 		})
+		a.modeAsync = true
 		a.win.OnShow(func() { a.refresh(false) })
 		a.win.OnRestore(func() { a.refresh(false) })
 		if a.showPending {

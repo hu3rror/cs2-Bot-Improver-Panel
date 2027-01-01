@@ -40,7 +40,7 @@ func (a *App) localSkinsPluginNeedsUpdate() bool {
 }
 
 func (a *App) localSkinsOverviewStatus() (string, bool) {
-	if a.localSkinsInstalling.Peek() || a.localSkinsUninstalling.Peek() || a.modeTransitioning.Peek() {
+	if a.localSkinsInstalling.Peek() || a.localSkinsUninstalling.Peek() || a.modeTransitioning.Get() {
 		return a.T("skins.overviewStatusUpdating"), false
 	}
 	if !a.localSkinsFeature.Peek() {
@@ -74,7 +74,7 @@ func (a *App) localSkinsOverviewStatus() (string, bool) {
 }
 
 func (a *App) reconcileLocalSkinsState() {
-	if a.components == nil || a.stateDir() == "" || a.localSkinsInstalling.Peek() || a.localSkinsUninstalling.Peek() || a.modeTransitioning.Peek() {
+	if a.components == nil || a.stateDir() == "" || a.localSkinsInstalling.Peek() || a.localSkinsUninstalling.Peek() || (a.modeTransitioning.Peek() && !a.modeCommit) {
 		return
 	}
 	csgo := a.csgoPath()

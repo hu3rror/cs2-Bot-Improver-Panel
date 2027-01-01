@@ -95,6 +95,7 @@ var extraEN = map[string]string{
 	"mode.shortBots":                       "Bot mode",
 	"mode.requiresUpstreamPatch":           "Install the Upstream patch before switching to Bot mode.",
 	"mode.statusReady":                     "Ready",
+	"mode.statusUpdating":                  "Switching mode...",
 	"mode.statusBlocked":                   "Needs attention: {reason}",
 	"mode.statusPending":                   "Current: {current}; restart CS2 to switch to {target}",
 	"mode.statusRunning":                   "CS2 is running",
