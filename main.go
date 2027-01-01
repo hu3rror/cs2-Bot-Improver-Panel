@@ -587,6 +587,10 @@ func (a *App) setRuleSignals(rules core.RulesState) {
 	a.ruleBhop.Set(rules.Bhop)
 }
 
+func (a *App) hideOnClose() bool {
+	return !a.quitting && a.tray != nil && a.currentMode() != "online"
+}
+
 func (a *App) currentMode() string {
 	mode := a.mode.Peek().Current
 	if mode == "" {
@@ -1471,7 +1475,7 @@ func main() {
 		})
 		a.setupTray()
 		a.win.OnClose(func(e *mygo.CloseEvent) {
-			if a.quitting || a.tray == nil {
+			if !a.hideOnClose() {
 				return
 			}
 			e.PreventDefault()
