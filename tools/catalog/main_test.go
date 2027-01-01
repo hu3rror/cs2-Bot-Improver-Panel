@@ -10,12 +10,13 @@ import (
 
 func TestPrepareAcceptsBundledLocalSkinPluginArchive(t *testing.T) {
 	archive := filepath.Join("..", "..", "internal", "core", "local_skin_plugin", core.LocalSkinPluginArchiveName)
+	assetURL := core.LocalSkinPluginForkRepository + "/raw/" + core.LocalSkinPluginArtifactCommit + "/dist/" + core.LocalSkinPluginArchiveName
 	for _, platform := range []string{core.PlatformWindows, core.PlatformLinux} {
 		out := filepath.Join(t.TempDir(), platform+".json")
 		err := runPrepare([]string{
 			"-archive", archive,
 			"-tag", "v" + core.LocalSkinPluginVersion,
-			"-asset-url", "https://github.com/ianlucas/cs2-css-inventory-simulator/releases/download/v" + core.LocalSkinPluginVersion + "/" + core.LocalSkinPluginArchiveName,
+			"-asset-url", assetURL,
 			"-build-id", "27459479",
 			"-platform", platform,
 			"-out", out,
@@ -40,6 +41,9 @@ func TestPrepareAcceptsBundledLocalSkinPluginArchive(t *testing.T) {
 		}
 		if entry.Asset.Size != core.LocalSkinPluginArchiveSize || entry.Asset.SHA256 != core.LocalSkinPluginArchiveSHA256 {
 			t.Fatalf("%s: asset = %+v", platform, entry.Asset)
+		}
+		if entry.Asset.URL != assetURL {
+			t.Fatalf("%s: asset URL = %q, want %q", platform, entry.Asset.URL, assetURL)
 		}
 	}
 }

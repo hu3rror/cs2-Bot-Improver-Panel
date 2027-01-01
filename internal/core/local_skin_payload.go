@@ -17,9 +17,8 @@ const (
 	LocalSkinPluginVersion            = "3.8.4"
 	LocalSkinPluginUpstreamRepository = "https://github.com/ianlucas/cs2-css-inventory-simulator"
 	LocalSkinPluginUpstreamTag        = "3.8.4"
-	// Upstream release tag 3.8.4 commit.
-	LocalSkinPluginSourceCommit = "0fa7549f2bb84c9bc07d0762eb2e23c2f8425df6"
-	// Upstream main commit recorded during initial resolution; not the build baseline.
+	LocalSkinPluginSourceCommit       = "0fa7549f2bb84c9bc07d0762eb2e23c2f8425df6"
+	// Not the build baseline.
 	LocalSkinPluginEvaluatedCommit  = "22d6c4272e13f6ea5e64e492b5ffe37f64089b0e"
 	LocalSkinPluginForkRepository   = "https://github.com/hu3rror/cs2-css-inventory-simulator"
 	LocalSkinPluginForkBranch       = "panel-local"
