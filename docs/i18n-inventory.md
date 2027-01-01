@@ -4,11 +4,11 @@ Generated from the Go source, `i18n.go` (`extraEN`), `data/i18n.json`, and `data
 
 ## Summary
 
-- Total keys: 547 (98 base keys in `data/i18n.json`, 449 extra keys in `extraEN`; no duplicate keys across stores).
-- Keys referenced by production Go source: 540 (including dynamic keys resolved through UI helpers).
+- Total keys: 542 (98 base keys in `data/i18n.json`, 444 extra keys in `extraEN`; no duplicate keys across stores).
+- Keys referenced by production Go source: 535 (including dynamic keys resolved through UI helpers).
 - Test-only legacy keys referenced by existing absence tests: 7. Keys not referenced by production source or tests: 0.
-- Simplified Chinese: 540 translated, 7 kept as proper nouns, 0 untranslated, 0 missing.
-- Traditional Chinese: 540 translated, 7 kept as proper nouns, 0 untranslated, 0 missing.
+- Simplified Chinese: 535 translated, 7 kept as proper nouns, 0 untranslated, 0 missing.
+- Traditional Chinese: 535 translated, 7 kept as proper nouns, 0 untranslated, 0 missing.
 - Pre-existing coverage note: 25 non-Chinese, non-Japanese locales in `data/i18n.json` contain 48 of the 98 base keys and rely on the runtime English fallback for the remaining 50 base keys. Their `data/extra/*.json` files are complete. This change keeps those files structurally complete and does not add new missing keys.
 
 ## Key table
@@ -188,6 +188,7 @@ Generated from the Go source, `i18n.go` (`extraEN`), `data/i18n.json`, and `data
 | `mode.shortOnline` | Online mode | pages_local_skins.go:97 | 在线模式 | 已翻译 | 已翻译 |
 | `mode.statusPending` | Current: {current}; restart CS2 to switch to {target} | view.go:461 | 当前：{current}；重启 CS2 后切换到{target} | 已翻译 | 已翻译 |
 | `mode.statusRunning` | CS2 is running | view.go:467 | CS2 正在运行 | 已翻译 | 已翻译 |
+| `mode.statusUpdating` | Switching mode... | view.go:453 | 正在切换模式... | 已翻译 | 已翻译 |
 | `mode.title` | Game mode | view.go:671, view.go:675 | 游戏模式 | 已翻译 | 已翻译 |
 | `nades.less` | Less | pages.go:35 | 较少 | 已翻译 | 已翻译 |
 | `nades.max` | Max | pages.go:35 | 最大 | 已翻译 | 已翻译 |
@@ -273,6 +274,7 @@ Generated from the Go source, `i18n.go` (`extraEN`), `data/i18n.json`, and `data
 | `settings.version` | Version {v} | pages_settings.go:137, pages_settings.go:168, updates.go:220 | 版本 {v} | 已翻译 | 已翻译 |
 | `side.label` | Side | pages.go:62 | 阵营 | 已翻译 | 已翻译 |
 | `skins.account` | Steam account | pages_local_skins.go:828 | Steam 账号 | 已翻译 | 已翻译 |
+| `skins.accountUnlisted` | Not in detected accounts | pages_local_skins.go:879 | 不在已检测账号中 | 已翻译 | 已翻译 |
 | `skins.advancedFields` | Advanced fields | pages_local_skins.go:950 | 高级字段 | 已翻译 | 已翻译 |
 | `skins.basicHint` | Leave optional fields blank to use defaults. | pages_local_skins.go:919 | 可选字段留空即使用默认值。 | 已翻译 | 已翻译 |
 | `skins.charges` | Uses | pages_local_skins.go:229（动态键） | 使用次数 | 已翻译 | 已翻译 |
@@ -284,22 +286,23 @@ Generated from the Go source, `i18n.go` (`extraEN`), `data/i18n.json`, and `data
 | `skins.compatibility` | Compatibility | pages_local_skins.go:773 | 兼容性 | 已翻译 | 已翻译 |
 | `skins.compatibilityBlocked` | Blocked | pages_local_skins.go:58, pages_local_skins.go:90 | 不兼容 | 已翻译 | 已翻译 |
 | `skins.compatibilityCompatible` | Compatible | pages_local_skins.go:53 | 兼容 | 已翻译 | 已翻译 |
+| `skins.customAccount` | Custom SteamID64… | pages_local_skins.go:867 | 自定义 SteamID64… | 已翻译 | 已翻译 |
 | `skins.def` | Item definition | pages_local_skins.go:229（动态键） | 物品定义 | 已翻译 | 已翻译 |
 | `skins.defaultDisabled` | Default disabled | pages_local_skins.go:809 | 默认禁用 | 已翻译 | 已翻译 |
 | `skins.dependencyInstalled` | Installed | pages_local_skins.go:63 | 已安装 | 已翻译 | 已翻译 |
 | `skins.dependencyMissing` | Missing | pages_local_skins.go:65 | 缺失 | 已翻译 | 已翻译 |
 | `skins.editRecord` | Edit skin record | pages_local_skins.go:883 | 编辑皮肤记录 | 已翻译 | 已翻译 |
 | `skins.equipment` | Equipment record | pages_local_skins.go:874 | 装备记录 | 已翻译 | 已翻译 |
-| `skins.errorBlocked` | Local skin plugin requirements are not met. Check the Upstream patch, CounterStrikeSharp runtime, CS2 build, and plugin probes. | local_skins_plugin_ui.go:231, main.go:855 | 未满足本地皮肤插件的要求。请检查上游补丁、CounterStrikeSharp 运行时、CS2 构建和插件检查项。 | 已翻译 | 已翻译 |
+| `skins.errorBlocked` | Local skin plugin requirements are not met. Check the Upstream patch, CounterStrikeSharp runtime, CS2 build, and plugin probes. | local_skins_plugin_ui.go:225, main.go:855 | 未满足本地皮肤插件的要求。请检查上游补丁、CounterStrikeSharp 运行时、CS2 构建和插件检查项。 | 已翻译 | 已翻译 |
 | `skins.errorCharges` | Uses must be 0 or more. | pages_local_skins.go:468, pages_local_skins.go:517 | 使用次数必须大于或等于 0。 | 已翻译 | 已翻译 |
-| `skins.errorChecksum` | The bundled local skin plugin payload checksum is invalid. | local_skins_plugin_ui.go:227, main.go:783 | 内置本地皮肤插件数据包的校验和无效。 | 已翻译 | 已翻译 |
-| `skins.errorCs2Running` | Close Counter-Strike 2 before installing the local skin plugin. | local_skins_plugin_ui.go:225, main.go:781 | 安装本地皮肤插件前请关闭 Counter-Strike 2。 | 已翻译 | 已翻译 |
+| `skins.errorChecksum` | The bundled local skin plugin payload checksum is invalid. | local_skins_plugin_ui.go:221, main.go:783 | 内置本地皮肤插件数据包的校验和无效。 | 已翻译 | 已翻译 |
+| `skins.errorCs2Running` | Close Counter-Strike 2 before installing the local skin plugin. | local_skins_plugin_ui.go:219, main.go:781 | 安装本地皮肤插件前请关闭 Counter-Strike 2。 | 已翻译 | 已翻译 |
 | `skins.errorDef` | Item definition must be 1 to 65535. | pages_local_skins.go:452, pages_local_skins.go:489, pages_local_skins.go:610 | 物品定义编号必须在 1 到 65535 之间。 | 已翻译 | 已翻译 |
-| `skins.errorInstallFailed` | Could not install the local skin plugin. | local_skins_plugin_ui.go:179, local_skins_plugin_ui.go:241, main.go:797 | 无法安装本地皮肤插件。 | 已翻译 | 已翻译 |
+| `skins.errorInstallFailed` | Could not install the local skin plugin. | local_skins_plugin_ui.go:173, local_skins_plugin_ui.go:235, main.go:797 | 无法安装本地皮肤插件。 | 已翻译 | 已翻译 |
 | `skins.errorKey` | Item key (ID) must be a valid positive number. | pages_local_skins.go:596, pages_local_skins.go:603 | 物品键必须是有效的正数。 | 已翻译 | 已翻译 |
 | `skins.errorKeychains` | Keychains must be valid JSON. | pages_local_skins.go:480, pages_local_skins.go:552 | 挂件必须是有效的 JSON。 | 已翻译 | 已翻译 |
-| `skins.errorLegacyInventories` | Legacy relative inventories.json files exist. The Upstream plugin prefers them over the Panel runtime inventory. Migrate or remove those files before enabling Local skins. | local_skins_plugin_ui.go:229 | 存在旧的相对路径 inventories.json 文件。上游插件会优先使用它们，而不是面板的运行时库存。请先迁移或移除这些文件，再启用本地皮肤。 | 已翻译 | 已翻译 |
-| `skins.errorLocked` | Another component operation is already running. Wait for it to finish. | local_skins_migration_ui.go:17, local_skins_plugin_ui.go:239, local_skins_plugin_ui.go:250, main.go:785 | 另一个组件操作正在运行。请等待其完成。 | 已翻译 | 已翻译 |
+| `skins.errorLegacyInventories` | Legacy relative inventories.json files exist. The Upstream plugin prefers them over the Panel runtime inventory. Migrate or remove those files before enabling Local skins. | local_skins_plugin_ui.go:223 | 存在旧的相对路径 inventories.json 文件。上游插件会优先使用它们，而不是面板的运行时库存。请先迁移或移除这些文件，再启用本地皮肤。 | 已翻译 | 已翻译 |
+| `skins.errorLocked` | Another component operation is already running. Wait for it to finish. | local_skins_migration_ui.go:17, local_skins_plugin_ui.go:233, local_skins_plugin_ui.go:244, main.go:785 | 另一个组件操作正在运行。请等待其完成。 | 已翻译 | 已翻译 |
 | `skins.errorMusicID` | Music ID must be 0 or more. | pages_local_skins.go:470, pages_local_skins.go:521 | 音乐盒 ID 必须大于或等于 0。 | 已翻译 | 已翻译 |
 | `skins.errorNametag` | Name tag must be valid UTF-8 and at most 64 characters. | pages_local_skins.go:462 | 名称标签必须是有效的 UTF-8 编码，且不超过 64 个字符。 | 已翻译 | 已翻译 |
 | `skins.errorPaint` | Paint must be 0 to 1000000. | pages_local_skins.go:454, pages_local_skins.go:493 | 涂装编号必须在 0 到 1000000 之间。 | 已翻译 | 已翻译 |
@@ -321,7 +324,7 @@ Generated from the Go source, `i18n.go` (`extraEN`), `data/i18n.json`, and `data
 | `skins.hash` | Hash | pages_local_skins.go:229（动态键） | 哈希 | 已翻译 | 已翻译 |
 | `skins.hideRecord` | Done editing | pages_local_skins.go:881 | 完成编辑 | 已翻译 | 已翻译 |
 | `skins.installNow` | Install now | pages_local_skins.go:229（动态键） | 立即安装 | 已翻译 | 已翻译 |
-| `skins.installedNotice` | Local skin plugin installed. | local_skins_plugin_ui.go:217 | 本地皮肤插件已安装。 | 已翻译 | 已翻译 |
+| `skins.installedNotice` | Local skin plugin installed. | local_skins_plugin_ui.go:211 | 本地皮肤插件已安装。 | 已翻译 | 已翻译 |
 | `skins.installing` | Installing local skin plugin... | pages_local_skins.go:805, pages_local_skins.go:806 | 正在安装本地皮肤插件… | 已翻译 | 已翻译 |
 | `skins.invalidRecord` | Invalid skin record. | pages_local_skins.go:314, pages_local_skins.go:334, pages_local_skins.go:483 | 无效的皮肤记录。 | 已翻译 | 已翻译 |
 | `skins.invalidSteamID` | Enter a valid 17-digit SteamID64. | pages_local_skins.go:427 | 请输入有效的 17 位 SteamID64。 | 已翻译 | 已翻译 |
@@ -347,9 +350,9 @@ Generated from the Go source, `i18n.go` (`extraEN`), `data/i18n.json`, and `data
 | `skins.legacyResultRemoved` | Removed from game directory | local_skins_migration_ui.go:105 | 已从游戏目录移除 | 已翻译 | 已翻译 |
 | `skins.legacySuccess` | Legacy inventories imported. | local_skins_migration_ui.go:90, local_skins_migration_ui.go:103 | 旧版库存已导入。 | 已翻译 | 已翻译 |
 | `skins.legacyTitle` | Legacy inventory file found | pages_local_skins.go:689 | 发现旧版库存文件 | 已翻译 | 已翻译 |
-| `skins.linkConflict` | A file or folder blocks the Local skin plugin link path. Remove it and retry. | local_skins_plugin_ui.go:235, main.go:791 | 有文件或文件夹占用了本地皮肤插件链接路径。请移除后重试。 | 已翻译 | 已翻译 |
-| `skins.linkCs2Running` | Close Counter-Strike 2 before changing local skin plugin links. | local_skins_plugin_ui.go:233, main.go:789 | 更改本地皮肤插件链接前请关闭 Counter-Strike 2。 | 已翻译 | 已翻译 |
-| `skins.linkFailed` | Could not change the Local skin plugin links. Close CS2 and retry. | local_skins_plugin_ui.go:237, main.go:793 | 无法更改本地皮肤插件链接。请关闭 CS2 后重试。 | 已翻译 | 已翻译 |
+| `skins.linkConflict` | A file or folder blocks the Local skin plugin link path. Remove it and retry. | local_skins_plugin_ui.go:229, main.go:791 | 有文件或文件夹占用了本地皮肤插件链接路径。请移除后重试。 | 已翻译 | 已翻译 |
+| `skins.linkCs2Running` | Close Counter-Strike 2 before changing local skin plugin links. | local_skins_plugin_ui.go:227, main.go:789 | 更改本地皮肤插件链接前请关闭 Counter-Strike 2。 | 已翻译 | 已翻译 |
+| `skins.linkFailed` | Could not change the Local skin plugin links. Close CS2 and retry. | local_skins_plugin_ui.go:231, main.go:793 | 无法更改本地皮肤插件链接。请关闭 CS2 后重试。 | 已翻译 | 已翻译 |
 | `skins.manualHint` | 17-digit SteamID64 | pages_local_skins.go:853 | 17 位 SteamID64 | 已翻译 | 已翻译 |
 | `skins.manualLabel` | Manual SteamID64 | pages_local_skins.go:853 | 手动输入 SteamID64 | 已翻译 | 已翻译 |
 | `skins.mode` | Game mode | pages_local_skins.go:819 | 游戏模式 | 已翻译 | 已翻译 |
@@ -360,8 +363,9 @@ Generated from the Go source, `i18n.go` (`extraEN`), `data/i18n.json`, and `data
 | `skins.nametagLabel` | Name tag (optional) | pages_local_skins.go:989 | 名称标签（可选） | 已翻译 | 已翻译 |
 | `skins.needAccount` | Select a SteamID64 first. | pages_local_skins.go:579 | 请先选择 SteamID64。 | 已翻译 | 已翻译 |
 | `skins.noAccount` | No SteamID64 selected | pages_local_skins.go:832 | 未选择 SteamID64 | 已翻译 | 已翻译 |
+| `skins.noUsername` | No username | pages_local_skins.go:883 | 无用户名 | 已翻译 | 已翻译 |
 | `skins.overviewStatusBroken` | Local skin plugin: Broken | local_skins_plugin_ui.go:57 | 本地皮肤插件：已损坏 | 已翻译 | 已翻译 |
-| `skins.overviewStatusEnabled` | Local skin plugin: Enabled | local_skins_plugin_ui.go:63, local_skins_plugin_ui.go:68 | 本地皮肤插件：已启用 | 已翻译 | 已翻译 |
+| `skins.overviewStatusEnabled` | Local skin plugin: Enabled | local_skins_plugin_ui.go:63, local_skins_plugin_ui.go:67 | 本地皮肤插件：已启用 | 已翻译 | 已翻译 |
 | `skins.overviewStatusFeatureOff` | Local skin plugin: Feature off | local_skins_plugin_ui.go:47 | 本地皮肤插件：功能已关闭 | 已翻译 | 已翻译 |
 | `skins.overviewStatusLegacyLayout` | Local skin plugin: Old addons layout | local_skins_plugin_ui.go:55 | 本地皮肤插件：旧版 addons 布局 | 已翻译 | 已翻译 |
 | `skins.overviewStatusNotInstalled` | Local skin plugin: Not installed | local_skins_plugin_ui.go:53 | 本地皮肤插件：未安装 | 已翻译 | 已翻译 |
@@ -411,7 +415,7 @@ Generated from the Go source, `i18n.go` (`extraEN`), `data/i18n.json`, and `data
 | `skins.saveFailed` | Could not save the skin record. | pages_local_skins.go:413, pages_local_skins.go:435, pages_local_skins.go:640 | 无法保存皮肤记录。 | 已翻译 | 已翻译 |
 | `skins.saved` | Skin record saved. | pages_local_skins.go:964 | 皮肤记录已保存。 | 已翻译 | 已翻译 |
 | `skins.seed` | Seed | pages_local_skins.go:229（动态键） | 图案模板 | 已翻译 | 已翻译 |
-| `skins.select` | Select | pages_local_skins.go:848 | 选择 | 已翻译 | 已翻译 |
+| `skins.selectAccount` | Select a Steam account | pages_local_skins.go:864 | 选择 Steam 账号 | 已翻译 | 已翻译 |
 | `skins.selectedAccount` | Selected SteamID64: {id} | pages_local_skins.go:834 | 已选 SteamID64：{id} | 已翻译 | 已翻译 |
 | `skins.slot` | Equipment slot | pages_local_skins.go:890, pages_local_skins.go:893 | 装备槽位 | 已翻译 | 已翻译 |
 | `skins.slot.agents` | Agents | pages_local_skins.go:892（动态键） | 探员 | 已翻译 | 已翻译 |
@@ -443,10 +447,10 @@ Generated from the Go source, `i18n.go` (`extraEN`), `data/i18n.json`, and `data
 | `skins.uninstall` | Uninstall | pages_local_skins.go:229（动态键） | 卸载 | 已翻译 | 已翻译 |
 | `skins.uninstallAction` | Uninstall plugin | pages_local_skins.go:229（动态键） | 卸载插件 | 已翻译 | 已翻译 |
 | `skins.uninstallConfirm` | Uninstall the local skin plugin? | pages_local_skins.go:229（动态键） | 确定卸载本地皮肤插件？ | 已翻译 | 已翻译 |
-| `skins.uninstallCs2Running` | Close Counter-Strike 2 before uninstalling the local skin plugin. | local_skins_plugin_ui.go:248, local_skins_plugin_ui.go:269, main.go:787 | 卸载本地皮肤插件前请关闭 Counter-Strike 2。 | 已翻译 | 已翻译 |
-| `skins.uninstallFailed` | Could not uninstall the local skin plugin. | local_skins_plugin_ui.go:252, local_skins_plugin_ui.go:275 | 无法卸载本地皮肤插件。 | 已翻译 | 已翻译 |
-| `skins.uninstallIncomplete` | Uninstall incomplete. Remove these residual files before retrying: {paths} | local_skins_plugin_ui.go:258, main.go:852 | 卸载未完成。请先移除以下残留文件，然后重试：{paths} | 已翻译 | 已翻译 |
-| `skins.uninstalledNotice` | Local skin plugin uninstalled. | local_skins_plugin_ui.go:301 | 本地皮肤插件已卸载。 | 已翻译 | 已翻译 |
+| `skins.uninstallCs2Running` | Close Counter-Strike 2 before uninstalling the local skin plugin. | local_skins_plugin_ui.go:242, local_skins_plugin_ui.go:263, main.go:787 | 卸载本地皮肤插件前请关闭 Counter-Strike 2。 | 已翻译 | 已翻译 |
+| `skins.uninstallFailed` | Could not uninstall the local skin plugin. | local_skins_plugin_ui.go:246, local_skins_plugin_ui.go:269 | 无法卸载本地皮肤插件。 | 已翻译 | 已翻译 |
+| `skins.uninstallIncomplete` | Uninstall incomplete. Remove these residual files before retrying: {paths} | local_skins_plugin_ui.go:252, main.go:852 | 卸载未完成。请先移除以下残留文件，然后重试：{paths} | 已翻译 | 已翻译 |
+| `skins.uninstalledNotice` | Local skin plugin uninstalled. | local_skins_plugin_ui.go:295 | 本地皮肤插件已卸载。 | 已翻译 | 已翻译 |
 | `skins.updatePlugin` | Update plugin | pages_local_skins.go:745 | 更新插件 | 已翻译 | 已翻译 |
 | `skins.upgradeLevel` | Upgrade level | pages_local_skins.go:227 | 升级等级 | 已翻译 | 已翻译 |
 | `skins.upstreamDependency` | Upstream patch | pages_local_skins.go:778 | 上游补丁 | 已翻译 | 已翻译 |
