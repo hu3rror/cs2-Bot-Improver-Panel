@@ -442,7 +442,7 @@ func (a *App) modeReadiness() modeReadinessState {
 	if a.csgo.Get() == "" {
 		return modeReadinessState{
 			status:      "yellow",
-			text:        a.Tf("mode.statusBlocked", map[string]string{"reason": a.T("notice.chooseDirFirst")}),
+			text:        a.T("notice.chooseDirFirst"),
 			actionLabel: a.T("play.openSettings"),
 			action:      func() { a.page.Set(pageSettings) },
 		}
@@ -477,7 +477,7 @@ func (a *App) modeReadiness() modeReadinessState {
 	if mode == "" {
 		return modeReadinessState{
 			status:      "red",
-			text:        a.Tf("mode.statusBlocked", map[string]string{"reason": a.T("mode.reasonNoMode")}),
+			text:        a.T("mode.reasonNoMode"),
 			actionLabel: a.T("play.openSettings"),
 			action:      func() { a.page.Set(pageSettings) },
 		}
@@ -485,7 +485,6 @@ func (a *App) modeReadiness() modeReadinessState {
 	if mode == "online" {
 		return modeReadinessState{
 			status:   "green",
-			text:     a.T("mode.statusReady"),
 			canStart: true,
 		}
 	}
@@ -517,14 +516,13 @@ func (a *App) modeReadiness() modeReadinessState {
 		}
 		return modeReadinessState{
 			status:      "yellow",
-			text:        a.Tf("mode.statusBlocked", map[string]string{"reason": strings.Join(reasons, a.T("mode.separator"))}),
+			text:        strings.Join(reasons, a.T("mode.separator")),
 			actionLabel: label,
 			action:      action,
 		}
 	}
 	return modeReadinessState{
 		status:   "green",
-		text:     a.T("mode.statusReady"),
 		canStart: true,
 	}
 }
@@ -659,24 +657,6 @@ func (a *App) cardTitle(label string, info func() string, pending func() bool, s
 	})
 }
 
-func (a *App) modeInfo() string {
-	m := a.mode.Get()
-	parts := []string{}
-	if m.OnlinePresent {
-		parts = append(parts, a.T("mode.onlineReady"))
-	}
-	if m.BotsPresent {
-		parts = append(parts, a.T("mode.botsReady"))
-	}
-	if m.UserCount > 0 {
-		parts = append(parts, a.Tf("mode.steamUsers", map[string]string{"n": fmt.Sprintf("%d", m.UserCount)}))
-	}
-	if len(parts) == 0 {
-		return a.T("mode.desc") + " " + a.T("mode.noFiles")
-	}
-	return a.T("mode.desc") + " " + a.Tf("mode.info", map[string]string{"text": strings.Join(parts, a.T("mode.separator"))})
-}
-
 func (a *App) diffInfo() string {
 	if a.diff.Get().Current == "" {
 		return a.T("diff.desc") + " " + a.T("diff.none")
@@ -689,22 +669,12 @@ func (a *App) modeCard() {
 		ui.Row().Style(s.Align(s.Center), s.Gap(currentTheme().Space(2))).Children(func() {
 			statusDot(func() string { return a.modeReadiness().status })
 			ui.Text(a.T("mode.title")).Style(headingStyle())
-			infoIcon(a.modeInfo)
+			infoIcon(func() string { return a.T("mode.desc") })
 		})
-		inlineReadiness := func() bool {
-			r := a.modeReadiness()
-			return r.status == "green" && r.actionLabel == ""
-		}
 		ui.Row().Style(s.Gap(currentTheme().Space(2.5)), s.Align(s.Center)).Children(func() {
 			ui.Segmented(a.modeIdx, a.T("mode.online"), a.T("mode.bot")).Label(a.T("mode.title")).Style(s.Width(240)).Disabled(func() bool { return a.csgo.Get() == "" }).
 				OnChange(func() { a.applyMode(a.modeIdx.Peek()) })
-			ui.Show(inlineReadiness, func() {
-				ui.Text(func() string { return a.modeReadiness().text }).
-					Style(s.Grow(1), s.Dynamic(func() s.Attr { return readinessTextStyle(a.modeReadiness().status) }))
-			})
-			ui.Show(func() bool { return !inlineReadiness() }, func() {
-				ui.Box().Style(s.Grow(1))
-			})
+			ui.Box().Style(s.Grow(1))
 			ui.PrimaryButton(a.T("mode.launch")).Style(
 				s.MinHeight(currentTheme().Space(12)),
 				s.Padding(currentTheme().Space(1.5), currentTheme().Space(6)),
@@ -712,7 +682,7 @@ func (a *App) modeCard() {
 				s.FontWeight(s.Semibold),
 			).Disabled(func() bool { return !a.modeReadiness().canStart }).OnClick(func() { a.launch() })
 		})
-		ui.Show(func() bool { return !inlineReadiness() }, func() {
+		ui.Show(func() bool { return a.modeReadiness().text != "" }, func() {
 			ui.Row().Style(s.Gap(currentTheme().Space(2.5)), s.Align(s.Center)).Children(func() {
 				ui.Text(func() string { return a.modeReadiness().text }).
 					Style(s.Grow(1), s.Dynamic(func() s.Attr { return readinessTextStyle(a.modeReadiness().status) }))

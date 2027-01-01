@@ -98,13 +98,13 @@ Generated from the Go source, `i18n.go` (`extraEN`), `data/i18n.json`, and `data
 | `custom.timingInfo` | Controls reaction time, attack delay, and target acquisition speed. Lower values react and acquire more slowly; higher values react and acquire faster. Lower it if bots react too quickly, or raise it if they feel sluggish. | custom_ui.go:352 | 控制反应时间、开火延迟和目标捕捉速度。数值越低，反应和捕捉越慢；数值越高，反应和捕捉越快。电脑玩家反应太快时调低；电脑玩家显得迟钝时调高。 | 已翻译 | 已翻译 |
 | `custom.unavailable` | Custom difficulty requires installed Low/Medium or Medium/High profiles. | custom_ui.go:371 | 自定义难度需要先安装低/中或中/高配置。 | 已翻译 | 已翻译 |
 | `custom.unsaved` | Unsaved changes | custom_ui.go:358 | 未保存的更改 | 已翻译 | 已翻译 |
-| `diff.custom` | Custom | custom_ui.go:165, view.go:728 | 自定义 | 已翻译 | 已翻译 |
-| `diff.desc` | Switches the bot profile packed into overrides/botprofile.vpk. | view.go:673, view.go:675 | 切换打包在 overrides/botprofile.vpk 中的电脑玩家配置。 | 已翻译 | 已翻译 |
-| `diff.high` | High | custom_ui.go:163, view.go:728 | 高 | 已翻译 | 已翻译 |
-| `diff.low` | Low | custom_ui.go:159, view.go:728 | 低 | 已翻译 | 已翻译 |
-| `diff.medium` | Medium | custom_ui.go:161, view.go:728 | 中 | 已翻译 | 已翻译 |
-| `diff.none` | No active bot profile. | view.go:673 | 没有活动中的电脑玩家配置。 | 已翻译 | 已翻译 |
-| `diff.title` | Bot difficulty | view.go:727, view.go:729 | 电脑玩家难度 | 已翻译 | 已翻译 |
+| `diff.custom` | Custom | custom_ui.go:165, view.go:735 | 自定义 | 已翻译 | 已翻译 |
+| `diff.desc` | Switches the bot profile packed into overrides/botprofile.vpk. | view.go:662, view.go:664 | 切换打包在 overrides/botprofile.vpk 中的电脑玩家配置。 | 已翻译 | 已翻译 |
+| `diff.high` | High | custom_ui.go:163, view.go:735 | 高 | 已翻译 | 已翻译 |
+| `diff.low` | Low | custom_ui.go:159, view.go:735 | 低 | 已翻译 | 已翻译 |
+| `diff.medium` | Medium | custom_ui.go:161, view.go:735 | 中 | 已翻译 | 已翻译 |
+| `diff.none` | No active bot profile. | view.go:662 | 没有活动中的电脑玩家配置。 | 已翻译 | 已翻译 |
+| `diff.title` | Bot difficulty | view.go:734, view.go:736 | 电脑玩家难度 | 已翻译 | 已翻译 |
 | `dir.candidates` | Found more than one installation. Pick one: | pages_settings.go:62 | 找到多个安装，请选择一个： | 已翻译 | 已翻译 |
 | `dir.chooseTitle` | Choose Counter-Strike 2 game/csgo folder | main.go:1284 | 选择 Counter-Strike 2 的 game/csgo 文件夹 | 已翻译 | 已翻译 |
 | `err.botsNoPaths` | backup/WithBots/gameinfo.gi has no bot search paths. | main.go:769 | backup/WithBots/gameinfo.gi 缺少电脑玩家搜索路径。 | 已翻译 | 已翻译 |
@@ -175,27 +175,20 @@ Generated from the Go source, `i18n.go` (`extraEN`), `data/i18n.json`, and `data
 | `knives.searchPlaceholder` | Search knives | pages.go:192 | 搜索刀具 | 已翻译 | 已翻译 |
 | `knives.selectAll` | Select all shown | pages.go:196 | 全选当前列表 | 已翻译 | 已翻译 |
 | `knives.triggerKey` | Trigger key | pages.go:141, pages.go:151 | 触发键 | 已翻译 | 已翻译 |
-| `mode.bot` | Play against bots | view.go:686 | 电脑玩家对战 | 已翻译 | 已翻译 |
-| `mode.botsReady` | bot file ready | view.go:660 | 电脑玩家文件就绪 | 已翻译 | 已翻译 |
-| `mode.desc` | Online mode keeps the normal game mode. Bot mode loads the bot addons and uses -insecure. | view.go:666, view.go:668 | 在线模式保留正常游戏设置。电脑玩家模式会加载电脑玩家插件并使用 -insecure。 | 已翻译 | 已翻译 |
-| `mode.info` | Game info: {text} | view.go:668 | 游戏信息：{text} | 已翻译 | 已翻译 |
-| `mode.launch` | Start CS2 | view.go:698 | 启动 CS2 | 已翻译 | 已翻译 |
-| `mode.noFiles` | No Online mode or Bot mode gameinfo backup was found. | view.go:666 | 未找到在线模式或电脑玩家模式的 gameinfo 备份。 | 已翻译 | 已翻译 |
-| `mode.online` | Online mode | view.go:686 | 在线模式 | 已翻译 | 已翻译 |
-| `mode.onlineReady` | Online file ready | view.go:657 | 在线模式文件就绪 | 已翻译 | 已翻译 |
+| `mode.bot` | Play against bots | view.go:675 | 电脑玩家对战 | 已翻译 | 已翻译 |
+| `mode.desc` | Online mode keeps the normal game mode. Bot mode loads the bot addons and uses -insecure. | view.go:672 | 在线模式保留正常游戏设置。电脑玩家模式会加载电脑玩家插件并使用 -insecure。 | 已翻译 | 已翻译 |
+| `mode.launch` | Start CS2 | view.go:678 | 启动 CS2 | 已翻译 | 已翻译 |
+| `mode.online` | Online mode | view.go:675 | 在线模式 | 已翻译 | 已翻译 |
 | `mode.reasonNoMode` | Game mode not detected | view.go:474 | 未识别游戏模式 | 已翻译 | 已翻译 |
 | `mode.reasonPatchMissing` | Upstream patch not installed | view.go:500 | 未安装上游补丁 | 已翻译 | 已翻译 |
 | `mode.reasonPatchUnverified` | Upstream patch not verified | view.go:502 | 上游补丁未验证 | 已翻译 | 已翻译 |
 | `mode.requiresUpstreamPatch` | Install the Upstream patch before switching to Bot mode. | main.go:799 | 切换到电脑玩家模式前，请先安装上游补丁。 | 已翻译 | 已翻译 |
-| `mode.separator` | ,  | view.go:514, view.go:668 | ， | 已翻译 | 已翻译 |
+| `mode.separator` | ,  | view.go:519 | ， | 已翻译 | 已翻译 |
 | `mode.shortBots` | Bot mode | pages_local_skins.go:99 | 电脑玩家模式 | 已翻译 | 已翻译 |
 | `mode.shortOnline` | Online mode | pages_local_skins.go:97 | 在线模式 | 已翻译 | 已翻译 |
-| `mode.statusBlocked` | Needs attention: {reason} | view.go:445, view.go:474, view.go:514 | 还需要处理：{reason} | 已翻译 | 已翻译 |
 | `mode.statusPending` | Current: {current}; restart CS2 to switch to {target} | view.go:461 | 当前：{current}；重启 CS2 后切换到{target} | 已翻译 | 已翻译 |
-| `mode.statusReady` | Ready | view.go:482, view.go:521 | 已就绪 | 已翻译 | 已翻译 |
 | `mode.statusRunning` | CS2 is running | view.go:467 | CS2 正在运行 | 已翻译 | 已翻译 |
-| `mode.steamUsers` | {n} Steam users | view.go:663 | {n} 个 Steam 账号 | 已翻译 | 已翻译 |
-| `mode.title` | Game mode | view.go:682, view.go:686 | 游戏模式 | 已翻译 | 已翻译 |
+| `mode.title` | Game mode | view.go:671, view.go:675 | 游戏模式 | 已翻译 | 已翻译 |
 | `nades.less` | Less | pages.go:35 | 较少 | 已翻译 | 已翻译 |
 | `nades.max` | Max | pages.go:35 | 最大 | 已翻译 | 已翻译 |
 | `nades.more` | More | pages.go:35 | 较多 | 已翻译 | 已翻译 |
@@ -207,7 +200,7 @@ Generated from the Go source, `i18n.go` (`extraEN`), `data/i18n.json`, and `data
 | `nav.settings` | Settings | view.go:84, view.go:153 | 设置 | 已翻译 | 已翻译 |
 | `notice.c4Invalid` | C4 timer must be a whole number from 10 to 999. | main.go:1151, main.go:1160, main.go:1167, main.go:1206 | C4 倒计时必须是 10 到 999 的整数。 | 已翻译 | 已翻译 |
 | `notice.cfgInconsistent` | Bot config files are inconsistent: {fields} | view.go:394 | 电脑玩家配置文件不一致：{fields} | 已翻译 | 已翻译 |
-| `notice.chooseDirFirst` | Choose the CS2 directory first. | main.go:1260, view.go:445, view.go:748 | 请先选择 CS2 目录。 | 已翻译 | 已翻译 |
+| `notice.chooseDirFirst` | Choose the CS2 directory first. | main.go:1260, view.go:445, view.go:755 | 请先选择 CS2 目录。 | 已翻译 | 已翻译 |
 | `notice.invalidDir` | The configured CS2 directory is not valid. | main.go:688, main.go:695 | 配置的 CS2 目录无效。 | 已翻译 | 已翻译 |
 | `notice.invalidFolder` | That is not a valid CS2 game/csgo folder. | main.go:1305 | 这不是有效的 CS2 game/csgo 文件夹。 | 已翻译 | 已翻译 |
 | `notice.launchOptionsFailed` | Mode changed, but Steam launch options were not updated: {err} | main.go:883, mode_scoped_install.go:164 | 模式已切换，但 Steam 启动选项未更新：{err} | 已翻译 | 已翻译 |

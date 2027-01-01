@@ -148,13 +148,19 @@ func TestLocalizedVisibleLabels(t *testing.T) {
 	a.csgo.Set("/some/csgo")
 	a.mode.Set(core.ModeInfo{OnlinePresent: true, BotsPresent: true, UserCount: 2})
 	tt.Frame()
-	if !hasAccessDescription(tt, "Online file ready, bot file ready") {
-		t.Fatalf("english mode info missing: %v", tt.Texts())
+	if !hasAccessDescription(tt, "Online mode keeps the normal game mode. Bot mode loads the bot addons and uses -insecure.") {
+		t.Fatalf("english mode description missing: %v", tt.Texts())
+	}
+	if hasAccessDescription(tt, "Online file ready") || hasAccessDescription(tt, "Steam users") {
+		t.Fatalf("redundant mode info still shown: %v", tt.AccessAll())
 	}
 	a.setLanguage("schinese")
 	tt.Frame()
-	if !hasAccessDescription(tt, "在线模式文件就绪，电脑玩家文件就绪") {
-		t.Fatalf("schinese mode info missing: %v", tt.Texts())
+	if !hasAccessDescription(tt, "在线模式保留正常游戏设置。电脑玩家模式会加载电脑玩家插件并使用 -insecure。") {
+		t.Fatalf("schinese mode description missing: %v", tt.Texts())
+	}
+	if hasAccessDescription(tt, "在线模式文件就绪") || hasAccessDescription(tt, "个 Steam 账号") {
+		t.Fatalf("redundant mode info still shown: %v", tt.AccessAll())
 	}
 	for _, lang := range Languages {
 		if got := translate(lang.Code, "dir.chooseTitle"); got == "" || got == "dir.chooseTitle" {
