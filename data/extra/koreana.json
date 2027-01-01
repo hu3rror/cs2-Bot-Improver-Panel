@@ -442,5 +442,7 @@
   "knife.522": "Stiletto Knife",
   "knife.523": "Talon Knife",
   "knife.525": "Skeleton Knife",
-  "knife.526": "Kukri Knife"
+  "knife.526": "Kukri Knife",
+  "settings.hideOnLaunch": "CS2 실행 후 트레이로 숨기기",
+  "settings.hideOnLaunchInfo": "CS2가 성공적으로 실행되면 패널을 시스템 트레이로 숨깁니다. 트레이 아이콘에서 복원할 수 있습니다."
 }

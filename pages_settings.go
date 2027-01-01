@@ -29,6 +29,13 @@ func (a *App) settingsGeneralCard() {
 				})
 			})
 		})
+		ui.Row().Style(s.Align(s.Center), s.Gap(currentTheme().Space(1.5))).Children(func() {
+			ui.Checkbox(a.hideOnLaunch, "").Label(a.T("settings.hideOnLaunch")).OnChange(func() {
+				a.saveConfig()
+			})
+			ui.Text(a.T("settings.hideOnLaunch"))
+			infoIcon(func() string { return a.T("settings.hideOnLaunchInfo") })
+		})
 	})
 }
 

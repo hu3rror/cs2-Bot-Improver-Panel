@@ -442,5 +442,7 @@
   "knife.522": "Stiletto Knife",
   "knife.523": "Talon Knife",
   "knife.525": "Skeleton Knife",
-  "knife.526": "Kukri Knife"
+  "knife.526": "Kukri Knife",
+  "settings.hideOnLaunch": "Verbergen in systeemvak na starten van CS2",
+  "settings.hideOnLaunchInfo": "Verbergt het paneel in het systeemvak nadat CS2 succesvol is gestart. Herstel het via het pictogram in het systeemvak."
 }

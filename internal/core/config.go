@@ -94,6 +94,7 @@ type Config struct {
 	DropKnifeBind            string       `json:"drop_knife_bind"`
 	DropKnifeSubclasses      StringList   `json:"drop_knife_subclasses"`
 	DropKnivesEnabled        bool         `json:"drop_knives_enabled"`
+	HideOnLaunch             bool         `json:"hide_on_launch"`
 	LocalSkinsFeatureEnabled bool         `json:"local_skins_feature_enabled"`
 	LocalSkinsBotLoad        bool         `json:"local_skins_bot_load"`
 	Rules                    Rules        `json:"rules"`
@@ -125,6 +126,7 @@ func DefaultConfig() Config {
 		Nades:                    "normal",
 		DropKnifeBind:            `\`,
 		DropKnivesEnabled:        true,
+		HideOnLaunch:             true,
 		LocalSkinsFeatureEnabled: false,
 		LocalSkinsBotLoad:        true,
 		Rules:                    Rules{Overtime: true, C4Timer: 50, MolotovMultiplier: 0.5},
@@ -155,6 +157,9 @@ func LoadConfig(path string) (Config, error) {
 	def := DefaultConfig()
 	if _, ok := top["drop_knives_enabled"]; !ok {
 		cfg.DropKnivesEnabled = def.DropKnivesEnabled
+	}
+	if _, ok := top["hide_on_launch"]; !ok {
+		cfg.HideOnLaunch = def.HideOnLaunch
 	}
 	if _, ok := top["local_skins_feature_enabled"]; !ok {
 		cfg.LocalSkinsFeatureEnabled = def.LocalSkinsFeatureEnabled

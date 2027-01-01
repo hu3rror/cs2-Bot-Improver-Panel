@@ -253,3 +253,30 @@ func TestConfigAppearanceDefaultsAndPersists(t *testing.T) {
 		t.Fatalf("saved appearance = %q, want %q", loaded.Appearance, AppearanceDark)
 	}
 }
+
+func TestHideOnLaunchDefaultsOnAndPreservesExplicitOff(t *testing.T) {
+	path := filepath.Join(t.TempDir(), "config.json")
+	if err := os.WriteFile(path, []byte(`{}`), 0o644); err != nil {
+		t.Fatal(err)
+	}
+	cfg, err := LoadConfig(path)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if !cfg.HideOnLaunch {
+		t.Fatal("missing hide_on_launch should default on")
+	}
+	if err := os.WriteFile(path, []byte(`{"hide_on_launch":false}`), 0o644); err != nil {
+		t.Fatal(err)
+	}
+	cfg, err = LoadConfig(path)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if cfg.HideOnLaunch {
+		t.Fatal("explicit hide_on_launch=false lost")
+	}
+	if !DefaultConfig().HideOnLaunch {
+		t.Fatal("DefaultConfig HideOnLaunch should be true")
+	}
+}

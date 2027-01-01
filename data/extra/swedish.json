@@ -442,5 +442,7 @@
   "knife.522": "Stiletto Knife",
   "knife.523": "Talon Knife",
   "knife.525": "Skeleton Knife",
-  "knife.526": "Kukri Knife"
+  "knife.526": "Kukri Knife",
+  "settings.hideOnLaunch": "Dölj i aktivitetsfältet efter start av CS2",
+  "settings.hideOnLaunchInfo": "Döljer panelen i aktivitetsfältet när CS2 har startat. Återställ den från ikonen i aktivitetsfältet."
 }

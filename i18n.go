@@ -145,6 +145,8 @@ var extraEN = map[string]string{
 	"settings.panelRepo":                   "Panel software repository",
 	"settings.upstreamRepo":                "Upstream patch repository",
 	"settings.preInstallFileBackups":       "Pre-install file backups",
+	"settings.hideOnLaunch":                "Hide to tray after launching CS2",
+	"settings.hideOnLaunchInfo":            "Hides the panel to the system tray after CS2 launches successfully. Restore it from the tray icon.",
 	"settings.preInstallFileBackupsCount":  "Backups: {count}",
 	"settings.preInstallFileBackupsLatest": "Latest backup: {name}",
 	"settings.preInstallFileBackupsEmpty":  "No pre-install file backups yet.",

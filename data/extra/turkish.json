@@ -442,5 +442,7 @@
   "knife.522": "Stiletto Knife",
   "knife.523": "Talon Knife",
   "knife.525": "Skeleton Knife",
-  "knife.526": "Kukri Knife"
+  "knife.526": "Kukri Knife",
+  "settings.hideOnLaunch": "CS2 başlatıldıktan sonra sistem tepsisine gizle",
+  "settings.hideOnLaunchInfo": "CS2 başarıyla başlatıldığında paneli sistem tepsisine gizler. Sistem tepsisi simgesinden geri yükleyebilirsiniz."
 }

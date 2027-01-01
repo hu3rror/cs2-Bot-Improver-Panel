@@ -442,5 +442,7 @@
   "knife.522": "Stiletto Knife",
   "knife.523": "Talon Knife",
   "knife.525": "Skeleton Knife",
-  "knife.526": "Kukri Knife"
+  "knife.526": "Kukri Knife",
+  "settings.hideOnLaunch": "Ukryj w zasobniku po uruchomieniu CS2",
+  "settings.hideOnLaunchInfo": "Ukrywa panel w zasobniku systemowym po pomyślnym uruchomieniu CS2. Przywróć go z ikony w zasobniku."
 }

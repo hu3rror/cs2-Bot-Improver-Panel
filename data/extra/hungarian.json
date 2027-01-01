@@ -442,5 +442,7 @@
   "knife.522": "Stiletto Knife",
   "knife.523": "Talon Knife",
   "knife.525": "Skeleton Knife",
-  "knife.526": "Kukri Knife"
+  "knife.526": "Kukri Knife",
+  "settings.hideOnLaunch": "Elrejtés a tálcára a CS2 indítása után",
+  "settings.hideOnLaunchInfo": "A CS2 sikeres indítása után elrejti a panelt a rendszertálcára. Visszaállítás a tálca ikonjáról."
 }

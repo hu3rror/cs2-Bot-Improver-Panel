@@ -442,5 +442,7 @@
   "knife.522": "Stiletto Knife",
   "knife.523": "Talon Knife",
   "knife.525": "Skeleton Knife",
-  "knife.526": "Kukri Knife"
+  "knife.526": "Kukri Knife",
+  "settings.hideOnLaunch": "Απόκρυψη στην περιοχή ειδοποιήσεων μετά την εκκίνηση του CS2",
+  "settings.hideOnLaunchInfo": "Κρύβει το πάνελ στην περιοχή ειδοποιήσεων αφού εκκινήσει επιτυχώς το CS2. Επαναφορά από το εικονίδιο της περιοχής."
 }

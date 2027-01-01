@@ -78,6 +78,7 @@ type App struct {
 	localSkinsSaved             *ui.Signal[bool]
 	localSkinsRestart           *ui.Signal[bool]
 	localSkinsFeature           *ui.Signal[bool]
+	hideOnLaunch                *ui.Signal[bool]
 	localSkinsEnable            *ui.Signal[bool]
 	localSkinsOverview          *ui.Signal[bool]
 	localSkinsInstalling        *ui.Signal[bool]
@@ -274,6 +275,7 @@ func newApp(cfgPath string, cfg core.Config) *App {
 		localSkinsSaved:             ui.NewSignal(false),
 		localSkinsRestart:           ui.NewSignal(false),
 		localSkinsFeature:           ui.NewSignal(cfg.LocalSkinsFeatureEnabled),
+		hideOnLaunch:                ui.NewSignal(cfg.HideOnLaunch),
 		localSkinsEnable:            ui.NewSignal(cfg.LocalSkinsBotLoad),
 		localSkinsOverview:          ui.NewSignal(cfg.LocalSkinsFeatureEnabled && cfg.LocalSkinsBotLoad),
 		localSkinsInstalling:        ui.NewSignal(false),
@@ -704,6 +706,7 @@ func (a *App) saveConfig() {
 		}
 	}
 	cfg.LocalSkinsFeatureEnabled = a.localSkinsFeature.Peek()
+	cfg.HideOnLaunch = a.hideOnLaunch.Peek()
 	cfg.LocalSkinsBotLoad = a.localSkinsEnable.Peek()
 	cfg.Pending = pending
 	a.cfg = cfg
@@ -1327,6 +1330,16 @@ func (a *App) launch() {
 	} else {
 		a.toast(a.T("toast.launching"))
 	}
+	a.hideAfterLaunch()
+}
+
+var hidePanelWindow = func(w *mygo.Window) { w.Hide() }
+
+func (a *App) hideAfterLaunch() {
+	if a.hideOnLaunch == nil || !a.hideOnLaunch.Peek() || a.tray == nil || a.win == nil {
+		return
+	}
+	hidePanelWindow(a.win)
 }
 
 func (a *App) chooseDirectory() {

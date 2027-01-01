@@ -442,5 +442,7 @@
   "knife.522": "Stiletto Knife",
   "knife.523": "Talon Knife",
   "knife.525": "Skeleton Knife",
-  "knife.526": "Kukri Knife"
+  "knife.526": "Kukri Knife",
+  "settings.hideOnLaunch": "Скриване в системната област след стартиране на CS2",
+  "settings.hideOnLaunchInfo": "Скрива панела в системната област след успешно стартиране на CS2. Възстановете го от иконата в областта."
 }

@@ -442,5 +442,7 @@
   "knife.522": "Stiletto Knife",
   "knife.523": "Talon Knife",
   "knife.525": "Skeleton Knife",
-  "knife.526": "Kukri Knife"
+  "knife.526": "Kukri Knife",
+  "settings.hideOnLaunch": "CS2 起動後にトレイへ隠す",
+  "settings.hideOnLaunchInfo": "CS2 の起動に成功するとパネルをシステムトレイに隠します。トレイのアイコンから復元できます。"
 }

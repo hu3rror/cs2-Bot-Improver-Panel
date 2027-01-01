@@ -442,5 +442,7 @@
   "knife.522": "彈簧刀",
   "knife.523": "彎爪刀",
   "knife.525": "骷顱刀",
-  "knife.526": "反曲刀"
+  "knife.526": "反曲刀",
+  "settings.hideOnLaunch": "啟動 CS2 後隱藏到托盤",
+  "settings.hideOnLaunchInfo": "啟動成功後自動將面板隱藏到系統托盤，可從托盤圖示恢復。"
 }

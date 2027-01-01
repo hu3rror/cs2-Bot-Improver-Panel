@@ -110,3 +110,7 @@ _Avoid_: Steam profile, account row
 **Steam display username**:
 The name shown for a **Steam account**: `PersonaName` when non-empty, otherwise `AccountName`, otherwise the explicit `No username` fallback shown with the SteamID64. It is read from the current Steam login file for display only and is not persisted in `skins.json`.
 _Avoid_: Login name (for PersonaName), nickname
+
+**Hide after launch**:
+The preference (Chinese UI label 启动 CS2 后隐藏到托盘, config `hide_on_launch`, default on) that hides the panel window to the system tray after CS2 launches successfully. It applies in both Online and Bot modes, does nothing while no tray icon exists, and does not change what closing the window does.
+_Avoid_: Minimize on start, auto-close panel

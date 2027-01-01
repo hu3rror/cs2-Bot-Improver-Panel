@@ -442,5 +442,7 @@
   "knife.522": "Stiletto Knife",
   "knife.523": "Talon Knife",
   "knife.525": "Skeleton Knife",
-  "knife.526": "Kukri Knife"
+  "knife.526": "Kukri Knife",
+  "settings.hideOnLaunch": "Ocultar en la bandeja después de iniciar CS2",
+  "settings.hideOnLaunchInfo": "Oculta el panel en la bandeja del sistema cuando CS2 se inicia correctamente. Restáuralo desde el ícono de la bandeja."
 }

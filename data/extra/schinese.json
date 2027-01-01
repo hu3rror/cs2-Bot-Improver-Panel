@@ -442,5 +442,7 @@
   "knife.522": "短剑",
   "knife.523": "锯齿爪刀",
   "knife.525": "骷髅匕首",
-  "knife.526": "廓尔喀刀"
+  "knife.526": "廓尔喀刀",
+  "settings.hideOnLaunch": "启动 CS2 后隐藏到托盘",
+  "settings.hideOnLaunchInfo": "启动成功后自动隐藏面板到系统托盘，可从托盘图标恢复。"
 }
