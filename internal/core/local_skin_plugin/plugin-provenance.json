@@ -1,0 +1,19 @@
+{
+  "version": "3.8.4",
+  "upstream_repository": "https://github.com/ianlucas/cs2-css-inventory-simulator",
+  "upstream_tag": "3.8.4",
+  "upstream_commit": "0fa7549f2bb84c9bc07d0762eb2e23c2f8425df6",
+  "evaluated_upstream_commit": "22d6c4272e13f6ea5e64e492b5ffe37f64089b0e",
+  "fork_repository": "https://github.com/hu3rror/cs2-css-inventory-simulator",
+  "fork_branch": "panel-local",
+  "fork_tag": "panel-local-v3.8.4",
+  "patch_commit": "e0b8d56a5b0aa1d086abbc463711f63142064188",
+  "artifact_commit": "147b1cab1c68409f208bbc9b8b0f801046262300",
+  "provenance_commit": "ce001285537f503a77daf07dc8e835f7dcc34d2a",
+  "archive_name": "InventorySimulator-v3.8.4.zip",
+  "archive_size": 78012,
+  "archive_sha256": "934fc6714d6d8b3ac34a81760e825025904eeafb4ee18359bbaa5b04047e42c4",
+  "license_name": "MIT",
+  "license_file": "License.txt",
+  "license_sha256": "6a86b76d8990a9ea81a839d4426971831e34a4413ce9aa50ad052b1c21e638c8"
+}

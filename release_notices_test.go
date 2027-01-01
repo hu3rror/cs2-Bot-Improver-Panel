@@ -49,9 +49,18 @@ func TestPackagedResourcesIncludeThirdPartyNotices(t *testing.T) {
 	for _, want := range []string{
 		"Valve Corporation",
 		"Inventory Simulator",
-		"https://github.com/ianlucas/cs2-css-inventory-simulator/releases/download/3.8.4/InventorySimulator-v3.8.4.zip",
-		"Release source commit: 0fa7549f2bb84c9bc07d0762eb2e23c2f8425df6",
-		"Evaluated source commit: 22d6c4272e13f6ea5e64e492b5ffe37f64089b0e",
+		"Upstream repository: https://github.com/ianlucas/cs2-css-inventory-simulator",
+		"Upstream release tag: 3.8.4",
+		"Upstream release source commit: 0fa7549f2bb84c9bc07d0762eb2e23c2f8425df6",
+		"Evaluated upstream main commit: 22d6c4272e13f6ea5e64e492b5ffe37f64089b0e",
+		"Fork repository: https://github.com/hu3rror/cs2-css-inventory-simulator",
+		"Fork branch / tag: panel-local / panel-local-v3.8.4",
+		"Patch commit: e0b8d56a5b0aa1d086abbc463711f63142064188",
+		"Artifact commit: 147b1cab1c68409f208bbc9b8b0f801046262300",
+		"Provenance commit: ce001285537f503a77daf07dc8e835f7dcc34d2a",
+		"InventorySimulator-v3.8.4.zip` (78012 bytes)",
+		"934fc6714d6d8b3ac34a81760e825025904eeafb4ee18359bbaa5b04047e42c4",
+		"License: MIT (`License.txt`, SHA-256 `6a86b76d8990a9ea81a839d4426971831e34a4413ce9aa50ad052b1c21e638c8`)",
 	} {
 		if !strings.Contains(string(noticeBytes), want) {
 			t.Fatalf("THIRD_PARTY_NOTICES.md missing %q", want)
@@ -59,5 +68,8 @@ func TestPackagedResourcesIncludeThirdPartyNotices(t *testing.T) {
 	}
 	if strings.Contains(string(noticeBytes), "releases/download/v3.8.4") {
 		t.Fatal("THIRD_PARTY_NOTICES.md has invalid release URL")
+	}
+	if strings.Contains(string(noticeBytes), "2c10a8ea1026c2e054aa7928a958a01b1695261381266ceb18c5459662268783") {
+		t.Fatal("THIRD_PARTY_NOTICES.md still contains the old archive SHA-256")
 	}
 }
