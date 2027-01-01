@@ -158,15 +158,24 @@ func TestLocalSkinsCustomFieldsSaveEveryDeclaredSlot(t *testing.T) {
 		}
 		values := localSkinsCustomValues(slot)
 		setLocalSkinsFields(t, a, slot, values)
+		if slot.Kind == core.SkinSlotKindLoadout {
+			a.localSkinsLoadoutText.Set("3 5 600")
+		}
 		tt.Frame()
-		if slot.Kind == core.SkinSlotKindWeapon || slot.Kind == core.SkinSlotKindLoadout {
-			if _, ok := tt.AccessByRole(ui.RoleTextField, a.T("skins.key")); !ok {
-				t.Fatalf("slot %q key input not rendered: %v", slot.ID, tt.AccessAll())
+		if slot.Kind == core.SkinSlotKindWeapon {
+			if _, ok := tt.AccessByRole(ui.RoleTextField, a.T("skins.key")); ok {
+				t.Fatalf("slot %q still renders duplicate Item key input: %v", slot.ID, tt.AccessAll())
 			}
 		}
-		for _, field := range slot.Fields {
-			if _, ok := tt.AccessByRole(ui.RoleTextField, a.localSkinsFieldLabel(field)); !ok {
-				t.Fatalf("slot %q field %q input not rendered: %v", slot.ID, field, tt.AccessAll())
+		if slot.Kind == core.SkinSlotKindLoadout {
+			if _, ok := tt.AccessByRole(ui.RoleTextField, a.T("skins.loadoutBatch")); !ok {
+				t.Fatalf("slot %q loadout batch input not rendered: %v", slot.ID, tt.AccessAll())
+			}
+		} else {
+			for _, field := range slot.Fields {
+				if _, ok := tt.AccessByRole(ui.RoleTextField, a.localSkinsFieldLabel(field)); !ok {
+					t.Fatalf("slot %q field %q input not rendered: %v", slot.ID, field, tt.AccessAll())
+				}
 			}
 		}
 		if err := localSkinsClickSave(t, a, tt); err != nil {

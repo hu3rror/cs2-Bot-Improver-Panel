@@ -8,6 +8,7 @@ import (
 	"fmt"
 	"sort"
 	"strconv"
+	"strings"
 )
 
 const (
@@ -264,6 +265,107 @@ func SetSkinLoadoutDef(inventory *SkinInventory, team, slot string, def int) err
 	value := def
 	inventory.Loadout[team][slot] = &value
 	return nil
+}
+
+type SkinLoadoutLine struct {
+	Line int
+	Team string
+	Slot string
+	Def  int
+}
+
+type SkinLoadoutParseError struct {
+	Line   int
+	Field  string
+	Reason string
+}
+
+func (e *SkinLoadoutParseError) Error() string {
+	return fmt.Sprintf("%s: loadout line %d %s: %s", ErrInvalidSkinRecord, e.Line, e.Field, e.Reason)
+}
+
+func ParseSkinLoadoutBatch(raw string) ([]SkinLoadoutLine, error) {
+	entries := make([]SkinLoadoutLine, 0)
+	for i, line := range strings.Split(raw, "\n") {
+		line = strings.TrimSpace(line)
+		if line == "" {
+			continue
+		}
+		lineNo := i + 1
+		fields := strings.Fields(line)
+		if len(fields) != 3 {
+			return nil, &SkinLoadoutParseError{Line: lineNo, Field: "format", Reason: "expected team slot def"}
+		}
+		if _, err := parseUintRange(fields[0], 8, false); err != nil || (fields[0] != "2" && fields[0] != "3") {
+			return nil, &SkinLoadoutParseError{Line: lineNo, Field: "team", Reason: "team must be 2 or 3"}
+		}
+		slot, err := strconv.ParseUint(fields[1], 10, 8)
+		if err != nil {
+			return nil, &SkinLoadoutParseError{Line: lineNo, Field: "slot", Reason: "slot must be 0-255"}
+		}
+		def, err := strconv.ParseUint(fields[2], 10, 16)
+		if err != nil || def == 0 {
+			return nil, &SkinLoadoutParseError{Line: lineNo, Field: "def", Reason: "def must be 1-65535"}
+		}
+		entries = append(entries, SkinLoadoutLine{
+			Line: lineNo,
+			Team: fields[0],
+			Slot: strconv.FormatUint(slot, 10),
+			Def:  int(def),
+		})
+	}
+	if len(entries) == 0 {
+		return nil, &SkinLoadoutParseError{Line: 0, Field: "format", Reason: "no entries"}
+	}
+	return entries, nil
+}
+
+func ApplySkinLoadoutBatch(inventory *SkinInventory, raw string) error {
+	if inventory == nil {
+		return fmt.Errorf("%w: nil inventory", ErrInvalidSkinRecord)
+	}
+	entries, err := ParseSkinLoadoutBatch(raw)
+	if err != nil {
+		return err
+	}
+	for _, entry := range entries {
+		if err := SetSkinLoadoutDef(inventory, entry.Team, entry.Slot, entry.Def); err != nil {
+			return err
+		}
+	}
+	return nil
+}
+
+func CopySkinTeamItem(inventory *SkinInventory, slot, fromTeam, toTeam string) (bool, error) {
+	if inventory == nil {
+		return false, fmt.Errorf("%w: nil inventory", ErrInvalidSkinRecord)
+	}
+	if err := validateSkinTeamKey(fromTeam); err != nil {
+		return false, err
+	}
+	if err := validateSkinTeamKey(toTeam); err != nil {
+		return false, err
+	}
+	if fromTeam == toTeam {
+		return false, fmt.Errorf("%w: source and destination team are the same", ErrInvalidSkinRecord)
+	}
+	switch slot {
+	case SkinSlotAgents, SkinSlotGloves, SkinSlotKnives:
+	default:
+		return false, fmt.Errorf("%w: unsupported team slot %q", ErrInvalidSkinRecord, slot)
+	}
+	source, ok := GetSkinSlotItem(*inventory, slot, fromTeam)
+	if !ok {
+		return false, fmt.Errorf("%w: %s team %s record missing", ErrInvalidSkinRecord, slot, fromTeam)
+	}
+	if err := ValidateSkinItem(slot, source); err != nil {
+		return false, err
+	}
+	_, replaced := GetSkinSlotItem(*inventory, slot, toTeam)
+	if err := SetSkinSlotItem(inventory, slot, toTeam, cloneSkinItem(source)); err != nil {
+		return false, err
+	}
+	return replaced, nil
 }
 
 func ApplySkinPreset(inventory SkinInventory, preset SkinPreset, team string) (SkinInventory, error) {

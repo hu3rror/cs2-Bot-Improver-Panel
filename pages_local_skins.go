@@ -177,6 +177,90 @@ func (a *App) localSkinsSlotDef() core.SkinSlotDef {
 	return slot
 }
 
+func (a *App) localSkinsTeamLabel(team string) string {
+	if team == "2" {
+		return a.T("team.t")
+	}
+	return a.T("team.ct")
+}
+
+func localSkinsLoadoutTextFromInventory(inventory core.SkinInventory) string {
+	teams := make([]string, 0, len(inventory.Loadout))
+	for team := range inventory.Loadout {
+		teams = append(teams, team)
+	}
+	sort.Strings(teams)
+	var lines []string
+	for _, team := range teams {
+		slots := inventory.Loadout[team]
+		keys := make([]string, 0, len(slots))
+		for slot := range slots {
+			keys = append(keys, slot)
+		}
+		sort.Slice(keys, func(i, j int) bool {
+			left, leftErr := strconv.Atoi(keys[i])
+			right, rightErr := strconv.Atoi(keys[j])
+			if leftErr == nil && rightErr == nil {
+				return left < right
+			}
+			return keys[i] < keys[j]
+		})
+		for _, slot := range keys {
+			if slots[slot] != nil {
+				lines = append(lines, team+" "+slot+" "+strconv.Itoa(*slots[slot]))
+			}
+		}
+	}
+	return strings.Join(lines, "\n")
+}
+
+func localSkinsWeaponKeys(inventory core.SkinInventory, slotID string) []string {
+	inventory = core.NormalizeSkinInventory(inventory)
+	keys := make([]string, 0)
+	switch slotID {
+	case core.SkinSlotCTWeapons:
+		for key := range inventory.CTWeapons {
+			keys = append(keys, key)
+		}
+	case core.SkinSlotTWeapons:
+		for key := range inventory.TWeapons {
+			keys = append(keys, key)
+		}
+	}
+	sort.Slice(keys, func(i, j int) bool {
+		left, leftErr := strconv.Atoi(keys[i])
+		right, rightErr := strconv.Atoi(keys[j])
+		if leftErr == nil && rightErr == nil {
+			return left < right
+		}
+		return keys[i] < keys[j]
+	})
+	return keys
+}
+
+func localSkinsWeaponKeyOptions(inventory core.SkinInventory, slotID, selected string) []string {
+	keys := localSkinsWeaponKeys(inventory, slotID)
+	selected = strings.TrimSpace(selected)
+	if selected == "" {
+		return keys
+	}
+	for _, key := range keys {
+		if key == selected {
+			return keys
+		}
+	}
+	keys = append(keys, selected)
+	sort.Slice(keys, func(i, j int) bool {
+		left, leftErr := strconv.Atoi(keys[i])
+		right, rightErr := strconv.Atoi(keys[j])
+		if leftErr == nil && rightErr == nil {
+			return left < right
+		}
+		return keys[i] < keys[j]
+	})
+	return keys
+}
+
 func (a *App) localSkinsFieldSignal(field string) *ui.Signal[string] {
 	switch field {
 	case "def":
@@ -284,29 +368,35 @@ func (a *App) loadLocalSkinsSlotForm() {
 		key = strings.TrimSpace(a.localSkinsKey.Peek())
 		if selection.Selected != "" {
 			inventory := core.NormalizeSkinInventory(store.Records[selection.Selected])
-			if key == "" {
-				keys := make([]string, 0)
-				switch slot.ID {
-				case core.SkinSlotCTWeapons:
-					for k := range inventory.CTWeapons {
-						keys = append(keys, k)
-					}
-				case core.SkinSlotTWeapons:
-					for k := range inventory.TWeapons {
-						keys = append(keys, k)
-					}
+			keys := localSkinsWeaponKeys(inventory, slot.ID)
+			found := false
+			for _, existing := range keys {
+				if existing == key {
+					found = true
+					break
 				}
-				sort.Strings(keys)
-				if len(keys) > 0 {
-					key = keys[0]
-					a.localSkinsKey.Set(key)
-				}
+			}
+			if len(keys) > 0 && (!found || key == "") {
+				key = keys[0]
+				a.localSkinsKey.Set(key)
+			} else if len(keys) == 0 && !found {
+				key = ""
+				a.localSkinsKey.Set("")
 			}
 		}
 	case core.SkinSlotKindLoadout:
 		key = strings.TrimSpace(a.localSkinsKey.Peek())
 	}
 	var item core.SkinInventoryItem
+	if slot.ID == core.SkinSlotLoadout {
+		text := ""
+		if selection.Selected != "" {
+			if inventory, ok := store.Records[selection.Selected]; ok {
+				text = localSkinsLoadoutTextFromInventory(inventory)
+			}
+		}
+		a.localSkinsLoadoutText.Set(text)
+	}
 	if selection.Selected != "" {
 		if inventory, ok := store.Records[selection.Selected]; ok {
 			item, _ = core.GetSkinSlotItem(inventory, slot.ID, key)
@@ -344,26 +434,40 @@ func (a *App) loadLocalSkinsPresetForm() {
 		a.localSkinsError.Set(a.T("skins.invalidRecord"))
 		return
 	}
+	if preset.Slot == core.SkinSlotLoadout && preset.Item.Def != nil {
+		a.localSkinsLoadoutText.Set(preset.Team + " " + preset.Key + " " + strconv.Itoa(*preset.Item.Def))
+	}
 	a.localSkinsError.Set("")
+	a.localSkinsCopyFeedback.Set("")
 	a.localSkinsSaved.Set(false)
 	a.localSkinsRestart.Set(false)
 }
 
 func (a *App) onLocalSkinsSlotChange() {
-	slot := a.localSkinsSlotDef()
 	a.localSkinsPreset.Set("custom")
-	if slot.Kind != core.SkinSlotKindWeapon && slot.Kind != core.SkinSlotKindLoadout {
-		a.localSkinsKey.Set("")
-	}
+	a.localSkinsKey.Set("")
 	a.loadLocalSkinsSlotForm()
 	a.localSkinsError.Set("")
+	a.localSkinsCopyFeedback.Set("")
 	a.localSkinsSaved.Set(false)
 	a.localSkinsRestart.Set(false)
 }
 
 func (a *App) onLocalSkinsTeamChange() {
+	if a.localSkinsSlotDef().Kind != core.SkinSlotKindLoadout {
+		a.loadLocalSkinsSlotForm()
+	}
+	a.localSkinsError.Set("")
+	a.localSkinsCopyFeedback.Set("")
+	a.localSkinsSaved.Set(false)
+	a.localSkinsRestart.Set(false)
+}
+
+func (a *App) onLocalSkinsWeaponSelect() {
+	a.localSkinsPreset.Set("custom")
 	a.loadLocalSkinsSlotForm()
 	a.localSkinsError.Set("")
+	a.localSkinsCopyFeedback.Set("")
 	a.localSkinsSaved.Set(false)
 	a.localSkinsRestart.Set(false)
 }
@@ -444,6 +548,7 @@ func (a *App) selectLocalSkinsAccount(id string) {
 	a.localSkinsAccountChoice.Set(selection.Selected)
 	a.localSkinsManualOpen.Set(false)
 	a.localSkinsError.Set("")
+	a.localSkinsCopyFeedback.Set("")
 	a.localSkinsSaved.Set(false)
 	a.localSkinsRestart.Set(false)
 	a.loadLocalSkinsSlotForm()
@@ -470,6 +575,7 @@ func (a *App) useLocalSkinsManualSteamID() {
 	a.localSkinsManualOpen.Set(false)
 	a.localSkinsManual.Set(id)
 	a.localSkinsError.Set("")
+	a.localSkinsCopyFeedback.Set("")
 	a.localSkinsSaved.Set(false)
 	a.localSkinsRestart.Set(false)
 	a.loadLocalSkinsSlotForm()
@@ -512,6 +618,17 @@ func (a *App) localSkinsRecordError(err error) string {
 		}
 	}
 	return a.T("skins.invalidRecord")
+}
+
+func (a *App) localSkinsLoadoutError(err error) string {
+	var parseErr *core.SkinLoadoutParseError
+	if errors.As(err, &parseErr) {
+		if parseErr.Line > 0 {
+			return a.Tf("skins.errorLoadoutLine", map[string]string{"line": strconv.Itoa(parseErr.Line)})
+		}
+		return a.T("skins.errorLoadoutEmpty")
+	}
+	return a.localSkinsRecordError(err)
 }
 
 func (a *App) localSkinsItemFromForm() (core.SkinInventoryItem, string) {
@@ -605,6 +722,8 @@ func (a *App) localSkinsItemFromForm() (core.SkinInventoryItem, string) {
 }
 
 func (a *App) saveLocalSkinsEquipment() {
+	a.localSkinsSaved.Set(false)
+	a.localSkinsCopyFeedback.Set("")
 	selection := a.localSkinsSelection.Peek()
 	if selection.Selected == "" {
 		a.localSkinsError.Set(a.T("skins.needAccount"))
@@ -617,39 +736,30 @@ func (a *App) saveLocalSkinsEquipment() {
 	switch slot.Kind {
 	case core.SkinSlotKindTeam:
 		key = a.localSkinsTeamKey()
-	case core.SkinSlotKindWeapon:
-		key = strings.TrimSpace(a.localSkinsKey.Peek())
-		if key == "" {
-			key = strings.TrimSpace(a.localSkinsDef.Peek())
-		}
-		value, ok := parseOptionalInt(key)
-		if !ok || value == nil || *value < 1 || *value > 65535 {
-			a.localSkinsError.Set(a.T("skins.errorKey"))
-			return
-		}
 	case core.SkinSlotKindLoadout:
+		if err := core.ApplySkinLoadoutBatch(&inventory, a.localSkinsLoadoutText.Peek()); err != nil {
+			a.localSkinsError.Set(a.localSkinsLoadoutError(err))
+			return
+		}
 		key = strings.TrimSpace(a.localSkinsKey.Peek())
-		value, ok := parseOptionalInt(key)
-		if !ok || value == nil || *value < 0 || *value > 255 {
-			a.localSkinsError.Set(a.T("skins.errorKey"))
-			return
-		}
 	}
-	if slot.ID == core.SkinSlotLoadout {
-		def, ok := parseOptionalInt(a.localSkinsDef.Peek())
-		if !ok || def == nil || *def < 1 || *def > 65535 {
-			a.localSkinsError.Set(a.T("skins.errorDef"))
-			return
-		}
-		if err := core.SetSkinLoadoutDef(&inventory, a.localSkinsTeamKey(), key, *def); err != nil {
-			a.localSkinsError.Set(a.localSkinsRecordError(err))
-			return
-		}
-	} else {
+	if slot.ID != core.SkinSlotLoadout {
 		item, message := a.localSkinsItemFromForm()
 		if message != "" {
 			a.localSkinsError.Set(message)
 			return
+		}
+		if slot.Kind == core.SkinSlotKindWeapon {
+			if item.Def == nil {
+				a.localSkinsError.Set(a.T("skins.errorDef"))
+				return
+			}
+			key = strconv.Itoa(*item.Def)
+			loadedKey := strings.TrimSpace(a.localSkinsKey.Peek())
+			if _, targetExists := core.GetSkinSlotItem(inventory, slot.ID, key); targetExists && loadedKey != key {
+				a.localSkinsError.Set(a.Tf("skins.errorKeyExists", map[string]string{"def": key}))
+				return
+			}
 		}
 		if preset := a.localSkinsPreset.Peek(); preset == "" || preset == "custom" {
 			existing, _ := core.GetSkinSlotItem(inventory, slot.ID, key)
@@ -678,8 +788,58 @@ func (a *App) saveLocalSkinsEquipment() {
 	a.localSkinsStore.Set(saved)
 	a.localSkinsSelection.Set(core.ResolveSteamIDSelection(a.localSkins.Peek().SteamIDs, saved))
 	a.localSkinsAccountChoice.Set(a.localSkinsSelection.Peek().Selected)
+	if slot.Kind == core.SkinSlotKindWeapon {
+		a.localSkinsKey.Set(key)
+	}
 	a.localSkinsError.Set("")
 	a.localSkinsSaved.Set(true)
+	a.localSkinsRestart.Set(a.mode.Peek().CS2Running || a.localSkins.Peek().CS2Running)
+}
+
+func (a *App) copyLocalSkinsTeamRecord() {
+	a.localSkinsSaved.Set(false)
+	a.localSkinsCopyFeedback.Set("")
+	selection := a.localSkinsSelection.Peek()
+	if selection.Selected == "" {
+		a.localSkinsError.Set(a.T("skins.needAccount"))
+		return
+	}
+	slot := a.localSkinsSlotDef()
+	if slot.Kind != core.SkinSlotKindTeam {
+		return
+	}
+	source := a.localSkinsTeamKey()
+	dest := "2"
+	if source == "2" {
+		dest = "3"
+	}
+	store := a.localSkinsStore.Peek()
+	inventory := core.NormalizeSkinInventory(store.Records[selection.Selected])
+	if _, ok := core.GetSkinSlotItem(inventory, slot.ID, source); !ok {
+		a.localSkinsError.Set(a.Tf("skins.copyMissing", map[string]string{"team": a.localSkinsTeamLabel(source)}))
+		return
+	}
+	replaced, err := core.CopySkinTeamItem(&inventory, slot.ID, source, dest)
+	if err != nil {
+		a.localSkinsError.Set(a.T("skins.invalidRecord"))
+		return
+	}
+	store.Records[selection.Selected] = inventory
+	store.SelectedSteamID = selection.Selected
+	saved, err := a.components.SaveLocalSkinsStore(a.csgoPath(), a.stateDir(), store)
+	if err != nil {
+		a.localSkinsError.Set(a.T("skins.saveFailed"))
+		return
+	}
+	a.localSkinsStore.Set(saved)
+	a.localSkinsSelection.Set(core.ResolveSteamIDSelection(a.localSkins.Peek().SteamIDs, saved))
+	a.localSkinsAccountChoice.Set(a.localSkinsSelection.Peek().Selected)
+	a.localSkinsError.Set("")
+	key := "skins.copyDone"
+	if replaced {
+		key = "skins.copyReplaced"
+	}
+	a.localSkinsCopyFeedback.Set(a.Tf(key, map[string]string{"from": a.localSkinsTeamLabel(source), "to": a.localSkinsTeamLabel(dest)}))
 	a.localSkinsRestart.Set(a.mode.Peek().CS2Running || a.localSkins.Peek().CS2Running)
 }
 
@@ -1016,35 +1176,71 @@ func (a *App) localSkinsEquipmentCard() {
 					slot := a.localSkinsSlotDef()
 					ui.Dynamic(func() {
 						_ = a.localSkinsSlot.Get()
-						if slot.Kind == core.SkinSlotKindWeapon || slot.Kind == core.SkinSlotKindLoadout {
-							ui.Column().Style(s.Gap(currentTheme().Space(1))).Children(func() {
-								ui.Text(a.localSkinsFieldLabel("key")).Style(s.Of(tinyStyle(), s.TextColor(s.Palette.TextMuted)))
-								ui.TextInput(a.localSkinsKey).InputMethod(false).Label(a.T("skins.key")).Style(s.Width(160))
+						if slot.Kind != core.SkinSlotKindWeapon {
+							return
+						}
+						store := a.localSkinsStore.Get()
+						selection := a.localSkinsSelection.Get()
+						var inventory core.SkinInventory
+						if selection.Selected != "" {
+							inventory = core.NormalizeSkinInventory(store.Records[selection.Selected])
+						}
+						options := localSkinsWeaponKeyOptions(inventory, slot.ID, a.localSkinsKey.Get())
+						if len(options) == 0 {
+							return
+						}
+						ui.Column().Style(s.Gap(currentTheme().Space(1))).Children(func() {
+							ui.Text(a.T("skins.savedItem")).Style(s.Of(tinyStyle(), s.TextColor(s.Palette.TextMuted)))
+							ui.SelectNamed(a.localSkinsKey, func() []string {
+								return localSkinsWeaponKeyOptions(inventory, slot.ID, a.localSkinsKey.Get())
+							}, func(id string) string {
+								return id
+							}).Label(a.T("skins.savedItem")).Style(s.Width(160)).OnChange(func() {
+								a.onLocalSkinsWeaponSelect()
+							})
+						})
+					})
+					if slot.Kind == core.SkinSlotKindLoadout {
+						ui.Column().Style(s.Gap(currentTheme().Space(1))).Children(func() {
+							ui.Text(a.T("skins.loadoutBatch")).Style(s.Of(tinyStyle(), s.TextColor(s.Palette.TextMuted)))
+							ui.TextArea(a.localSkinsLoadoutText).Label(a.T("skins.loadoutBatch")).Style(s.Width(360), s.MinHeight(110))
+						})
+					} else {
+						basic := make([]string, 0, len(slot.Fields))
+						advanced := make([]string, 0, len(slot.Fields))
+						for _, field := range slot.Fields {
+							if isAdvancedLocalSkinsField(field) {
+								advanced = append(advanced, field)
+							} else {
+								basic = append(basic, field)
+							}
+						}
+						if len(basic) > 0 {
+							ui.Row().Style(s.Gap(currentTheme().Space(2.5)), s.Wrap(true), s.Align(s.Center)).Children(func() {
+								for _, field := range basic {
+									a.localSkinsFieldInput(field)
+								}
 							})
 						}
-					})
-					basic := make([]string, 0, len(slot.Fields))
-					advanced := make([]string, 0, len(slot.Fields))
-					for _, field := range slot.Fields {
-						if isAdvancedLocalSkinsField(field) {
-							advanced = append(advanced, field)
-						} else {
-							basic = append(basic, field)
+						if len(advanced) > 0 {
+							ui.Collapsible(a.T("skins.advancedFields"), a.localSkinsAdvancedOpen, func() {
+								ui.Row().Style(s.Gap(currentTheme().Space(2.5)), s.Wrap(true), s.Align(s.Center)).Children(func() {
+									for _, field := range advanced {
+										a.localSkinsFieldInput(field)
+									}
+								})
+							})
 						}
 					}
-					if len(basic) > 0 {
-						ui.Row().Style(s.Gap(currentTheme().Space(2.5)), s.Wrap(true), s.Align(s.Center)).Children(func() {
-							for _, field := range basic {
-								a.localSkinsFieldInput(field)
-							}
-						})
-					}
-					if len(advanced) > 0 {
-						ui.Text(a.T("skins.advancedFields")).Style(s.Of(smallStyle(), s.FontWeight(s.Semibold), s.TextColor(s.Palette.TextMuted)))
-						ui.Row().Style(s.Gap(currentTheme().Space(2.5)), s.Wrap(true), s.Align(s.Center)).Children(func() {
-							for _, field := range advanced {
-								a.localSkinsFieldInput(field)
-							}
+					if slot.Kind == core.SkinSlotKindTeam && a.localSkinsSelection.Get().Selected != "" {
+						dest := "2"
+						if a.localSkinsTeamKey() == "2" {
+							dest = "3"
+						}
+						ui.Row().Style(s.Gap(currentTheme().Space(2)), s.Align(s.Center)).Children(func() {
+							ui.Button(a.Tf("skins.copyTo", map[string]string{"team": a.localSkinsTeamLabel(dest)})).OnClick(func() {
+								a.copyLocalSkinsTeamRecord()
+							})
 						})
 					}
 				})
@@ -1052,6 +1248,9 @@ func (a *App) localSkinsEquipmentCard() {
 					ui.PrimaryButton(a.T("skins.save")).Disabled(func() bool {
 						return a.localSkinsSelection.Get().Selected == ""
 					}).OnClick(func() { a.saveLocalSkinsEquipment() })
+				})
+				ui.Show(func() bool { return a.localSkinsCopyFeedback.Get() != "" }, func() {
+					ui.Text(func() string { return a.localSkinsCopyFeedback.Get() }).Style(s.Of(smallStyle(), s.TextColor(s.Palette.Success)))
 				})
 				ui.Show(func() bool { return a.localSkinsSaved.Get() }, func() {
 					ui.Text(a.T("skins.saved")).Style(s.Of(smallStyle(), s.TextColor(s.Palette.Success)))
