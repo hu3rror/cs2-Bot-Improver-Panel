@@ -25,7 +25,7 @@ func TestModeCardStatusHidesWhenReadyAndSitsBelowSelector(t *testing.T) {
 	if !ok {
 		t.Fatalf("launch button missing: %v", tt.AccessAll())
 	}
-	if selector.Bounds.Center().Y > launch.Bounds.Center().Y+launch.Bounds.H {
+	if math.Abs(float64(selector.Bounds.Center().Y-launch.Bounds.Center().Y)) > 2 {
 		t.Fatalf("selector is not on the launch row: selector=%+v launch=%+v", selector.Bounds, launch.Bounds)
 	}
 
