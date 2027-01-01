@@ -250,10 +250,10 @@ func TestPlayBotModeOverviewFeatureOffNavigationAndFeatureToggle(t *testing.T) {
 	if tt.HasText("Enable local skins in Bot mode") {
 		t.Fatalf("bot overview exposes skin toggle: %v", tt.Texts())
 	}
-	if !tt.HasText(a.T("skins.overviewStatusFeatureOff")) {
+	if !overviewStatusShown(tt, a, a.T("skins.overviewStatusFeatureOff")) {
 		t.Fatalf("feature off status missing: %v", tt.Texts())
 	}
-	if err := tt.Click(a.T("skins.manageLocalSkins")); err != nil {
+	if err := tt.Click(a.T("skins.plugin")); err != nil {
 		t.Fatalf("open local skins: %v", err)
 	}
 	tt.Frame()
@@ -283,7 +283,7 @@ func TestPlayBotModeOverviewFeatureOffNavigationAndFeatureToggle(t *testing.T) {
 	}
 	a.page.Set("play")
 	tt.Frame()
-	if !tt.HasText(a.T("skins.overviewStatusEnabled")) || !tt.HasText(a.T("skins.manageLocalSkins")) {
+	if !overviewStatusShown(tt, a, a.T("skins.overviewStatusEnabled")) || !hasOverviewLocalSkinsLink(tt, a) {
 		t.Fatalf("enabled status or manage entry missing: %v", tt.Texts())
 	}
 }
@@ -301,14 +301,14 @@ func TestPlayLocalSkinsOverviewIsReadOnly(t *testing.T) {
 	if tt.HasText("Enable local skins in Bot mode") {
 		t.Fatalf("bot overview exposes skin toggle: %v", tt.Texts())
 	}
-	if !tt.HasText(a.T("skins.overviewStatusEnabled")) || !tt.HasText(a.T("skins.manageLocalSkins")) {
+	if !overviewStatusShown(tt, a, a.T("skins.overviewStatusEnabled")) || !hasOverviewLocalSkinsLink(tt, a) {
 		t.Fatalf("enabled status or manage entry missing: %v", tt.Texts())
 	}
 	before, err := core.LoadConfig(cfgPath)
 	if err != nil {
 		t.Fatal(err)
 	}
-	if err := tt.Click(a.T("skins.manageLocalSkins")); err != nil {
+	if err := tt.Click(a.T("skins.plugin")); err != nil {
 		t.Fatalf("open local skins management: %v", err)
 	}
 	tt.Frame()

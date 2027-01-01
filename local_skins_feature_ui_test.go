@@ -260,10 +260,10 @@ func TestLocalSkinsOverviewStatesAndNavigation(t *testing.T) {
 		if st.installCalls != 0 {
 			t.Fatalf("install calls with feature off = %d", st.installCalls)
 		}
-		if !tt.HasText(a.T("skins.overviewStatusFeatureOff")) {
+		if !overviewStatusShown(tt, a, a.T("skins.overviewStatusFeatureOff")) {
 			t.Fatalf("feature off status missing: %v", tt.Texts())
 		}
-		if err := tt.Click(a.T("skins.manageLocalSkins")); err != nil {
+		if err := tt.Click(a.T("skins.plugin")); err != nil {
 			t.Fatalf("navigate to local skins: %v", err)
 		}
 		tt.Frame()
@@ -290,10 +290,10 @@ func TestLocalSkinsOverviewStatesAndNavigation(t *testing.T) {
 			t.Fatalf("linked with pref off = %d enabled=%v", st.linkCalls, st.enabled)
 		}
 		tt := localSkinsFeatureTester(a)
-		if !tt.HasText(a.T("skins.overviewStatusStored")) {
+		if !overviewStatusShown(tt, a, a.T("skins.overviewStatusStored")) {
 			t.Fatalf("stored status missing with preference off: %v", tt.Texts())
 		}
-		if !tt.HasText(a.T("skins.manageLocalSkins")) {
+		if !hasOverviewLocalSkinsLink(tt, a) {
 			t.Fatalf("local skins link missing with preference off: %v", tt.Texts())
 		}
 		saved, err := core.LoadConfig(cfgPath)
@@ -317,10 +317,10 @@ func TestLocalSkinsOverviewStatesAndNavigation(t *testing.T) {
 		if a.mode.Peek().Current != "bots" {
 			t.Fatalf("mode changed after install failure: %q", a.mode.Peek().Current)
 		}
-		if !tt.HasText(a.T("skins.overviewStatusNotInstalled")) {
+		if !overviewStatusShown(tt, a, a.T("skins.overviewStatusNotInstalled")) {
 			t.Fatalf("not-installed status missing: %v", tt.Texts())
 		}
-		if !tt.HasText(a.T("skins.manageLocalSkins")) {
+		if !hasOverviewLocalSkinsLink(tt, a) {
 			t.Fatalf("local skins link missing: %v", tt.Texts())
 		}
 		openLocalSkins(t, a, tt)
@@ -604,10 +604,10 @@ func TestLocalSkinsCS2RunningDisablesControlsAndDefersInstall(t *testing.T) {
 		t.Fatalf("Play still exposes skin toggle: %v", tt.Texts())
 	}
 	wantStatus := a.T("skins.overviewStatusNotInstalled") + " · " + a.T("skins.overviewCs2Short")
-	if !tt.HasText(wantStatus) {
+	if !overviewStatusShown(tt, a, wantStatus) {
 		t.Fatalf("overview CS2 status missing: %v", tt.Texts())
 	}
-	if !tt.HasText(a.T("skins.manageLocalSkins")) {
+	if !hasOverviewLocalSkinsLink(tt, a) {
 		t.Fatalf("local skins link missing with CS2 running: %v", tt.Texts())
 	}
 	openLocalSkins(t, a, tt)
@@ -666,7 +666,7 @@ func TestLocalSkinsUninstallDisablesControlsWhileInProgress(t *testing.T) {
 		t.Fatalf("go to Play: %v", err)
 	}
 	tt.Frame()
-	if !tt.HasText(a.T("skins.overviewStatusUpdating")) || !tt.HasText(a.T("skins.manageLocalSkins")) {
+	if !overviewStatusShown(tt, a, a.T("skins.overviewStatusUpdating")) || !hasOverviewLocalSkinsLink(tt, a) {
 		t.Fatalf("in-progress overview status missing: %v", tt.Texts())
 	}
 	close(gate)
@@ -727,7 +727,7 @@ func TestLocalSkinsFeatureAndPreferencePersistAcrossAppRecreation(t *testing.T) 
 		t.Fatalf("recreated app installed=%d installedNow=%v enabled=%v", st.installCalls, st.installed, st.enabled)
 	}
 	tt2 := localSkinsFeatureTester(recreated)
-	if !tt2.HasText(recreated.T("skins.overviewStatusStored")) {
+	if !overviewStatusShown(tt2, recreated, recreated.T("skins.overviewStatusStored")) {
 		t.Fatalf("recreated overview stored status missing: %v", tt2.Texts())
 	}
 	if tt2.HasText("Enable local skins in Bot mode") {

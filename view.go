@@ -682,20 +682,39 @@ func (a *App) modeCard() {
 			ui.Text(a.T("mode.title")).Style(headingStyle())
 			infoIcon(a.modeInfo)
 		})
+		inlineReadiness := func() bool {
+			r := a.modeReadiness()
+			return r.status == "green" && r.actionLabel == ""
+		}
 		ui.Row().Style(s.Gap(currentTheme().Space(2.5)), s.Align(s.Center)).Children(func() {
 			ui.Segmented(a.modeIdx, a.T("mode.online"), a.T("mode.bot")).Label(a.T("mode.title")).Style(s.Width(240)).Disabled(func() bool { return a.csgo.Get() == "" }).
 				OnChange(func() { a.applyMode(a.modeIdx.Peek()) })
-			ui.Text(func() string { return a.modeReadiness().text }).
-				Style(s.Dynamic(func() s.Attr { return readinessTextStyle(a.modeReadiness().status) }))
-			ui.Box().Style(s.Grow(1))
-			ui.Show(func() bool { return a.modeReadiness().actionLabel != "" }, func() {
-				ui.Button(func() string { return a.modeReadiness().actionLabel }).OnClick(func() {
-					if action := a.modeReadiness().action; action != nil {
-						action()
-					}
+			ui.Show(inlineReadiness, func() {
+				ui.Text(func() string { return a.modeReadiness().text }).
+					Style(s.Grow(1), s.Dynamic(func() s.Attr { return readinessTextStyle(a.modeReadiness().status) }))
+			})
+			ui.Show(func() bool { return !inlineReadiness() }, func() {
+				ui.Box().Style(s.Grow(1))
+			})
+			ui.PrimaryButton(a.T("mode.launch")).Style(
+				s.MinHeight(currentTheme().Space(12)),
+				s.Padding(currentTheme().Space(1.5), currentTheme().Space(6)),
+				s.FontSize(currentTheme().Rem(1.05)),
+				s.FontWeight(s.Semibold),
+			).Disabled(func() bool { return !a.modeReadiness().canStart }).OnClick(func() { a.launch() })
+		})
+		ui.Show(func() bool { return !inlineReadiness() }, func() {
+			ui.Row().Style(s.Gap(currentTheme().Space(2.5)), s.Align(s.Center)).Children(func() {
+				ui.Text(func() string { return a.modeReadiness().text }).
+					Style(s.Grow(1), s.Dynamic(func() s.Attr { return readinessTextStyle(a.modeReadiness().status) }))
+				ui.Show(func() bool { return a.modeReadiness().actionLabel != "" }, func() {
+					ui.Button(func() string { return a.modeReadiness().actionLabel }).OnClick(func() {
+						if action := a.modeReadiness().action; action != nil {
+							action()
+						}
+					})
 				})
 			})
-			ui.PrimaryButton(a.T("mode.launch")).Disabled(func() bool { return !a.modeReadiness().canStart }).OnClick(func() { a.launch() })
 		})
 		ui.Dynamic(func() {
 			mode := a.mode.Get().Current
@@ -711,14 +730,23 @@ func (a *App) modeCard() {
 
 func (a *App) overviewLocalSkinsRow() {
 	status, attention := a.localSkinsOverviewStatus()
-	style := s.Of(smallStyle(), s.TextColor(s.Palette.TextMuted))
-	if attention {
-		style = s.Of(smallStyle(), s.TextColor(s.Palette.Warning))
+	label := a.T("skins.plugin")
+	value := strings.TrimPrefix(status, label)
+	if value == status {
+		label, value = status, ""
 	}
-	ui.Row().Style(s.Gap(currentTheme().Space(2)), s.Align(s.Center), s.Wrap(true)).Children(func() {
-		ui.Text(status).Style(style)
-		ui.Box().Style(s.Grow(1))
-		ui.Button(a.T("skins.manageLocalSkins")).OnClick(func() { a.openGameplayTab(gameplayTabLocalSkins) })
+	col := s.Palette.TextMuted
+	if attention {
+		col = s.Palette.Warning
+	}
+	ui.Row().Style(s.Gap(currentTheme().Space(2)), s.Align(s.Center)).Children(func() {
+		ui.RichText(func() {
+			ui.Box().Role(ui.RoleLink).Focusable().Label(label).
+				Style(s.Of(smallStyle(), s.TextColor(col), s.Padding(currentTheme().Space(2), 0), s.Cursor(s.CursorPointer), s.Hover(s.Underline(true), s.TextColor(s.Palette.Accent)))).
+				OnClick(func() { a.openGameplayTab(gameplayTabLocalSkins) }).
+				Children(func() { ui.Text(label) })
+			ui.Text(value)
+		}).Style(s.Of(smallStyle(), s.TextColor(col)))
 	})
 }
 

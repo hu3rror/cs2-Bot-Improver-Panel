@@ -593,10 +593,10 @@ func TestInitialModeRadioFollowsGameInfoOverStaleConfig(t *testing.T) {
 	if tt.HasText("Enable local skins in Bot mode") {
 		t.Fatalf("bot overview exposes skin toggle: %v", tt.Texts())
 	}
-	if !tt.HasText(a.T("skins.overviewStatusStored")) || !tt.HasText(a.T("skins.manageLocalSkins")) {
+	if !overviewStatusShown(tt, a, a.T("skins.overviewStatusStored")) || !hasOverviewLocalSkinsLink(tt, a) {
 		t.Fatalf("bot overview stored status or manage entry missing: %v", tt.Texts())
 	}
-	if err := tt.Click(a.T("skins.manageLocalSkins")); err != nil {
+	if err := tt.Click(a.T("skins.plugin")); err != nil {
 		t.Fatalf("open local skins management: %v", err)
 	}
 	tt.Frame()

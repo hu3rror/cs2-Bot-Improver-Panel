@@ -10,10 +10,10 @@ func TestPlayOverviewShowsReadOnlyCompactLocalSkinStatus(t *testing.T) {
 		if tt.HasText("Enable local skins in Bot mode") {
 			t.Fatalf("Play still exposes skin toggle: %v", tt.Texts())
 		}
-		if !tt.HasText(a.T("skins.overviewStatusEnabled")) {
+		if !overviewStatusShown(tt, a, a.T("skins.overviewStatusEnabled")) {
 			t.Fatalf("enabled compact status missing: %v", tt.Texts())
 		}
-		if err := tt.Click(a.T("skins.manageLocalSkins")); err != nil {
+		if err := tt.Click(a.T("skins.plugin")); err != nil {
 			t.Fatalf("open local skins management: %v", err)
 		}
 		tt.Frame()
@@ -26,7 +26,7 @@ func TestPlayOverviewShowsReadOnlyCompactLocalSkinStatus(t *testing.T) {
 		a, _, _, _, _ := newLocalSkinsFeatureSeam(t, "online", true, true, true, false)
 		a.refresh(true)
 		tt := localSkinsFeatureTester(a)
-		if tt.HasText(a.T("skins.manageLocalSkins")) || tt.HasText(a.T("skins.overviewStatusEnabled")) {
+		if hasOverviewLocalSkinsLink(tt, a) || overviewStatusShown(tt, a, a.T("skins.overviewStatusEnabled")) {
 			t.Fatalf("online Play shows local skin overview: %v", tt.Texts())
 		}
 	})
