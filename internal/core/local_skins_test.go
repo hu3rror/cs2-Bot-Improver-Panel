@@ -109,7 +109,7 @@ func writeLoginUsers(t *testing.T, root string, body string) {
 	}
 }
 
-func TestReadSteamAccountsReadsOnlyIDsAndMostRecent(t *testing.T) {
+func TestReadSteamAccountsParsesIDsUsernamesAndMostRecent(t *testing.T) {
 	root := t.TempDir()
 	writeLoginUsers(t, root, `"users"
 {
@@ -137,10 +137,10 @@ func TestReadSteamAccountsReadsOnlyIDsAndMostRecent(t *testing.T) {
 	if len(accounts) != 2 {
 		t.Fatalf("accounts = %+v", accounts)
 	}
-	if accounts[0].SteamID64 != "76561198000000001" || !accounts[0].MostRecent {
+	if accounts[0].SteamID64 != "76561198000000001" || !accounts[0].MostRecent || accounts[0].PersonaName != "Main" || accounts[0].AccountName != "main" || accounts[0].Username() != "Main" {
 		t.Fatalf("first account = %+v", accounts[0])
 	}
-	if accounts[1].SteamID64 != "76561198000000002" || accounts[1].MostRecent {
+	if accounts[1].SteamID64 != "76561198000000002" || accounts[1].MostRecent || accounts[1].PersonaName != "Private" || accounts[1].AccountName != "private" || accounts[1].Username() != "Private" {
 		t.Fatalf("second account = %+v", accounts[1])
 	}
 	if _, err := os.Stat(filepath.Join(root, "config", "loginusers.vdf")); err != nil {
@@ -160,6 +160,53 @@ func TestReadSteamAccountsMissingFileReturnsEmpty(t *testing.T) {
 	accounts, err := ReadSteamAccounts(t.TempDir())
 	if err != nil || len(accounts) != 0 {
 		t.Fatalf("accounts=%+v err=%v", accounts, err)
+	}
+}
+
+func TestReadSteamAccountsKeepsDuplicateNamesAndUsernameFallbacks(t *testing.T) {
+	root := t.TempDir()
+	writeLoginUsers(t, root, `"users"
+{
+	"76561198000000011"
+	{
+		"AccountName" "shared_login_one"
+		"PersonaName" "Shared"
+		"MostRecent" "1"
+	}
+	"76561198000000012"
+	{
+		"AccountName" "shared_login_two"
+		"PersonaName" "Shared"
+		"MostRecent" "0"
+	}
+	"76561198000000013"
+	{
+		"AccountName" "login_only"
+		"MostRecent" "0"
+	}
+	"76561198000000014"
+	{
+		"MostRecent" "0"
+	}
+}`)
+	accounts, err := ReadSteamAccounts(root)
+	if err != nil {
+		t.Fatalf("read accounts: %v", err)
+	}
+	if len(accounts) != 4 {
+		t.Fatalf("accounts = %+v", accounts)
+	}
+	if accounts[0].Username() != "Shared" || accounts[1].Username() != "Shared" {
+		t.Fatalf("duplicate usernames lost: %+v", accounts[:2])
+	}
+	if accounts[0].SteamID64 == accounts[1].SteamID64 {
+		t.Fatalf("duplicate accounts share ID: %+v", accounts[:2])
+	}
+	if accounts[2].PersonaName != "" || accounts[2].AccountName != "login_only" || accounts[2].Username() != "login_only" {
+		t.Fatalf("account name fallback = %+v", accounts[2])
+	}
+	if accounts[3].Username() != "" {
+		t.Fatalf("missing username should be empty: %+v", accounts[3])
 	}
 }
 

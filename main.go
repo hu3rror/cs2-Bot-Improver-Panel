@@ -48,6 +48,8 @@ type App struct {
 	localSkins                  *ui.Signal[core.LocalSkinsInspection]
 	localSkinsStore             *ui.Signal[core.SkinRecordStore]
 	localSkinsSelection         *ui.Signal[core.SteamIDSelection]
+	localSkinsAccountChoice     *ui.Signal[string]
+	localSkinsManualOpen        *ui.Signal[bool]
 	localSkinsManual            *ui.Signal[string]
 	localSkinsDef               *ui.Signal[string]
 	localSkinsPaint             *ui.Signal[string]
@@ -233,6 +235,8 @@ func newApp(cfgPath string, cfg core.Config) *App {
 		localSkins:                  ui.NewSignalFunc(core.LocalSkinsInspection{}, equalValue[core.LocalSkinsInspection]),
 		localSkinsStore:             ui.NewSignalFunc(core.EmptySkinStore(), equalValue[core.SkinRecordStore]),
 		localSkinsSelection:         ui.NewSignalFunc(core.SteamIDSelection{}, equalValue[core.SteamIDSelection]),
+		localSkinsAccountChoice:     ui.NewSignal(""),
+		localSkinsManualOpen:        ui.NewSignal(false),
 		localSkinsManual:            ui.NewSignal(""),
 		localSkinsDef:               ui.NewSignal(""),
 		localSkinsPaint:             ui.NewSignal(""),

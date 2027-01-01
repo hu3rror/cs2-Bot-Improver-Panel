@@ -102,3 +102,11 @@ _Avoid_: Adopted patch state, migrated patch
 
 **Runtime verification fingerprint**:
 The official CounterStrikeSharp `1.0.381` release assets from `roflmuffin/CounterStrikeSharp` contain runtime SHA-256 fingerprints: Windows `counterstrikesharp-windows-1.0.381.zip` (SHA-256 `7ca708482ba22ffb71084d160ef862dd9d95fa68b066836a2b7c495e76849e32`) `counterstrikesharp.dll` = `dba4ff1ac77816873dff4a17c9f1c4fd35cf08c9df4104cd3e7c73208bc12bb8`; Linux `counterstrikesharp-linux-1.0.381.zip` (SHA-256 `87c13df341639f733790913ff788582c70cd9172ae5bcd03740db1844b4f131f`) `counterstrikesharp.so` = `0834ef4bf2f50c22b5bbe7501cc8c31d2e1893af7cc39c218f4942b6e8ee9a15`. Linux runtime verification accepts only this trusted SHA-256 fingerprint; Windows accepts the trusted SHA-256 or PE version metadata.
+
+**Steam account**:
+A Steam user identified by a 17-digit SteamID64, read from Steam's `loginusers.vdf`. Skin records, saved selection, and manual SteamID64 entry are keyed by SteamID64; account identity never depends on the display username.
+_Avoid_: Steam profile, account row
+
+**Steam display username**:
+The name shown for a **Steam account**: `PersonaName` when non-empty, otherwise `AccountName`, otherwise the explicit `No username` fallback shown with the SteamID64. It is read from the current Steam login file for display only and is not persisted in `skins.json`.
+_Avoid_: Login name (for PersonaName), nickname

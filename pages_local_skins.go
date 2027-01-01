@@ -15,6 +15,8 @@ import (
 	"github.com/hu3rror/cs2-Bot-Improver-Panel/internal/core"
 )
 
+const localSkinsCustomAccountOption = "__custom_steamid64__"
+
 func (a *App) localSkinsPluginStatusText() string {
 	plugin := a.localSkins.Get().Plugin
 	switch plugin.State {
@@ -373,6 +375,11 @@ func (a *App) refreshLocalSkins(syncForm bool) {
 	a.localSkins.Set(inspection)
 	a.localSkinsStore.Set(store)
 	a.localSkinsSelection.Set(selection)
+	customEditing := !syncForm && a.localSkinsManualOpen.Peek() && a.localSkinsAccountChoice.Peek() == localSkinsCustomAccountOption
+	if !customEditing {
+		a.localSkinsAccountChoice.Set(selection.Selected)
+		a.localSkinsManualOpen.Set(false)
+	}
 	a.syncLocalSkinsSignals()
 	a.maybePromptLegacyLocalSkinsLayout()
 	if syncForm {
@@ -410,11 +417,15 @@ func (a *App) selectLocalSkinsAccount(id string) {
 	store.SelectedSteamID = id
 	saved, err := a.components.SaveLocalSkinsStore(a.csgoPath(), a.stateDir(), store)
 	if err != nil {
+		a.localSkinsAccountChoice.Set(a.localSkinsSelection.Peek().Selected)
 		a.localSkinsError.Set(a.T("skins.saveFailed"))
 		return
 	}
 	a.localSkinsStore.Set(saved)
-	a.localSkinsSelection.Set(core.ResolveSteamIDSelection(a.localSkins.Peek().SteamIDs, saved))
+	selection := core.ResolveSteamIDSelection(a.localSkins.Peek().SteamIDs, saved)
+	a.localSkinsSelection.Set(selection)
+	a.localSkinsAccountChoice.Set(selection.Selected)
+	a.localSkinsManualOpen.Set(false)
 	a.localSkinsError.Set("")
 	a.localSkinsSaved.Set(false)
 	a.localSkinsRestart.Set(false)
@@ -436,7 +447,10 @@ func (a *App) useLocalSkinsManualSteamID() {
 		return
 	}
 	a.localSkinsStore.Set(saved)
-	a.localSkinsSelection.Set(core.ResolveSteamIDSelection(a.localSkins.Peek().SteamIDs, saved))
+	selection := core.ResolveSteamIDSelection(a.localSkins.Peek().SteamIDs, saved)
+	a.localSkinsSelection.Set(selection)
+	a.localSkinsAccountChoice.Set(selection.Selected)
+	a.localSkinsManualOpen.Set(false)
 	a.localSkinsManual.Set(id)
 	a.localSkinsError.Set("")
 	a.localSkinsSaved.Set(false)
@@ -642,6 +656,7 @@ func (a *App) saveLocalSkinsEquipment() {
 	}
 	a.localSkinsStore.Set(saved)
 	a.localSkinsSelection.Set(core.ResolveSteamIDSelection(a.localSkins.Peek().SteamIDs, saved))
+	a.localSkinsAccountChoice.Set(a.localSkinsSelection.Peek().Selected)
 	a.localSkinsError.Set("")
 	a.localSkinsSaved.Set(true)
 	a.localSkinsRestart.Set(a.mode.Peek().CS2Running || a.localSkins.Peek().CS2Running)
@@ -823,6 +838,57 @@ func (a *App) localSkinsPluginCard() {
 	})
 }
 
+func (a *App) localSkinsAccountIDs() []string {
+	ids := make([]string, 0)
+	for _, account := range a.localSkins.Get().SteamIDs.Accounts {
+		ids = append(ids, account.SteamID64)
+	}
+	selected := a.localSkinsSelection.Get().Selected
+	if selected != "" {
+		found := false
+		for _, id := range ids {
+			if id == selected {
+				found = true
+				break
+			}
+		}
+		if !found {
+			ids = append(ids, selected)
+		}
+	}
+	return append(ids, localSkinsCustomAccountOption)
+}
+
+func (a *App) localSkinsAccountLabel(id string) string {
+	if id == "" {
+		return a.T("skins.selectAccount")
+	}
+	if id == localSkinsCustomAccountOption {
+		return a.T("skins.customAccount")
+	}
+	var account core.SteamAccount
+	found := false
+	for _, candidate := range a.localSkins.Get().SteamIDs.Accounts {
+		if candidate.SteamID64 == id {
+			account = candidate
+			found = true
+			break
+		}
+	}
+	if !found {
+		return id + " · " + a.T("skins.accountUnlisted")
+	}
+	name := account.Username()
+	if name == "" {
+		name = a.T("skins.noUsername")
+	}
+	label := name + " · " + id
+	if account.MostRecent {
+		label = label + " · " + a.T("skins.mostRecent")
+	}
+	return label
+}
+
 func (a *App) localSkinsAccountCard() {
 	ui.Column().Style(cardStyle()).Children(func() {
 		ui.Text(a.T("skins.account")).Style(headingStyle())
@@ -831,27 +897,33 @@ func (a *App) localSkinsAccountCard() {
 			if sel.Selected == "" {
 				ui.Text(a.T("skins.noAccount"))
 			} else {
-				ui.Text(a.Tf("skins.selectedAccount", map[string]string{"id": sel.Selected}))
+				ui.Text(a.Tf("skins.selectedAccount", map[string]string{"account": a.localSkinsAccountLabel(sel.Selected)}))
 			}
 		})
 		ui.Show(func() bool { return a.localSkinsSelection.Get().RequiresChoice }, func() {
 			ui.Text(a.T("skins.chooseAccount")).Style(s.Of(smallStyle(), s.TextColor(s.Palette.Warning)))
 		})
-		ui.Dynamic(func() {
-			for _, account := range a.localSkins.Get().SteamIDs.Accounts {
-				account := account
-				ui.Row().Style(s.Gap(currentTheme().Space(2.5)), s.Align(s.Center)).Children(func() {
-					ui.Text(account.SteamID64)
-					ui.Show(func() bool { return account.MostRecent }, func() {
-						ui.Text(a.T("skins.mostRecent")).Style(s.Of(tinyStyle(), s.TextColor(s.Palette.TextMuted)))
-					})
-					ui.Button(a.T("skins.select")).OnClick(func() { a.selectLocalSkinsAccount(account.SteamID64) })
-				})
+		ui.SelectNamed(a.localSkinsAccountChoice, func() []string {
+			return a.localSkinsAccountIDs()
+		}, func(id string) string {
+			return a.localSkinsAccountLabel(id)
+		}).Label(a.T("skins.account")).Style(s.Width(440)).OnChange(func() {
+			id := a.localSkinsAccountChoice.Peek()
+			if id == localSkinsCustomAccountOption {
+				a.localSkinsManual.Set(a.localSkinsStore.Peek().ManualSteamID)
+				a.localSkinsManualOpen.Set(true)
+				return
+			}
+			a.localSkinsManualOpen.Set(false)
+			if id != "" {
+				a.selectLocalSkinsAccount(id)
 			}
 		})
-		ui.Row().Style(s.Gap(currentTheme().Space(2)), s.Align(s.Center)).Children(func() {
-			ui.TextInput(a.localSkinsManual).Label(a.T("skins.manualLabel")).Placeholder(a.T("skins.manualHint")).Style(s.Width(240))
-			ui.Button(a.T("skins.useManual")).OnClick(func() { a.useLocalSkinsManualSteamID() })
+		ui.Show(func() bool { return a.localSkinsManualOpen.Get() }, func() {
+			ui.Row().Style(s.Gap(currentTheme().Space(2)), s.Align(s.Center)).Children(func() {
+				ui.TextInput(a.localSkinsManual).Label(a.T("skins.manualLabel")).Placeholder(a.T("skins.manualHint")).Style(s.Width(240))
+				ui.Button(a.T("skins.useManual")).OnClick(func() { a.useLocalSkinsManualSteamID() })
+			})
 		})
 		ui.Show(func() bool { return a.localSkinsSelection.Get().MostRecentChanged }, func() {
 			ui.Text(func() string {

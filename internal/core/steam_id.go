@@ -9,8 +9,17 @@ import (
 )
 
 type SteamAccount struct {
-	SteamID64  string `json:"steam_id64"`
-	MostRecent bool   `json:"most_recent"`
+	SteamID64   string `json:"steam_id64"`
+	MostRecent  bool   `json:"most_recent"`
+	PersonaName string `json:"persona_name,omitempty"`
+	AccountName string `json:"account_name,omitempty"`
+}
+
+func (a SteamAccount) Username() string {
+	if name := strings.TrimSpace(a.PersonaName); name != "" {
+		return name
+	}
+	return strings.TrimSpace(a.AccountName)
 }
 
 type SteamIDDetection struct {
@@ -57,6 +66,12 @@ func DetectLocalSteamAccounts(csgo string) SteamIDDetection {
 				continue
 			}
 			existing.MostRecent = existing.MostRecent || account.MostRecent
+			if existing.PersonaName == "" {
+				existing.PersonaName = account.PersonaName
+			}
+			if existing.AccountName == "" {
+				existing.AccountName = account.AccountName
+			}
 		}
 	}
 	ids := make([]string, 0, len(byID))
@@ -127,12 +142,17 @@ func parseLoginUsers(data []byte) []SteamAccount {
 				continue
 			}
 			i++
-			mostRecent := parseLoginUserBlock(tokens, &i)
+			block := parseLoginUserBlock(tokens, &i)
 			id, err := ValidateSteamID64(key)
 			if err != nil {
 				continue
 			}
-			accounts = append(accounts, SteamAccount{SteamID64: id, MostRecent: mostRecent})
+			accounts = append(accounts, SteamAccount{
+				SteamID64:   id,
+				MostRecent:  block.mostRecent,
+				PersonaName: block.personaName,
+				AccountName: block.accountName,
+			})
 		}
 		break
 	}
@@ -140,9 +160,15 @@ func parseLoginUsers(data []byte) []SteamAccount {
 	return accounts
 }
 
-func parseLoginUserBlock(tokens []string, i *int) bool {
+type loginUserBlock struct {
+	mostRecent  bool
+	personaName string
+	accountName string
+}
+
+func parseLoginUserBlock(tokens []string, i *int) loginUserBlock {
 	depth := 1
-	mostRecent := false
+	var block loginUserBlock
 	for *i < len(tokens) {
 		tok := tokens[*i]
 		*i++
@@ -152,7 +178,7 @@ func parseLoginUserBlock(tokens []string, i *int) bool {
 		case "}":
 			depth--
 			if depth == 0 {
-				return mostRecent
+				return block
 			}
 		default:
 			if depth != 1 || *i >= len(tokens) {
@@ -164,12 +190,17 @@ func parseLoginUserBlock(tokens []string, i *int) bool {
 				depth++
 				continue
 			}
-			if strings.EqualFold(tok, "MostRecent") && value == "1" {
-				mostRecent = true
+			switch {
+			case strings.EqualFold(tok, "MostRecent") && value == "1":
+				block.mostRecent = true
+			case strings.EqualFold(tok, "PersonaName"):
+				block.personaName = value
+			case strings.EqualFold(tok, "AccountName"):
+				block.accountName = value
 			}
 		}
 	}
-	return mostRecent
+	return block
 }
 
 func tokenizeVDF(data []byte) []string {

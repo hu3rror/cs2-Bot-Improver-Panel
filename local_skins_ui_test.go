@@ -79,6 +79,47 @@ func openLocalSkins(t *testing.T, a *App, tt *ui.Tester) {
 	}
 }
 
+func localSkinsChooseAccount(t *testing.T, a *App, tt *ui.Tester, id string) {
+	t.Helper()
+	button, ok := tt.AccessByRole(ui.RolePopUpButton, a.T("skins.account"))
+	if !ok {
+		t.Fatalf("account dropdown missing: %v", tt.AccessAll())
+	}
+	tt.ClickAt(button.Bounds.Center())
+	tt.Frame()
+	label := a.localSkinsAccountLabel(id)
+	if err := tt.Click(label); err != nil {
+		t.Fatalf("choose account %q: %v", label, err)
+	}
+	tt.Frame()
+}
+
+func localSkinsOpenCustomAccount(t *testing.T, a *App, tt *ui.Tester) {
+	t.Helper()
+	button, ok := tt.AccessByRole(ui.RolePopUpButton, a.T("skins.account"))
+	if !ok {
+		t.Fatalf("account dropdown missing: %v", tt.AccessAll())
+	}
+	tt.ClickAt(button.Bounds.Center())
+	tt.Frame()
+	if err := tt.Click(a.T("skins.customAccount")); err != nil {
+		t.Fatalf("choose custom account option: %v", err)
+	}
+	tt.Frame()
+}
+
+func localSkinsFillManualField(t *testing.T, a *App, tt *ui.Tester, value string) {
+	t.Helper()
+	info, ok := tt.AccessByRole(ui.RoleTextField, a.T("skins.manualLabel"))
+	if !ok {
+		t.Fatalf("manual SteamID64 field missing: %v", tt.AccessAll())
+	}
+	tt.ClickAt(info.Bounds.Center())
+	tt.Key(ui.Cmd, ui.KeyA)
+	tt.Type(value)
+	tt.Frame()
+}
+
 func localSkinsClickSave(t *testing.T, a *App, tt *ui.Tester) error {
 	t.Helper()
 	bounds := tt.Image().Bounds()
@@ -220,16 +261,16 @@ func TestLocalSkinsMultipleAccountsManualAndMostRecentNotice(t *testing.T) {
 	csgo, loginPath := localSkinsFixture(t, login)
 	a, tt := localSkinsTestApp(t, csgo)
 	openLocalSkins(t, a, tt)
+	if _, ok := tt.AccessByRole(ui.RoleTextField, a.T("skins.manualLabel")); ok {
+		t.Fatalf("manual SteamID64 field visible by default: %v", tt.Texts())
+	}
 	if !a.localSkinsSelection.Peek().RequiresChoice {
 		t.Fatalf("multiple accounts did not require choice: %+v", a.localSkinsSelection.Peek())
 	}
 	if !tt.HasText(a.T("skins.chooseAccount")) {
 		t.Fatalf("choice prompt missing: %v", tt.Texts())
 	}
-	if err := tt.Click(a.T("skins.select")); err != nil {
-		t.Fatalf("select account: %v", err)
-	}
-	tt.Frame()
+	localSkinsChooseAccount(t, a, tt, first)
 	if a.localSkinsSelection.Peek().Selected != first {
 		t.Fatalf("selected = %+v, want %s", a.localSkinsSelection.Peek(), first)
 	}
@@ -257,8 +298,8 @@ func TestLocalSkinsMultipleAccountsManualAndMostRecentNotice(t *testing.T) {
 	if !tt.HasText(wantNotice) {
 		t.Fatalf("most-recent notice missing: %v", tt.Texts())
 	}
-	a.localSkinsManual.Set("123")
-	tt.Frame()
+	localSkinsOpenCustomAccount(t, a, tt)
+	localSkinsFillManualField(t, a, tt, "123")
 	if err := tt.Click(a.T("skins.useManual")); err != nil {
 		t.Fatalf("use invalid manual: %v", err)
 	}
@@ -266,23 +307,53 @@ func TestLocalSkinsMultipleAccountsManualAndMostRecentNotice(t *testing.T) {
 	if !tt.HasText(a.T("skins.invalidSteamID")) {
 		t.Fatalf("invalid manual error missing: %v", tt.Texts())
 	}
+	if _, ok := tt.AccessByRole(ui.RoleTextField, a.T("skins.manualLabel")); !ok {
+		t.Fatalf("manual field hid after invalid input")
+	}
 	if a.localSkinsSelection.Peek().Selected != first {
 		t.Fatalf("invalid manual changed selection")
 	}
-	a.localSkinsManual.Set(manual)
-	tt.Frame()
+	localSkinsFillManualField(t, a, tt, manual)
 	if err := tt.Click(a.T("skins.useManual")); err != nil {
 		t.Fatalf("use manual: %v", err)
 	}
 	tt.Frame()
+	if _, ok := tt.AccessByRole(ui.RoleTextField, a.T("skins.manualLabel")); ok {
+		t.Fatalf("manual field stayed visible after successful apply")
+	}
 	store := a.localSkinsStore.Peek()
 	if store.SelectedSteamID != manual || store.ManualSteamID != manual || a.localSkinsSelection.Peek().Selected != manual {
 		t.Fatalf("manual selection not remembered: %+v", store)
+	}
+	manualLabel := a.localSkinsAccountLabel(manual)
+	if !tt.HasText(manualLabel) {
+		t.Fatalf("manual account label missing: %q", manualLabel)
+	}
+	button, ok := tt.AccessByRole(ui.RolePopUpButton, a.T("skins.account"))
+	if !ok {
+		t.Fatalf("account dropdown missing after manual selection: %v", tt.AccessAll())
+	}
+	tt.ClickAt(button.Bounds.Center())
+	tt.Frame()
+	if _, ok := tt.AccessByRole(ui.RoleListItem, manualLabel); !ok {
+		t.Fatalf("manual account missing from dropdown options: %v", tt.AccessAll())
 	}
 	a2 := newApp(a.cfgPath, a.cfg)
 	a2.refresh(true)
 	if a2.localSkinsSelection.Peek().Selected != manual || a2.localSkinsStore.Peek().ManualSteamID != manual {
 		t.Fatalf("manual selection lost after restart: %+v", a2.localSkinsSelection.Peek())
+	}
+	if err := tt.Click(a.localSkinsAccountLabel(first)); err != nil {
+		t.Fatalf("return to detected account: %v", err)
+	}
+	tt.Frame()
+	if a.localSkinsSelection.Peek().Selected != first {
+		t.Fatalf("dropdown did not switch back from manual selection")
+	}
+	a3 := newApp(a.cfgPath, a.cfg)
+	a3.refresh(true)
+	if a3.localSkinsSelection.Peek().Selected != first {
+		t.Fatalf("detected selection lost after restart: %+v", a3.localSkinsSelection.Peek())
 	}
 }
 
@@ -425,5 +496,223 @@ func TestLocalSkinsCompatibilityStatusComesFromService(t *testing.T) {
 	}
 	if tt.HasText(a.T("skins.compatibilityBlocked")) || tt.HasText("service message") {
 		t.Fatalf("blocked status survived service refresh: %v", tt.Texts())
+	}
+}
+
+func TestLocalSkinsAccountDropdownShowsUsernamesFallbackAndDuplicates(t *testing.T) {
+	const first = "76561198000000001"
+	const second = "76561198000000002"
+	const third = "76561198000000003"
+	const fourth = "76561198000000004"
+	login := `"users"
+{
+	"` + first + `"
+	{
+		"AccountName" "shared_login_one"
+		"PersonaName" "Shared"
+		"MostRecent" "1"
+	}
+	"` + second + `"
+	{
+		"AccountName" "shared_login_two"
+		"PersonaName" "Shared"
+		"MostRecent" "0"
+	}
+	"` + third + `"
+	{
+		"AccountName" "login_only"
+		"MostRecent" "0"
+	}
+	"` + fourth + `"
+	{
+		"MostRecent" "0"
+	}
+}`
+	csgo, _ := localSkinsFixture(t, login)
+	a, tt := localSkinsTestApp(t, csgo)
+	openLocalSkins(t, a, tt)
+	button, ok := tt.AccessByRole(ui.RolePopUpButton, a.T("skins.account"))
+	if !ok {
+		t.Fatalf("account dropdown missing: %v", tt.AccessAll())
+	}
+	if button.Value != a.T("skins.selectAccount") {
+		t.Fatalf("empty dropdown value = %q", button.Value)
+	}
+	tt.ClickAt(button.Bounds.Center())
+	tt.Frame()
+	for id, want := range map[string]string{
+		first:  "Shared · " + first + " · " + a.T("skins.mostRecent"),
+		second: "Shared · " + second,
+		third:  "login_only · " + third,
+		fourth: a.T("skins.noUsername") + " · " + fourth,
+	} {
+		got := a.localSkinsAccountLabel(id)
+		if got != want {
+			t.Fatalf("label %s = %q, want %q", id, got, want)
+		}
+		if _, ok := tt.AccessByRole(ui.RoleListItem, got); !ok {
+			t.Fatalf("dropdown option %q missing: %v", got, tt.AccessAll())
+		}
+	}
+	if err := tt.Click(a.localSkinsAccountLabel(second)); err != nil {
+		t.Fatalf("choose duplicate-named account: %v", err)
+	}
+	tt.Frame()
+	if got := a.localSkinsSelection.Peek().Selected; got != second {
+		t.Fatalf("selected = %q, want %q", got, second)
+	}
+	if got := a.localSkinsStore.Peek().SelectedSteamID; got != second {
+		t.Fatalf("store selection = %q, want %q", got, second)
+	}
+	if !tt.HasText(a.localSkinsAccountLabel(second)) {
+		t.Fatalf("selected account label missing: %v", tt.Texts())
+	}
+	a2 := newApp(a.cfgPath, a.cfg)
+	a2.refresh(true)
+	if got := a2.localSkinsSelection.Peek().Selected; got != second {
+		t.Fatalf("selection after restart = %q, want %q", got, second)
+	}
+	if got := a2.localSkinsAccountLabel(second); got != a.localSkinsAccountLabel(second) {
+		t.Fatalf("label after restart = %q", got)
+	}
+}
+
+func TestLocalSkinsCustomAccountOptionRevealsAndHidesManualInput(t *testing.T) {
+	const first = "76561198000000001"
+	const second = "76561198000000002"
+	const manual = "76561198000000009"
+	login := `"users"
+{
+	"` + first + `"
+	{
+		"PersonaName" "FirstPlayer"
+		"MostRecent" "1"
+	}
+	"` + second + `"
+	{
+		"PersonaName" "SecondPlayer"
+		"MostRecent" "0"
+	}
+}`
+	csgo, _ := localSkinsFixture(t, login)
+	a, tt := localSkinsTestApp(t, csgo)
+	openLocalSkins(t, a, tt)
+	localSkinsChooseAccount(t, a, tt, first)
+	if _, ok := tt.AccessByRole(ui.RoleTextField, a.T("skins.manualLabel")); ok {
+		t.Fatalf("manual field visible before choosing custom account")
+	}
+	button, ok := tt.AccessByRole(ui.RolePopUpButton, a.T("skins.account"))
+	if !ok {
+		t.Fatalf("account dropdown missing: %v", tt.AccessAll())
+	}
+	tt.ClickAt(button.Bounds.Center())
+	tt.Frame()
+	options := make([]string, 0)
+	for _, info := range tt.AccessAll() {
+		if info.Role == ui.RoleListItem {
+			options = append(options, info.Name)
+		}
+	}
+	if len(options) != 3 || options[0] != a.localSkinsAccountLabel(first) || options[1] != a.localSkinsAccountLabel(second) || options[2] != a.T("skins.customAccount") {
+		t.Fatalf("dropdown options = %v", options)
+	}
+	if err := tt.Click(a.T("skins.customAccount")); err != nil {
+		t.Fatalf("choose custom account option: %v", err)
+	}
+	tt.Frame()
+	field, ok := tt.AccessByRole(ui.RoleTextField, a.T("skins.manualLabel"))
+	if !ok || field.Value != "" {
+		t.Fatalf("manual field = %+v ok=%v, want visible empty", field, ok)
+	}
+	if got := a.localSkinsSelection.Peek().Selected; got != first {
+		t.Fatalf("custom option changed selection to %q, want %q", got, first)
+	}
+	if button, ok := tt.AccessByRole(ui.RolePopUpButton, a.T("skins.account")); !ok || button.Value != a.T("skins.customAccount") {
+		t.Fatalf("trigger after custom option = %+v ok=%v", button, ok)
+	}
+	if !tt.HasText(a.Tf("skins.selectedAccount", map[string]string{"account": a.localSkinsAccountLabel(first)})) {
+		t.Fatalf("selected account summary changed on custom option: %v", tt.Texts())
+	}
+	localSkinsFillManualField(t, a, tt, manual)
+	if err := tt.Click(a.T("skins.useManual")); err != nil {
+		t.Fatalf("use manual account: %v", err)
+	}
+	tt.Frame()
+	if _, ok := tt.AccessByRole(ui.RoleTextField, a.T("skins.manualLabel")); ok {
+		t.Fatalf("manual field visible after apply")
+	}
+	manualLabel := a.localSkinsAccountLabel(manual)
+	if got := a.localSkinsSelection.Peek().Selected; got != manual {
+		t.Fatalf("selected = %q, want %q", got, manual)
+	}
+	if button, ok := tt.AccessByRole(ui.RolePopUpButton, a.T("skins.account")); !ok || button.Value != manualLabel {
+		t.Fatalf("trigger after apply = %+v ok=%v, want %q", button, ok, manualLabel)
+	}
+	a2 := newApp(a.cfgPath, a.cfg)
+	a2.refresh(true)
+	tt2 := ui.NewTester(a2.view, 1000, 1200)
+	tt2.Frame()
+	openLocalSkins(t, a2, tt2)
+	if _, ok := tt2.AccessByRole(ui.RoleTextField, a2.T("skins.manualLabel")); ok {
+		t.Fatalf("manual field visible after restart")
+	}
+	if button, ok := tt2.AccessByRole(ui.RolePopUpButton, a2.T("skins.account")); !ok || button.Value != manualLabel {
+		t.Fatalf("trigger after restart = %+v ok=%v, want %q", button, ok, manualLabel)
+	}
+	localSkinsOpenCustomAccount(t, a2, tt2)
+	field, ok = tt2.AccessByRole(ui.RoleTextField, a2.T("skins.manualLabel"))
+	if !ok || field.Value != manual {
+		t.Fatalf("manual field after reopen = %+v ok=%v, want %q", field, ok, manual)
+	}
+	button, ok = tt2.AccessByRole(ui.RolePopUpButton, a2.T("skins.account"))
+	if !ok {
+		t.Fatalf("account dropdown missing while editing custom")
+	}
+	tt2.ClickAt(button.Bounds.Center())
+	tt2.Frame()
+	if err := tt2.Click(a2.localSkinsAccountLabel(first)); err != nil {
+		t.Fatalf("choose detected account while custom is open: %v", err)
+	}
+	tt2.Frame()
+	if _, ok := tt2.AccessByRole(ui.RoleTextField, a2.T("skins.manualLabel")); ok {
+		t.Fatalf("manual field stayed visible after choosing detected account")
+	}
+	if got := a2.localSkinsSelection.Peek().Selected; got != first {
+		t.Fatalf("selected after choosing detected account = %q, want %q", got, first)
+	}
+}
+
+func TestLocalSkinsCustomInputSurvivesRefreshWhenManualMatchesDetected(t *testing.T) {
+	const first = "76561198000000001"
+	login := `"users"
+{
+	"` + first + `"
+	{
+		"PersonaName" "FirstPlayer"
+		"MostRecent" "1"
+	}
+}`
+	csgo, _ := localSkinsFixture(t, login)
+	a, tt := localSkinsTestApp(t, csgo)
+	openLocalSkins(t, a, tt)
+	localSkinsOpenCustomAccount(t, a, tt)
+	localSkinsFillManualField(t, a, tt, first)
+	if err := tt.Click(a.T("skins.useManual")); err != nil {
+		t.Fatalf("use manual account: %v", err)
+	}
+	tt.Frame()
+	localSkinsOpenCustomAccount(t, a, tt)
+	a.refreshLocalSkins(false)
+	a.refreshLocalSkins(false)
+	tt.Frame()
+	field, ok := tt.AccessByRole(ui.RoleTextField, a.T("skins.manualLabel"))
+	if !ok || field.Value != first {
+		t.Fatalf("manual field after refresh = %+v ok=%v, want value %q", field, ok, first)
+	}
+	if button, ok := tt.AccessByRole(ui.RolePopUpButton, a.T("skins.account")); !ok || button.Value != a.T("skins.customAccount") {
+		t.Fatalf("trigger after refresh = %+v ok=%v, want custom option", button, ok)
+	}
+	if got := a.localSkinsSelection.Peek().Selected; got != first {
+		t.Fatalf("selection after refresh = %q, want %q", got, first)
 	}
 }
