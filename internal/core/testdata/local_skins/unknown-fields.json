@@ -1,0 +1,23 @@
+{
+  "stats": {
+    "kills": 12
+  },
+  "futureTopLevel": {
+    "a": 1
+  },
+  "ctWeapons": {
+    "60": {
+      "def": 60,
+      "paint": 653,
+      "extraStat": 7,
+      "stickers": [
+        {
+          "def": 1,
+          "slot": 0,
+          "schema": 1,
+          "extraSticker": "x"
+        }
+      ]
+    }
+  }
+}

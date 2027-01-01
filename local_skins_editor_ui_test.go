@@ -504,3 +504,60 @@ func TestLocalSkinsSaveLeavesModeAndGameFilesUntouched(t *testing.T) {
 		}
 	}
 }
+
+func TestLocalSkinsLoadoutPresetsSelectTheirTeamAndRifleSlot(t *testing.T) {
+	const id = "76561198000000001"
+	csgo, _ := localSkinsFixture(t, singleAccountLogin(id))
+	a, tt := localSkinsTestApp(t, csgo)
+	openLocalSkins(t, a, tt)
+
+	a.localSkinsSlot.Set(core.SkinSlotLoadout)
+	a.onLocalSkinsSlotChange()
+	a.localSkinsTeam.Set(0)
+	a.onLocalSkinsTeamChange()
+	a.localSkinsPreset.Set("loadout-t-rifle")
+	a.loadLocalSkinsPresetForm()
+	tt.Frame()
+	if a.localSkinsTeam.Peek() != 1 || a.localSkinsKey.Peek() != "15" {
+		t.Fatalf("T loadout preset state = team %d key %q", a.localSkinsTeam.Peek(), a.localSkinsKey.Peek())
+	}
+	if err := localSkinsClickSave(t, a, tt); err != nil {
+		t.Fatalf("save T loadout preset: %v", err)
+	}
+	tt.Frame()
+	store, err := core.LoadSkinStore(a.stateDir())
+	if err != nil {
+		t.Fatal(err)
+	}
+	if def, ok := core.GetSkinLoadoutDef(store.Records[id], "2", "15"); !ok || def != 7 {
+		t.Fatalf("T loadout = %d, %v", def, ok)
+	}
+	if _, ok := core.GetSkinLoadoutDef(store.Records[id], "3", "15"); ok {
+		t.Fatalf("T preset wrote CT loadout: %+v", store.Records[id].Loadout)
+	}
+
+	a.localSkinsTeam.Set(1)
+	a.onLocalSkinsTeamChange()
+	a.localSkinsPreset.Set("custom")
+	a.loadLocalSkinsSlotForm()
+	a.localSkinsPreset.Set("loadout-ct-rifle")
+	a.loadLocalSkinsPresetForm()
+	tt.Frame()
+	if a.localSkinsTeam.Peek() != 0 || a.localSkinsKey.Peek() != "15" {
+		t.Fatalf("CT loadout preset state = team %d key %q", a.localSkinsTeam.Peek(), a.localSkinsKey.Peek())
+	}
+	if err := localSkinsClickSave(t, a, tt); err != nil {
+		t.Fatalf("save CT loadout preset: %v", err)
+	}
+	tt.Frame()
+	store, err = core.LoadSkinStore(a.stateDir())
+	if err != nil {
+		t.Fatal(err)
+	}
+	if def, ok := core.GetSkinLoadoutDef(store.Records[id], "3", "15"); !ok || def != 60 {
+		t.Fatalf("CT loadout = %d, %v", def, ok)
+	}
+	if def, ok := core.GetSkinLoadoutDef(store.Records[id], "2", "15"); !ok || def != 7 {
+		t.Fatalf("T loadout changed after CT save = %d, %v", def, ok)
+	}
+}

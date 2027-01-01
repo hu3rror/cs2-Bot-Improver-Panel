@@ -1,0 +1,5 @@
+{
+  "tWeapons": {
+    "1": {"def": 1, "keychains": [{"def": 2, "highlight": 3, "seed": 4, "slot": 0, "x": 0.1, "y": 0.2, "z": 0.3}]}
+  }
+}

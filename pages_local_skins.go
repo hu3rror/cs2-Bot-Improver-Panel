@@ -329,6 +329,14 @@ func (a *App) loadLocalSkinsPresetForm() {
 	if preset.Slot != a.localSkinsSlot.Peek() {
 		a.localSkinsSlot.Set(preset.Slot)
 	}
+	if preset.Slot == core.SkinSlotLoadout {
+		switch preset.Team {
+		case "2":
+			a.localSkinsTeam.Set(1)
+		case "3":
+			a.localSkinsTeam.Set(0)
+		}
+	}
 	if preset.Key != "" {
 		a.localSkinsKey.Set(preset.Key)
 	}
@@ -642,6 +650,10 @@ func (a *App) saveLocalSkinsEquipment() {
 		if message != "" {
 			a.localSkinsError.Set(message)
 			return
+		}
+		if preset := a.localSkinsPreset.Peek(); preset == "" || preset == "custom" {
+			existing, _ := core.GetSkinSlotItem(inventory, slot.ID, key)
+			item = core.MergeSkinItemUnknownFields(item, existing)
 		}
 		if err := core.ValidateSkinItem(slot.ID, item); err != nil {
 			a.localSkinsError.Set(a.localSkinsRecordError(err))

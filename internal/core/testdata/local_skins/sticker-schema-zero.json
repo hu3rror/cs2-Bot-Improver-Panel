@@ -1,0 +1,11 @@
+{
+  "ctWeapons": {
+    "60": {
+      "def": 60,
+      "paint": 653,
+      "stickers": [
+        {"def": 1, "slot": 0, "schema": 0, "wear": 0, "rotation": 90, "x": 0.1, "y": 0.2}
+      ]
+    }
+  }
+}

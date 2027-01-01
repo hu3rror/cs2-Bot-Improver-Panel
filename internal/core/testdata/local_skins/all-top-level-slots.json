@@ -1,0 +1,92 @@
+{
+  "agents": {
+    "3": {
+      "def": 5036,
+      "stickers": [
+        {
+          "def": 1,
+          "slot": 0
+        }
+      ]
+    }
+  },
+  "collectible": {
+    "def": 874,
+    "paint": 0
+  },
+  "ctWeapons": {
+    "60": {
+      "def": 60,
+      "paint": 653,
+      "wear": 0.02,
+      "seed": 42,
+      "stattrak": 0,
+      "uid": 4
+    }
+  },
+  "gloves": {
+    "3": {
+      "def": 5030,
+      "paint": 10038,
+      "wear": 0.08,
+      "seed": 321
+    }
+  },
+  "graffiti": {
+    "def": 1122,
+    "tint": 1,
+    "charges": 5,
+    "uid": 1
+  },
+  "knives": {
+    "2": {
+      "def": 507,
+      "paint": 415,
+      "wear": 0.03,
+      "seed": 42,
+      "stattrak": 0,
+      "nametag": "Karambit",
+      "uid": 5
+    }
+  },
+  "loadout": {
+    "2": {
+      "14": 13,
+      "15": 7,
+      "16": 36,
+      "17": 39,
+      "18": 9
+    },
+    "3": {
+      "14": 24,
+      "15": 60,
+      "16": 36,
+      "17": 27,
+      "18": 9
+    }
+  },
+  "musicKit": {
+    "def": 1314,
+    "musicId": 1,
+    "seed": 0,
+    "stattrak": 0,
+    "uid": 2
+  },
+  "pet": {
+    "def": 13000,
+    "petId": 1,
+    "seed": 100,
+    "upgradeLevel": 2,
+    "uid": 3
+  },
+  "tWeapons": {
+    "7": {
+      "def": 7,
+      "paint": 282,
+      "wear": 0.15,
+      "seed": 123,
+      "stattrak": 0,
+      "uid": 6
+    }
+  }
+}

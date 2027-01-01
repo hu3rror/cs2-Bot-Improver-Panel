@@ -1,0 +1,11 @@
+{
+  "pet": {
+    "def": 13000,
+    "petId": 1,
+    "seed": 100,
+    "style": 5,
+    "nametag": "Nugget",
+    "upgradeLevel": 2,
+    "uid": 3
+  }
+}

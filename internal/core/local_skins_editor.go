@@ -41,14 +41,14 @@ type SkinSlotDef struct {
 var SupportedSkinSlots = []SkinSlotDef{
 	{ID: SkinSlotAgents, Kind: SkinSlotKindTeam, Fields: []string{"def", "paint", "wear", "seed", "stattrak", "nametag", "souvenir", "hash", "style", "tint", "stickers", "keychains"}},
 	{ID: SkinSlotCollectible, Kind: SkinSlotKindSingle, Fields: []string{"def", "paint", "wear", "seed", "stattrak", "nametag", "souvenir", "hash", "style", "tint"}},
-	{ID: SkinSlotCTWeapons, Kind: SkinSlotKindWeapon, Fields: []string{"def", "paint", "wear", "seed", "stattrak", "nametag", "souvenir", "hash", "style", "tint", "stickers", "keychains"}},
+	{ID: SkinSlotCTWeapons, Kind: SkinSlotKindWeapon, Fields: []string{"def", "paint", "wear", "seed", "stattrak", "nametag", "souvenir", "hash", "style", "tint", "uid", "stickers", "keychains"}},
 	{ID: SkinSlotGloves, Kind: SkinSlotKindTeam, Fields: []string{"def", "paint", "wear", "seed", "stattrak", "nametag", "souvenir", "hash", "style", "tint"}},
-	{ID: SkinSlotGraffiti, Kind: SkinSlotKindSingle, Fields: []string{"def", "tint", "charges", "uid"}},
-	{ID: SkinSlotKnives, Kind: SkinSlotKindTeam, Fields: []string{"def", "paint", "wear", "seed", "stattrak", "nametag", "souvenir", "hash", "style", "tint", "stickers", "keychains"}},
+	{ID: SkinSlotGraffiti, Kind: SkinSlotKindSingle, Fields: []string{"def", "tint", "charges", "uid", "hash"}},
+	{ID: SkinSlotKnives, Kind: SkinSlotKindTeam, Fields: []string{"def", "paint", "wear", "seed", "stattrak", "nametag", "souvenir", "hash", "style", "tint", "uid", "stickers", "keychains"}},
 	{ID: SkinSlotLoadout, Kind: SkinSlotKindLoadout, Fields: []string{"def"}},
-	{ID: SkinSlotMusicKit, Kind: SkinSlotKindSingle, Fields: []string{"def", "musicId", "seed", "stattrak", "uid"}},
-	{ID: SkinSlotPet, Kind: SkinSlotKindSingle, Fields: []string{"def", "petId", "seed", "upgradeLevel", "stattrak"}},
-	{ID: SkinSlotTWeapons, Kind: SkinSlotKindWeapon, Fields: []string{"def", "paint", "wear", "seed", "stattrak", "nametag", "souvenir", "hash", "style", "tint", "stickers", "keychains"}},
+	{ID: SkinSlotMusicKit, Kind: SkinSlotKindSingle, Fields: []string{"def", "musicId", "seed", "stattrak", "uid", "hash"}},
+	{ID: SkinSlotPet, Kind: SkinSlotKindSingle, Fields: []string{"def", "nametag", "petId", "seed", "style", "uid", "upgradeLevel", "stattrak", "hash"}},
+	{ID: SkinSlotTWeapons, Kind: SkinSlotKindWeapon, Fields: []string{"def", "paint", "wear", "seed", "stattrak", "nametag", "souvenir", "hash", "style", "tint", "uid", "stickers", "keychains"}},
 }
 
 type SkinPreset struct {
@@ -71,8 +71,8 @@ var SkinPresets = []SkinPreset{
 	{ID: "graffiti-spray", Slot: SkinSlotGraffiti, Name: "Spray | Default", Item: SkinInventoryItem{Def: presetInt(1122), Tint: presetInt(1), Charges: presetInt(5), UID: presetInt(1)}},
 	{ID: "knife-karambit-doppler", Slot: SkinSlotKnives, Team: "2", Name: "Karambit | Doppler", Item: SkinInventoryItem{Def: presetInt(507), Paint: presetInt(415), Wear: presetFloat(0.03), Seed: presetInt(42), StatTrak: presetInt(0)}},
 	{ID: "knife-butterfly-fade", Slot: SkinSlotKnives, Team: "3", Name: "Butterfly Knife | Fade", Item: SkinInventoryItem{Def: presetInt(515), Paint: presetInt(413), Wear: presetFloat(0.01), Seed: presetInt(777)}},
-	{ID: "loadout-t-rifle", Slot: SkinSlotLoadout, Team: "2", Key: "7", Name: "T Rifle Loadout", Item: SkinInventoryItem{Def: presetInt(7)}},
-	{ID: "loadout-ct-rifle", Slot: SkinSlotLoadout, Team: "3", Key: "7", Name: "CT Rifle Loadout", Item: SkinInventoryItem{Def: presetInt(60)}},
+	{ID: "loadout-t-rifle", Slot: SkinSlotLoadout, Team: "2", Key: "15", Name: "T Rifle Loadout", Item: SkinInventoryItem{Def: presetInt(7)}},
+	{ID: "loadout-ct-rifle", Slot: SkinSlotLoadout, Team: "3", Key: "15", Name: "CT Rifle Loadout", Item: SkinInventoryItem{Def: presetInt(60)}},
 	{ID: "music-kit", Slot: SkinSlotMusicKit, Name: "Music Kit", Item: SkinInventoryItem{Def: presetInt(1314), MusicID: presetInt(1), Seed: presetInt(0), StatTrak: presetInt(0), UID: presetInt(2)}},
 	{ID: "pet-chicken", Slot: SkinSlotPet, Name: "Pet | Chicken", Item: SkinInventoryItem{Def: presetInt(1), PetID: presetInt(1), Seed: presetInt(100), UpgradeLevel: presetInt(1)}},
 	{ID: "t-ak47-redline", Slot: SkinSlotTWeapons, Team: "2", Key: "7", Name: "AK-47 | Redline", Item: SkinInventoryItem{Def: presetInt(7), Paint: presetInt(282), Wear: presetFloat(0.15), Seed: presetInt(123), StatTrak: presetInt(0)}},
@@ -362,6 +362,21 @@ func cloneSkinItem(item SkinInventoryItem) SkinInventoryItem {
 	if item.Souvenir != nil {
 		v := *item.Souvenir
 		copy.Souvenir = &v
+	}
+	copy.extra = cloneRawMessageMap(item.extra)
+	if len(item.Stickers) > 0 {
+		copy.Stickers = make([]SkinStickerItem, len(item.Stickers))
+		for i := range item.Stickers {
+			copy.Stickers[i] = item.Stickers[i]
+			copy.Stickers[i].extra = cloneRawMessageMap(item.Stickers[i].extra)
+		}
+	}
+	if len(item.Keychains) > 0 {
+		copy.Keychains = make([]SkinKeychainItem, len(item.Keychains))
+		for i := range item.Keychains {
+			copy.Keychains[i] = item.Keychains[i]
+			copy.Keychains[i].extra = cloneRawMessageMap(item.Keychains[i].extra)
+		}
 	}
 	return copy
 }
