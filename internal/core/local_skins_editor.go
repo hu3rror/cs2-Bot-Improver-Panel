@@ -1,6 +1,8 @@
 package core
 
 import (
+	"crypto/sha256"
+	"encoding/hex"
 	"encoding/json"
 	"errors"
 	"fmt"
@@ -406,6 +408,7 @@ func ProjectSkinInventory(store SkinRecordStore) (SkinInventoryProjection, error
 	if err := ValidateSkinInventory(inventory); err != nil {
 		return SkinInventoryProjection{}, err
 	}
+	inventory = withRuntimeInventoryHashes(inventory)
 	entry := map[string]SkinInventory{active: inventory}
 	data, err := json.MarshalIndent(entry, "", "  ")
 	if err != nil {
@@ -418,4 +421,42 @@ func ProjectSkinInventory(store SkinRecordStore) (SkinInventoryProjection, error
 		Entry:         entry,
 		JSON:          data,
 	}, nil
+}
+
+func withRuntimeInventoryHashes(inventory SkinInventory) SkinInventory {
+	inventory.Agents = withRuntimeItemMapHashes(inventory.Agents)
+	inventory.CTWeapons = withRuntimeItemMapHashes(inventory.CTWeapons)
+	inventory.Gloves = withRuntimeItemMapHashes(inventory.Gloves)
+	inventory.Knives = withRuntimeItemMapHashes(inventory.Knives)
+	inventory.TWeapons = withRuntimeItemMapHashes(inventory.TWeapons)
+	inventory.Collectible = withRuntimeItemHash(inventory.Collectible)
+	inventory.Graffiti = withRuntimeItemHash(inventory.Graffiti)
+	inventory.MusicKit = withRuntimeItemHash(inventory.MusicKit)
+	inventory.Pet = withRuntimeItemHash(inventory.Pet)
+	return inventory
+}
+
+func withRuntimeItemMapHashes(items map[string]SkinInventoryItem) map[string]SkinInventoryItem {
+	out := make(map[string]SkinInventoryItem, len(items))
+	for key, item := range items {
+		out[key] = withRuntimeItemHashValue(item)
+	}
+	return out
+}
+
+func withRuntimeItemHash(item *SkinInventoryItem) *SkinInventoryItem {
+	if item == nil {
+		return nil
+	}
+	copy := withRuntimeItemHashValue(*item)
+	return &copy
+}
+
+func withRuntimeItemHashValue(item SkinInventoryItem) SkinInventoryItem {
+	if item.Hash == "" {
+		raw, _ := json.Marshal(item)
+		sum := sha256.Sum256(raw)
+		item.Hash = "local-" + hex.EncodeToString(sum[:])
+	}
+	return item
 }

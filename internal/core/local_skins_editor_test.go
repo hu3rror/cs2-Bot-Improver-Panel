@@ -4,6 +4,7 @@ import (
 	"bytes"
 	"encoding/json"
 	"errors"
+	"strings"
 	"testing"
 )
 
@@ -143,6 +144,50 @@ func TestProjectSkinInventoryDeterministicAndFollowsSelection(t *testing.T) {
 	}
 	if _, err := ProjectSkinInventory(EmptySkinStore()); !errors.Is(err, ErrNoActiveSkinRecord) {
 		t.Fatalf("empty projection error = %v", err)
+	}
+}
+
+func TestProjectSkinInventoryFillsMissingRuntimeHashes(t *testing.T) {
+	const id = "76561198000000001"
+	store := EmptySkinStore()
+	store.SelectedSteamID = id
+	store.Records[id] = NormalizeSkinInventory(SkinInventory{
+		Knives: map[string]SkinInventoryItem{
+			"2": {Def: presetInt(515), Paint: presetInt(413), Wear: presetFloat(0.01), Seed: presetInt(777)},
+		},
+		CTWeapons: map[string]SkinInventoryItem{
+			"60": {Def: presetInt(60), Paint: presetInt(653), Hash: "explicit-hash"},
+		},
+	})
+	projection, err := ProjectSkinInventory(store)
+	if err != nil {
+		t.Fatal(err)
+	}
+	knife := projection.Inventory.Knives["2"]
+	if !strings.HasPrefix(knife.Hash, "local-") || len(knife.Hash) != len("local-")+64 {
+		t.Fatalf("generated hash = %q", knife.Hash)
+	}
+	if store.Records[id].Knives["2"].Hash != "" {
+		t.Fatalf("projection mutated stored item hash: %q", store.Records[id].Knives["2"].Hash)
+	}
+	if got := projection.Inventory.CTWeapons["60"].Hash; got != "explicit-hash" {
+		t.Fatalf("explicit hash = %q", got)
+	}
+	projectionAgain, err := ProjectSkinInventory(store)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if projectionAgain.Inventory.Knives["2"].Hash != knife.Hash {
+		t.Fatalf("hash not deterministic: %q vs %q", projectionAgain.Inventory.Knives["2"].Hash, knife.Hash)
+	}
+	changed := NormalizeSkinInventory(SkinInventory{Knives: map[string]SkinInventoryItem{"2": {Def: presetInt(515), Paint: presetInt(413), Wear: presetFloat(0.02), Seed: presetInt(777)}}})
+	store.Records[id] = changed
+	changedProjection, err := ProjectSkinInventory(store)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if changedProjection.Inventory.Knives["2"].Hash == knife.Hash {
+		t.Fatal("hash did not change after item edit")
 	}
 }
 
