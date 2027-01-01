@@ -85,7 +85,7 @@ The persisted intent to link the local skin plugin in Bot mode (Chinese UI label
 _Avoid_: Plugin enabled, enable local skin plugin
 
 **Local skins overview**:
-The read-only local skins area in the Play page Bot mode card. It shows one compact status line for the **Local skin plugin lifecycle state** and a `Manage local skins` action that opens the Customize page on its Local skins tab. It has no toggle and cannot change the **Local skins feature**, **Local skins bot load preference**, or **Local skin plugin hidden store**. It is hidden in Online mode, and abnormal states use short status labels without reason text.
+The read-only local skins area in the Start page Bot mode card. It shows one compact status line for the **Local skin plugin lifecycle state** and a clickable `Local skin plugin` link that opens the Customize page on its Local skins tab. It has no toggle and cannot change the **Local skins feature**, **Local skins bot load preference**, or **Local skin plugin hidden store**. It is hidden in Online mode, and abnormal states use short status labels without reason text.
 _Avoid_: Play skin toggle, overview checkbox
 
 **Mode switch**:

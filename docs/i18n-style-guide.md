@@ -92,12 +92,12 @@ Status: the D5 wording changes are applied in `i18n.go`, the base dictionary, th
 | Technical core messages shown directly | Core messages contain English paths/details | Keep English diagnostics in English; map by reason code for localized UI (implemented for compatibility reasons) | `skins.reason*` keys |
 | Item names localized | `knives.go`, `pages.go`, and 16 `skins.preset.*` keys | D4 option (b) accepted: verified official CS2 item names; English canonical alias kept for knife search | Knife names use `knife.*` keys and Chinese display; presets use verified Chinese names; panel-only presets use descriptive Chinese |
 | Success toast overstates Online state | `skins.installedNotice` = "Local skin plugin installed and enabled." | "Local skin plugin installed."; status lines state enabled/stored | `本地皮肤插件已安装。` |
-| Command helper copy used old page/term names | `cmd.currentNote`, `cmd.aimHint`, `cmd.nadeHint` referenced Play/aim style/grenade style/bot loadout | Updated to Start, aim target, grenade preset, bot items | Chinese already used `开始游戏` / `瞄准部位` / `投掷物预设` / `电脑玩家物品` |
-| Sidebar merged into Customize | Bot items and Local skins were separate sidebar pages | Sidebar is Start, Customize, Commands, Settings; Customize tabs are Rules, Local skins, Knife hotkey, Bot items; Start keeps the Manage local skins jump | `自定义` / `电脑玩家物品` / `本地皮肤` / `刀具快捷键` |
+| Command helper copy used old page/term names | `cmd.currentNote`, `cmd.aimHint`, `cmd.nadeHint` referenced Play/aim style/grenade style/bot loadout | Updated to Start, aim target, grenade preset, and the Customize Bot items tab | Chinese already used `开始游戏` / `瞄准部位` / `投掷物预设` / `电脑玩家物品` |
+| Sidebar merged into Customize | Bot items and Local skins were separate sidebar pages | Sidebar is Start, Customize, Commands, Settings; Customize tabs are Rules, Local skins, Knife hotkey, Bot items; Start keeps the `Local skin plugin` link | `自定义` / `电脑玩家物品` / `本地皮肤` / `刀具快捷键` |
 
 ## Decisions
 
-Accepted and applied: D1 = (a), D2 = (a), D3 = (a), D4 = (b), D5 = (a). Customize uses `nav.gameplay` = `Customize` / `自定义`; its tabs are Rules, Local skins, Knife hotkey, Bot items; the old sidebar entries were removed and the Start page Manage local skins action opens the Local skins tab. English source wording, locale fallback values, and test expectations are synced; dead-key cleanup is complete.
+Accepted and applied: D1 = (a), D2 = (a), D3 = (a), D4 = (b), D5 = (a). Customize uses `nav.gameplay` = `Customize` / `自定义`; its tabs are Rules, Local skins, Knife hotkey, Bot items; the old sidebar entries were removed and the Start page `Local skin plugin` link opens the Local skins tab. English source wording, locale fallback values, and test expectations are synced; dead-key cleanup is complete.
 
 These are product/preference choices, not bugs. Defaults implemented in this change are marked (current default).
 

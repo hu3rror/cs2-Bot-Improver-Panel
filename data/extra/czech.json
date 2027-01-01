@@ -205,7 +205,7 @@
   "upstream.uninstallProgress": "Uninstalling Upstream patch...",
   "upstream.uninstallCs2Running": "Close Counter-Strike 2 before uninstalling the Upstream patch.",
   "upstream.uninstallRequiresOnline": "Switch CS2 to Online mode before uninstalling the Upstream patch.",
-  "upstream.uninstallManualSwitch": "Open the Overview page and switch Game mode to Online yourself. The Panel will not change the mode automatically.",
+  "upstream.uninstallManualSwitch": "Open the Start page and switch Game mode to Online yourself. The Panel will not change the mode automatically.",
   "upstream.uninstallBlockedDependents": "Cannot uninstall while these components require the Upstream patch: {components}. Remove them first.",
   "upstream.uninstallSuccess": "Upstream patch {tag} uninstalled.",
   "upstream.uninstallIncomplete": "Uninstall incomplete. Remove these residual files before retrying: {paths}",

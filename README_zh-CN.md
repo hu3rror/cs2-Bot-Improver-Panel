@@ -12,7 +12,7 @@
 [![Latest release](https://img.shields.io/github/v/release/hu3rror/cs2-Bot-Improver-Panel)](https://github.com/hu3rror/cs2-Bot-Improver-Panel/releases/latest)
 
 <div align="center">
-  <img src="resources/demo-overview.png" alt="概览页：游戏模式、Bot 难度、瞄准风格与投掷物风格设置，沿对角线一半浅色主题一半深色主题">
+  <img src="resources/demo-overview.png" alt="开始游戏页：游戏模式、电脑玩家难度、瞄准部位与投掷物预设设置，沿对角线一半浅色主题一半深色主题">
 </div>
 
 <div align="center">
@@ -44,11 +44,11 @@ patch；尚未在游戏内验证的新上游版本不会自动开放安装。Lin
 - **Custom 难度**：使用 Timing、Motion、Precision 滑块在 Low–Medium 或 Medium–High
   之间生成自定义 `botprofile.vpk`。Low–Medium 默认值为 Timing 10、Motion 40、Precision 55。
   需要所选区间两端的基准覆盖文件；应用后重启 CS2 生效。
-- **预设**：设置机器人瞄准风格和投掷物行为，并写入三份机器人配置文件。
-- **自定义**：同一页面用标签承载规则、本地皮肤、刀具快捷键和电脑玩家物品；侧栏只保留开始、自定义、命令、设置。
+- **预设**：设置机器人瞄准部位和投掷物预设，并写入三份机器人配置文件。
+- **自定义**：同一页面用标签承载规则、本地皮肤、刀具快捷键和电脑玩家物品；侧栏只保留开始游戏、自定义、控制台指令、设置。
 - **规则**：控制加时、友军伤害、Boosting、连跳、C4 计时器和燃烧瓶伤害倍率，并支持
   一键重置。
-- **本地皮肤**：管理本地皮肤插件、Steam 账号皮肤记录和 VAC 警告；开始页可跳转到该标签。
+- **本地皮肤**：管理本地皮肤插件、Steam 账号皮肤记录和 VAC 警告；开始游戏页可跳转到该标签。
 - **刀具快捷键**：带预览图选择 Knife subclass，捕获 Bind key，并写入掉落刀具命令和
   启用开关。
 - **电脑玩家物品**：在电脑玩家配置中开关皮肤、档案、探员、音乐盒、武器、刀具、手套、
@@ -75,7 +75,7 @@ Linux 软件包和原生 Linux 支持目前为 Beta，尚未在真实 Linux 环�
 2. 确认探测到的 `game/csgo` 目录；如果没有找到或有多个安装，需要手动选择。
 3. 在 Settings 中查看已安装的 Upstream patch 状态和当前 CS2 build 的已验证条目。关闭
    CS2 后使用安装或更新按钮并确认目标 tag。
-4. 在 Overview 页面切换模式、选择 Low、Medium、High 或 Custom 难度、调整瞄准和投掷物预设，并启动 CS2。
+4. 在「开始游戏」页面切换模式、选择 Low、Medium、High 或 Custom 难度、调整瞄准部位和投掷物预设，并启动 CS2。
 5. 使用「自定义」编辑规则、本地皮肤、刀具快捷键和电脑玩家物品，使用控制台指令复制控制台命令。
 6. 对提示需要重启的修改，重启 CS2 后生效。
 

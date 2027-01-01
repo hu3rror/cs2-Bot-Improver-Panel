@@ -53,7 +53,7 @@ Generated from the Go source, `i18n.go` (`extraEN`), `data/i18n.json`, and `data
 | `cmd.aimHint` | Preset shortcuts. Change the saved aim target on Start. | pages.go:422 | 预设快捷指令。瞄准部位请在「开始游戏」页面修改。 | 已翻译 | 已翻译 |
 | `cmd.copied` | Copied. In CS2, press ~ to open the console, then Ctrl+V and Enter. | pages_play.go:79 | 已复制。进入 CS2 后按 ~ 打开控制台，再按 Ctrl+V 粘贴并按 Enter。 | 已翻译 | 已翻译 |
 | `cmd.copyButton` | Copy {cmd} | pages.go:459, pages.go:487, pages.go:500, pages.go:560 | 复制 {cmd} | 已翻译 | 已翻译 |
-| `cmd.currentNote` | These buttons only copy commands to the clipboard; they do not run them or change saved presets. Saved aim target, grenade preset, difficulty, and bot items are on Start and Bot items. | view.go:381 | 这些按钮只会把指令复制到剪贴板，不会执行指令或更改已保存预设。瞄准部位、投掷物预设、难度和电脑玩家物品在「开始游戏」与「电脑玩家物品」页面。 | 已翻译 | 已翻译 |
+| `cmd.currentNote` | These buttons only copy commands to the clipboard; they do not run them or change saved presets. Saved aim target, grenade preset, difficulty, and bot items are on Start and the Bot items tab. | view.go:381 | 这些按钮只会把指令复制到剪贴板，不会执行指令或更改已保存预设。瞄准部位、投掷物预设、难度和电脑玩家物品在「开始游戏」与「自定义」的「电脑玩家物品」标签页。 | 已翻译 | 已翻译 |
 | `cmd.h.addTeams` | ADD ROSTERS | pages.go:57 | 添加队伍阵容 | 已翻译 | 已翻译 |
 | `cmd.h.aimStyle` | BOT AIM TARGET | pages.go:422 | 瞄准部位 | 已翻译 | 已翻译 |
 | `cmd.h.botManagement` | BOT CONTROL | pages.go:529 | 电脑玩家管理 | 已翻译 | 已翻译 |
@@ -357,7 +357,6 @@ Generated from the Go source, `i18n.go` (`extraEN`), `data/i18n.json`, and `data
 | `skins.linkConflict` | A file or folder blocks the Local skin plugin link path. Remove it and retry. | local_skins_plugin_ui.go:235, main.go:791 | 有文件或文件夹占用了本地皮肤插件链接路径。请移除后重试。 | 已翻译 | 已翻译 |
 | `skins.linkCs2Running` | Close Counter-Strike 2 before changing local skin plugin links. | local_skins_plugin_ui.go:233, main.go:789 | 更改本地皮肤插件链接前请关闭 Counter-Strike 2。 | 已翻译 | 已翻译 |
 | `skins.linkFailed` | Could not change the Local skin plugin links. Close CS2 and retry. | local_skins_plugin_ui.go:237, main.go:793 | 无法更改本地皮肤插件链接。请关闭 CS2 后重试。 | 已翻译 | 已翻译 |
-| `skins.manageLocalSkins` | Manage local skins | view.go:721 | 管理本地皮肤 | 已翻译 | 已翻译 |
 | `skins.manualHint` | 17-digit SteamID64 | pages_local_skins.go:853 | 17 位 SteamID64 | 已翻译 | 已翻译 |
 | `skins.manualLabel` | Manual SteamID64 | pages_local_skins.go:853 | 手动输入 SteamID64 | 已翻译 | 已翻译 |
 | `skins.mode` | Game mode | pages_local_skins.go:819 | 游戏模式 | 已翻译 | 已翻译 |
@@ -546,7 +545,7 @@ Generated from the Go source, `i18n.go` (`extraEN`), `data/i18n.json`, and `data
 | `upstream.uninstallCs2Running` | Close Counter-Strike 2 before uninstalling the Upstream patch. | main.go:779, updates.go:543, updates.go:672, updates.go:922 | 卸载上游补丁前请关闭 Counter-Strike 2。 | 已翻译 | 已翻译 |
 | `upstream.uninstallFailed` | Could not uninstall the Upstream patch. | updates.go:553, updates.go:563, updates.go:591 | 无法卸载上游补丁。 | 已翻译 | 已翻译 |
 | `upstream.uninstallIncomplete` | Uninstall incomplete. Remove these residual files before retrying: {paths} | main.go:849, updates.go:638, updates.go:850 | 卸载未完成。请先移除以下残留文件，然后重试：{paths} | 已翻译 | 已翻译 |
-| `upstream.uninstallManualSwitch` | Open the Overview page and switch Game mode to Online yourself. The Panel will not change the mode automatically. | main.go:801, updates.go:545, updates.go:675, updates.go:925 | 请打开「开始游戏」页面，并手动将游戏模式切换到在线模式。面板不会自动切换模式。 | 已翻译 | 已翻译 |
+| `upstream.uninstallManualSwitch` | Open the Start page and switch Game mode to Online yourself. The Panel will not change the mode automatically. | main.go:812, updates.go:545, updates.go:675, updates.go:925 | 请打开「开始游戏」页面，并手动将游戏模式切换到在线模式。面板不会自动切换模式。 | 已翻译 | 已翻译 |
 | `upstream.uninstallProgress` | Uninstalling Upstream patch... | updates.go:661, updates.go:662 | 正在卸载上游补丁… | 已翻译 | 已翻译 |
 | `upstream.uninstallRequirement` | Close CS2 before continuing. Only files owned by the Upstream patch are removed; pre-existing originals are restored when backups exist, modified owned files are saved to the Panel backup area, and unowned files are left untouched. | updates.go:680 | 继续前请关闭 CS2。只会移除属于上游补丁的文件；存在备份时会恢复原有文件，修改过的受管文件会保存到面板备份区，非受管文件保持不动。 | 已翻译 | 已翻译 |
 | `upstream.uninstallRequiresOnline` | Switch CS2 to Online mode before uninstalling the Upstream patch. | main.go:801, updates.go:545, updates.go:674, updates.go:924 | 卸载上游补丁前，请先将 CS2 切换到在线模式。 | 已翻译 | 已翻译 |
