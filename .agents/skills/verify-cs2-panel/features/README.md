@@ -16,6 +16,7 @@ This directory is the maintained source for verifying the user-facing behavior o
 
 - Start every recipe from the baseline state unless its preconditions say otherwise.
 - Set `V=.agents/skills/verify-cs2-panel/scripts/verify-panel.sh` for the `$V` commands in the feature files. `$V auto <run-id> <args...>` runs automation against that instance.
+- For `proof1`, set `CSGO=/tmp/cs2bi-verify/proof1/instance/home/.steam/steam/steamapps/common/Counter-Strike Global Offensive/game/csgo` and `STATE="/tmp/cs2bi-verify/proof1/instance/config/CS2 Bot Improver Panel"` when a recipe reads files. The editable panel state lives under `$STATE`; `instance/config/com.cs2botimprover.panel/` is only the legacy config/backup root.
 - Selectors are automation refs (`@eN`) from the latest snapshot or diff. Refs go stale when an element leaves the UI, so take a fresh snapshot when in doubt.
 - Prefer `press` and `fill` over coordinates. Read the diff returned by `--settle` after every action.
 - For async feedback (toasts), use `wait --text <text>` rather than sleeping.
@@ -48,7 +49,7 @@ Keep implementation details out of the map. Name only user paths, stable handles
 - [Bot items](./bot-loadout.md) covers bot item category toggles, server-guidelines gating, and persistence.
 - [Rules](./rules.md) covers rule checkboxes, C4 timer and molotov multiplier fields, validation limits, and reset.
 - [Console commands](./console-commands.md) covers quick copy commands, parameterized bot commands, roster/team buy controls, and copy feedback.
-- [Overview](./overview.md) covers the `Start` page: game mode with readiness/Start CS2 state, Bot-only Local skin plugin status row and navigation, difficulty, aim and grenade cards, file-check and patch status entries, and their dialogs.
-- [Local skins](./local-skins.md) covers equipment records, the single `Enable local skins` switch, Online stored state, Bot mode linking, outdated/broken repair, automatic uninstall/unlink reconciliation, record preservation, and CS2 running deferral.
+- [Overview](./overview.md) covers the `Start` page: game mode with readiness/Start CS2 state, Bot-only `Local skin plugin` link row, difficulty, aim and grenade cards, file-check and patch status entries, and their dialogs.
+- [Local skins](./local-skins.md) covers the `Steam account` dropdown and manual SteamID64 entry, equipment records, the single `Enable local skins` switch, Online stored state, Bot mode linking, outdated/broken repair, automatic uninstall/unlink reconciliation, record preservation, and CS2 running deferral.
 - [Upstream patch](./upstream-patch.md) covers patch status and check details, the upstream row in settings, install/update confirmation, pre-install backups, uninstall, and legacy adoption.
 - [Panel settings](./panel-settings.md) covers language, appearance, installation paths, backup locations, update checking, and the About card.

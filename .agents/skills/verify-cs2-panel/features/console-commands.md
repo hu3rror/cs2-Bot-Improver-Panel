@@ -8,14 +8,15 @@ Console commands lets a user copy common CS2 console commands, build parameteriz
 - `cmd-bot-kick` copies `bot_kick` with an optional bot name, or fixed split-menu variants `bot_kick t` / `bot_kick ct`.
 - `cmd-bot-add` copies `bot_add` with an optional bot name, or fixed split-menu variants `bot_add_t` / `bot_add_ct`.
 - `cmd-bot-quota` copies `bot_quota` with a numeric amount.
-- `cmd-team` copies a roster block for CT or T with the selected roster and copies a coordinator team-buy command.
+- `cmd-team` copies a roster block for CT or T with the selected roster.
+- `cmd-buy` copies the team-buy command for the selected `TEAM BUY` weapon value.
 - `cmd-aim-nades` copies fixed aim and nade commands.
 
 ## How to get to it (user POV)
 
 - Choose `Commands` in the sidebar; the page heading is `Console commands`.
 - Use quick-copy buttons, parameterized bot command fields and buttons, roster controls, team-buy controls, and aim/nade buttons.
-- Every command button has the label `Copy {cmd}`.
+- Most command buttons have the label `Copy {cmd}`; the roster block button is `Copy block`, and the split-menu triggers are `bot_kick t / bot_kick ct` and `bot_add_t / bot_add_ct`.
 
 ## Driving it with mygo-automation
 

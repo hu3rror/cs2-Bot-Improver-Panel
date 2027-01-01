@@ -35,3 +35,4 @@ Preconditions:
 - Rule edits update every existing bot cfg file (normal, ffa, rush); check them all. Controls are disabled only when `my_bot_normal_config.cfg` is missing; missing ffa or rush files are skipped.
 - The visible field labels are `C4 timer (seconds)` and `Molotov damage multiplier`; their accessible textField names are `C4 timer` and `Molotov multiplier`. The English checkbox label is `Boosting / solid teammates`.
 - `Reset all rules` opens a confirmation dialog first; pressing the page button alone does not reset. Confirm with the dialog button, and note reset defaults are C4 `50`, Molotov `0.5` even though the seeded fixture starts at `40` and `0.5`.
+- If CS2 is reported running, rule edits defer with `Saved — restart CS2` and the yellow card status instead of showing the `Rules changed` toast; the seeded fixture has CS2 not running so the recipe above still sees the toast.
