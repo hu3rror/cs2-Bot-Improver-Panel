@@ -83,7 +83,7 @@ Status: the D5 wording changes are applied in `i18n.go`, the base dictionary, th
 | Bot loadout vs bot items | `bi.title` = "Bot loadout" | "Bot items"; related keys already used "Bot items" | `电脑玩家物品` |
 | Aim style vs aim target | `pre.aim` = "Aim style"; `cmd.h.aimStyle` = "AIM BEHAVIOR" | `pre.aim` = "Aim target"; command heading = "BOT AIM TARGET" | `瞄准部位` |
 | Grenade style/preset/nades | `pre.nades` = "Grenade style"; `err.unknownNades` = "Unknown nades preset: {value}"; `cmd.h.nadeThrowing` = "GRENADE THROWING" | "Grenade preset"; "Unknown Grenade preset: {value}"; "GRENADE PRESET" | `投掷物预设` |
-| Online naming drift | `mode.online` = "Online play"; `mode.desc`/`mode.onlineReady`/`mode.noFiles` used lower-case online wording | "Online mode"; accompanying online strings aligned to Online mode | `在线模式` |
+| Online naming drift | `mode.online` = "Online play"; `mode.desc` used lower-case online wording | "Online mode"; accompanying online copy aligned to Online mode | `在线模式` |
 | Boosting description mismatch | `rules.boosting` = "Boosting / solid enemies" | "Boosting / solid teammates" | `踩人 / 实体队友` |
 | Ambiguous single-word sliders | `custom.timing/motion/precision` = "Timing" / "Motion" / "Precision" | "Reaction timing" / "Movement tracking" / "Aim precision" | `反应时机` / `移动追踪` / `瞄准精度` |
 | Jargon labels | `skins.def` = "Item def"; `skins.key` = "Item key"; `skins.charges` = "Charges" | "Item definition"; "Item key (ID)"; "Uses"; related validation errors updated | `物品定义` / `物品键` / `使用次数` |
