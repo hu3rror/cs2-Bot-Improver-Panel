@@ -64,13 +64,7 @@ func (a *App) localSkinsOverviewStatus() (string, bool) {
 	default:
 		key = "skins.overviewStatusStoredOnly"
 	}
-	text := a.T(key)
-	attention := key != "skins.overviewStatusEnabled"
-	if a.localSkinsCS2Running() {
-		text += " · " + a.T("skins.overviewCs2Short")
-		attention = true
-	}
-	return text, attention
+	return a.T(key), key != "skins.overviewStatusEnabled"
 }
 
 func (a *App) reconcileLocalSkinsState() {

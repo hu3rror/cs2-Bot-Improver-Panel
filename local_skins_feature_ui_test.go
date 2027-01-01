@@ -603,9 +603,9 @@ func TestLocalSkinsCS2RunningDisablesControlsAndDefersInstall(t *testing.T) {
 	if tt.HasText("Enable local skins in Bot mode") {
 		t.Fatalf("Play still exposes skin toggle: %v", tt.Texts())
 	}
-	wantStatus := a.T("skins.overviewStatusNotInstalled") + " · " + a.T("skins.overviewCs2Short")
+	wantStatus := a.T("skins.overviewStatusNotInstalled")
 	if !overviewStatusShown(tt, a, wantStatus) {
-		t.Fatalf("overview CS2 status missing: %v", tt.Texts())
+		t.Fatalf("overview status missing: %v", tt.Texts())
 	}
 	if !hasOverviewLocalSkinsLink(tt, a) {
 		t.Fatalf("local skins link missing with CS2 running: %v", tt.Texts())

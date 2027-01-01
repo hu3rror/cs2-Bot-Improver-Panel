@@ -317,7 +317,6 @@ var extraEN = map[string]string{
 	"skins.overviewStatusLegacyLayout":     "Local skin plugin: Old addons layout",
 	"skins.overviewStatusStored":           "Local skin plugin: Stored · Bot load off",
 	"skins.overviewStatusStoredOnly":       "Local skin plugin: Stored",
-	"skins.overviewCs2Short":               "CS2 running",
 	"skins.installing":                     "Installing local skin plugin...",
 	"skins.installedNotice":                "Local skin plugin installed.",
 	"skins.errorCs2Running":                "Close Counter-Strike 2 before installing the local skin plugin.",

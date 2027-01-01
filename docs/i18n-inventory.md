@@ -360,7 +360,6 @@ Generated from the Go source, `i18n.go` (`extraEN`), `data/i18n.json`, and `data
 | `skins.nametagLabel` | Name tag (optional) | pages_local_skins.go:989 | 名称标签（可选） | 已翻译 | 已翻译 |
 | `skins.needAccount` | Select a SteamID64 first. | pages_local_skins.go:579 | 请先选择 SteamID64。 | 已翻译 | 已翻译 |
 | `skins.noAccount` | No SteamID64 selected | pages_local_skins.go:832 | 未选择 SteamID64 | 已翻译 | 已翻译 |
-| `skins.overviewCs2Short` | CS2 running | local_skins_plugin_ui.go:70 | CS2 正在运行 | 已翻译 | 已翻译 |
 | `skins.overviewStatusBroken` | Local skin plugin: Broken | local_skins_plugin_ui.go:57 | 本地皮肤插件：已损坏 | 已翻译 | 已翻译 |
 | `skins.overviewStatusEnabled` | Local skin plugin: Enabled | local_skins_plugin_ui.go:63, local_skins_plugin_ui.go:68 | 本地皮肤插件：已启用 | 已翻译 | 已翻译 |
 | `skins.overviewStatusFeatureOff` | Local skin plugin: Feature off | local_skins_plugin_ui.go:47 | 本地皮肤插件：功能已关闭 | 已翻译 | 已翻译 |

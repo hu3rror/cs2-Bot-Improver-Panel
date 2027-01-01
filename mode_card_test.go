@@ -2,6 +2,7 @@ package main
 
 import (
 	"math"
+	"strings"
 	"testing"
 
 	"github.com/egoist/mygo/ui"
@@ -61,6 +62,23 @@ func TestModeCardStatusHidesWhenReadyAndSitsBelowSelector(t *testing.T) {
 	}
 	if running.Bounds.Y <= selector.Bounds.Y {
 		t.Fatalf("running status is not below the selector row: running=%+v selector=%+v", running.Bounds, selector.Bounds)
+	}
+}
+
+func TestModeCardShowsCS2RunningOnceInBotMode(t *testing.T) {
+	a, _, _, _, _ := newLocalSkinsFeatureSeam(t, "bots", true, true, true, true)
+	a.refresh(true)
+	a.setLanguage("schinese")
+	a.mode.Set(core.ModeInfo{Current: "bots", OnlinePresent: true, BotsPresent: true, CS2Running: true})
+	tt := localSkinsFeatureTester(a)
+
+	running := a.T("mode.statusRunning")
+	matches := 0
+	for _, text := range tt.Texts() {
+		matches += strings.Count(text, running)
+	}
+	if matches != 1 {
+		t.Fatalf("mode card shows %q %d times, want 1: %v", running, matches, tt.Texts())
 	}
 }
 
