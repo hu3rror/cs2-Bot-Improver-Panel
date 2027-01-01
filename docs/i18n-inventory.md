@@ -4,11 +4,11 @@ Generated from the Go source, `i18n.go` (`extraEN`), `data/i18n.json`, and `data
 
 ## Summary
 
-- Total keys: 542 (98 base keys in `data/i18n.json`, 444 extra keys in `extraEN`; no duplicate keys across stores).
-- Keys referenced by production Go source: 535 (including dynamic keys resolved through UI helpers).
+- Total keys: 544 (98 base keys in `data/i18n.json`, 446 extra keys in `extraEN`; no duplicate keys across stores).
+- Keys referenced by production Go source: 537 (including dynamic keys resolved through UI helpers).
 - Test-only legacy keys referenced by existing absence tests: 7. Keys not referenced by production source or tests: 0.
-- Simplified Chinese: 535 translated, 7 kept as proper nouns, 0 untranslated, 0 missing.
-- Traditional Chinese: 535 translated, 7 kept as proper nouns, 0 untranslated, 0 missing.
+- Simplified Chinese: 537 translated, 7 kept as proper nouns, 0 untranslated, 0 missing.
+- Traditional Chinese: 537 translated, 7 kept as proper nouns, 0 untranslated, 0 missing.
 - Pre-existing coverage note: 25 non-Chinese, non-Japanese locales in `data/i18n.json` contain 48 of the 98 base keys and rely on the runtime English fallback for the remaining 50 base keys. Their `data/extra/*.json` files are complete. This change keeps those files structurally complete and does not add new missing keys.
 
 ## Key table
@@ -105,7 +105,7 @@ Generated from the Go source, `i18n.go` (`extraEN`), `data/i18n.json`, and `data
 | `diff.medium` | Medium | custom_ui.go:161, view.go:735 | 中 | 已翻译 | 已翻译 |
 | `diff.none` | No active bot profile. | view.go:662 | 没有活动中的电脑玩家配置。 | 已翻译 | 已翻译 |
 | `diff.title` | Bot difficulty | view.go:734, view.go:736 | 电脑玩家难度 | 已翻译 | 已翻译 |
-| `dir.candidates` | Found more than one installation. Pick one: | pages_settings.go:62 | 找到多个安装，请选择一个： | 已翻译 | 已翻译 |
+| `dir.candidates` | Found more than one installation. Pick one: | pages_settings.go:69 | 找到多个安装，请选择一个： | 已翻译 | 已翻译 |
 | `dir.chooseTitle` | Choose Counter-Strike 2 game/csgo folder | main.go:1284 | 选择 Counter-Strike 2 的 game/csgo 文件夹 | 已翻译 | 已翻译 |
 | `err.botsNoPaths` | backup/WithBots/gameinfo.gi has no bot search paths. | main.go:769 | backup/WithBots/gameinfo.gi 缺少电脑玩家搜索路径。 | 已翻译 | 已翻译 |
 | `err.c4Range` | C4 timer must be between 10 and 999. | main.go:775 | C4 倒计时必须在 10 到 999 之间。 | 已翻译 | 已翻译 |
@@ -214,7 +214,7 @@ Generated from the Go source, `i18n.go` (`extraEN`), `data/i18n.json`, and `data
 | `patch.noFailed` | No failed checks. | updates.go:1071 | 没有未通过的检查。 | 已翻译 | 已翻译 |
 | `patch.notMatched` | Not matched | updates.go:1026 | 不匹配 | 已翻译 | 已翻译 |
 | `patch.probes` | Probes: {passed}/{total} passed | updates.go:1042 | 检查项：{passed}/{total} 通过 | 已翻译 | 已翻译 |
-| `patch.title` | Upstream patch check | pages_settings.go:80, updates.go:1014 | 上游补丁检查 | 已翻译 | 已翻译 |
+| `patch.title` | Upstream patch check | pages_settings.go:87, updates.go:1014 | 上游补丁检查 | 已翻译 | 已翻译 |
 | `patch.unknown` | Unknown | updates.go:1018 | 未知 | 已翻译 | 已翻译 |
 | `platform.linux` | Linux | updates.go:384（动态键） | Linux | 保留原文 | 保留原文 |
 | `platform.windows` | Windows | updates.go:384（动态键） | Windows | 保留原文 | 保留原文 |
@@ -253,25 +253,27 @@ Generated from the Go source, `i18n.go` (`extraEN`), `data/i18n.json`, and `data
 | `rules.resetConfirmAction` | Reset all rules | pages_play.go:44 | 重置所有规则 | 已翻译 | 已翻译 |
 | `rules.resetConfirmBody` | This restores the panel defaults for every rule and number, and rewrites all three bot configs. This cannot be undone from the panel. | pages_play.go:40 | 这会恢复每条规则和数值的面板默认值，并重写三份电脑玩家配置。无法在面板中撤销此操作。 | 已翻译 | 已翻译 |
 | `rules.resetConfirmTitle` | Reset all rules? | pages_play.go:39 | 重置所有规则？ | 已翻译 | 已翻译 |
-| `settings.about` | About | pages_settings.go:121 | 关于 | 已翻译 | 已翻译 |
-| `settings.aboutText` | CS2 Bot Improver panel, rewritten with mygo native UI. | pages_settings.go:134 | CS2 Bot Improver 面板，使用 mygo 原生界面重写。 | 已翻译 | 已翻译 |
+| `settings.about` | About | pages_settings.go:128 | 关于 | 已翻译 | 已翻译 |
+| `settings.aboutText` | CS2 Bot Improver panel, rewritten with mygo native UI. | pages_settings.go:141 | CS2 Bot Improver 面板，使用 mygo 原生界面重写。 | 已翻译 | 已翻译 |
 | `settings.appearance` | Appearance | pages_settings.go:25, pages_settings.go:27 | 外观 | 已翻译 | 已翻译 |
-| `settings.choose` | Choose folder | pages_settings.go:46 | 选择文件夹 | 已翻译 | 已翻译 |
-| `settings.devs` | Contributors | pages_settings.go:182 | 贡献者 | 已翻译 | 已翻译 |
+| `settings.choose` | Choose folder | pages_settings.go:53 | 选择文件夹 | 已翻译 | 已翻译 |
+| `settings.devs` | Contributors | pages_settings.go:189 | 贡献者 | 已翻译 | 已翻译 |
 | `settings.groupGeneral` | General | pages_settings.go:16 | 常规 | 已翻译 | 已翻译 |
-| `settings.groupMaintenance` | Patch & maintenance | pages_settings.go:75 | 补丁与维护 | 已翻译 | 已翻译 |
-| `settings.install` | Installation | pages_settings.go:37 | 安装位置 | 已翻译 | 已翻译 |
+| `settings.hideOnLaunch` | Hide to tray after launching CS2 | pages_settings.go:33, pages_settings.go:36 | 启动 CS2 后隐藏到托盘 | 已翻译 | 已翻译 |
+| `settings.hideOnLaunchInfo` | Hides the panel to the system tray after CS2 launches successfully. Restore it from the tray icon. | pages_settings.go:37 | 启动成功后自动隐藏面板到系统托盘，可从托盘图标恢复。 | 已翻译 | 已翻译 |
+| `settings.groupMaintenance` | Patch & maintenance | pages_settings.go:82 | 补丁与维护 | 已翻译 | 已翻译 |
+| `settings.install` | Installation | pages_settings.go:44 | 安装位置 | 已翻译 | 已翻译 |
 | `settings.language` | Language | pages_settings.go:19, pages_settings.go:20 | 语言 | 已翻译 | 已翻译 |
-| `settings.noFolder` | No game/csgo folder selected. | pages_settings.go:41 | 未选择 game/csgo 文件夹。 | 已翻译 | 已翻译 |
-| `settings.open` | Open folder | pages_settings.go:47 | 打开文件夹 | 已翻译 | 已翻译 |
-| `settings.panelRepo` | Panel software repository | pages_settings.go:140 | 面板软件仓库 | 已翻译 | 已翻译 |
-| `settings.preInstallFileBackups` | Pre-install file backups | pages_settings.go:102 | 安装前文件备份 | 已翻译 | 已翻译 |
-| `settings.preInstallFileBackupsCount` | Backups: {count} | pages_settings.go:105 | 备份：{count} | 已翻译 | 已翻译 |
-| `settings.preInstallFileBackupsEmpty` | No pre-install file backups yet. | pages_settings.go:109 | 尚无安装前文件备份。 | 已翻译 | 已翻译 |
-| `settings.preInstallFileBackupsLatest` | Latest backup: {name} | pages_settings.go:107 | 最新备份：{name} | 已翻译 | 已翻译 |
-| `settings.preInstallFileBackupsOpen` | Open backup folder | pages_settings.go:111 | 打开备份文件夹 | 已翻译 | 已翻译 |
-| `settings.upstreamRepo` | Upstream patch repository | pages_settings.go:173 | 上游补丁仓库 | 已翻译 | 已翻译 |
-| `settings.version` | Version {v} | pages_settings.go:137, pages_settings.go:168, updates.go:220 | 版本 {v} | 已翻译 | 已翻译 |
+| `settings.noFolder` | No game/csgo folder selected. | pages_settings.go:48 | 未选择 game/csgo 文件夹。 | 已翻译 | 已翻译 |
+| `settings.open` | Open folder | pages_settings.go:54 | 打开文件夹 | 已翻译 | 已翻译 |
+| `settings.panelRepo` | Panel software repository | pages_settings.go:147 | 面板软件仓库 | 已翻译 | 已翻译 |
+| `settings.preInstallFileBackups` | Pre-install file backups | pages_settings.go:109 | 安装前文件备份 | 已翻译 | 已翻译 |
+| `settings.preInstallFileBackupsCount` | Backups: {count} | pages_settings.go:112 | 备份：{count} | 已翻译 | 已翻译 |
+| `settings.preInstallFileBackupsEmpty` | No pre-install file backups yet. | pages_settings.go:116 | 尚无安装前文件备份。 | 已翻译 | 已翻译 |
+| `settings.preInstallFileBackupsLatest` | Latest backup: {name} | pages_settings.go:114 | 最新备份：{name} | 已翻译 | 已翻译 |
+| `settings.preInstallFileBackupsOpen` | Open backup folder | pages_settings.go:118 | 打开备份文件夹 | 已翻译 | 已翻译 |
+| `settings.upstreamRepo` | Upstream patch repository | pages_settings.go:180 | 上游补丁仓库 | 已翻译 | 已翻译 |
+| `settings.version` | Version {v} | pages_settings.go:144, pages_settings.go:175, updates.go:220 | 版本 {v} | 已翻译 | 已翻译 |
 | `side.label` | Side | pages.go:62 | 阵营 | 已翻译 | 已翻译 |
 | `skins.account` | Steam account | pages_local_skins.go:828 | Steam 账号 | 已翻译 | 已翻译 |
 | `skins.accountUnlisted` | Not in detected accounts | pages_local_skins.go:879 | 不在已检测账号中 | 已翻译 | 已翻译 |
@@ -488,17 +490,17 @@ Generated from the Go source, `i18n.go` (`extraEN`), `data/i18n.json`, and `data
 | `tray.quit` | Quit | tray.go:17 | 退出 | 已翻译 | 已翻译 |
 | `tray.show` | Show panel | tray.go:15 | 显示面板 | 已翻译 | 已翻译 |
 | `updates.cancel` | Cancel | local_skins_migration_ui.go:148, pages_play.go:43, pages_play.go:60, updates.go:226, updates.go:509, updates.go:692 等 | 取消 | 已翻译 | 已翻译 |
-| `updates.check` | Check for updates | pages_settings.go:127 | 检查更新 | 已翻译 | 已翻译 |
-| `updates.checkFailed` | Could not check for Panel software updates. | pages_settings.go:150 | 无法检查面板软件更新。 | 已翻译 | 已翻译 |
-| `updates.checking` | Checking... | pages_settings.go:125 | 正在检查… | 已翻译 | 已翻译 |
+| `updates.check` | Check for updates | pages_settings.go:134 | 检查更新 | 已翻译 | 已翻译 |
+| `updates.checkFailed` | Could not check for Panel software updates. | pages_settings.go:157 | 无法检查面板软件更新。 | 已翻译 | 已翻译 |
+| `updates.checking` | Checking... | pages_settings.go:132 | 正在检查… | 已翻译 | 已翻译 |
 | `updates.confirmTitle` | Update Panel software? | updates.go:219 | 更新面板软件？ | 已翻译 | 已翻译 |
 | `updates.install` | Install update | updates.go:228 | 安装更新 | 已翻译 | 已翻译 |
 | `updates.installFailed` | Could not install the Panel software update. | updates.go:197 | 无法安装面板软件更新。 | 已翻译 | 已翻译 |
-| `updates.managed` | Panel updates are managed by your package manager. | pages_settings.go:154 | 面板更新由包管理器管理。 | 已翻译 | 已翻译 |
-| `updates.open` | Open release page | pages_settings.go:98 | 打开发布页面 | 已翻译 | 已翻译 |
+| `updates.managed` | Panel updates are managed by your package manager. | pages_settings.go:161 | 面板更新由包管理器管理。 | 已翻译 | 已翻译 |
+| `updates.open` | Open release page | pages_settings.go:105 | 打开发布页面 | 已翻译 | 已翻译 |
 | `updates.progress` | Downloading update... | updates.go:232, updates.go:233 | 正在下载更新… | 已翻译 | 已翻译 |
-| `updates.upToDate` | Up to date | pages_settings.go:147 | 已是最新 | 已翻译 | 已翻译 |
-| `upstream.adopt` | Adopt legacy install | pages_settings.go:95 | 接管旧版安装 | 已翻译 | 已翻译 |
+| `updates.upToDate` | Up to date | pages_settings.go:154 | 已是最新 | 已翻译 | 已翻译 |
+| `upstream.adopt` | Adopt legacy install | pages_settings.go:102 | 接管旧版安装 | 已翻译 | 已翻译 |
 | `upstream.adoptAction` | Adopt and uninstall | updates.go:948 | 接管并卸载 | 已翻译 | 已翻译 |
 | `upstream.adoptBackup` | Back up current files | updates.go:945 | 备份当前文件 | 已翻译 | 已翻译 |
 | `upstream.adoptBackupProgress` | Backing up current patch files... | updates.go:881 | 正在备份当前补丁文件… | 已翻译 | 已翻译 |

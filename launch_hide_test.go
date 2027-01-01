@@ -56,19 +56,24 @@ func TestLaunchHidesPanelAfterSuccessfulLaunch(t *testing.T) {
 	if runtime.GOOS == "windows" {
 		t.Skip("fake Steam script requires a POSIX shell")
 	}
-	a, _ := newLaunchTestApp(t, modeTestLocalConfig)
-	a.tray = &mygo.Tray{}
-	a.win = &mygo.Window{}
-	hidden := recordPanelHides(t)
-	installFakeSteamScript(t, false)
-	tt := ui.NewTester(a.view, 980, 900)
-	tt.Frame()
-	if err := tt.Click("Start CS2"); err != nil {
-		t.Fatalf("click launch: %v", err)
-	}
-	tt.Frame()
-	if len(*hidden) != 1 || (*hidden)[0] != a.win {
-		t.Fatalf("hidden windows = %v, want one hide of panel window", *hidden)
+	for _, mode := range []string{"bots", "online"} {
+		t.Run(mode, func(t *testing.T) {
+			a, _ := newLaunchTestApp(t, modeTestLocalConfig)
+			a.cfg.SetMode(mode)
+			a.tray = &mygo.Tray{}
+			a.win = &mygo.Window{}
+			hidden := recordPanelHides(t)
+			installFakeSteamScript(t, false)
+			tt := ui.NewTester(a.view, 980, 900)
+			tt.Frame()
+			if err := tt.Click("Start CS2"); err != nil {
+				t.Fatalf("click launch: %v", err)
+			}
+			tt.Frame()
+			if len(*hidden) != 1 || (*hidden)[0] != a.win {
+				t.Fatalf("hidden windows = %v, want one hide of panel window", *hidden)
+			}
+		})
 	}
 }
 
@@ -91,6 +96,12 @@ func TestLaunchDoesNotHidePanelWhenDisabledOrWithoutTray(t *testing.T) {
 		setup: func(a *App) {
 			a.tray = nil
 		},
+	}, {
+		name: "no window",
+		setup: func(a *App) {
+			a.tray = &mygo.Tray{}
+			a.win = nil
+		},
 	}} {
 		t.Run(tc.name, func(t *testing.T) {
 			a, _ := newLaunchTestApp(t, modeTestLocalConfig)
@@ -98,7 +109,12 @@ func TestLaunchDoesNotHidePanelWhenDisabledOrWithoutTray(t *testing.T) {
 			tc.setup(a)
 			hidden := recordPanelHides(t)
 			installFakeSteamScript(t, false)
-			a.launch()
+			tt := ui.NewTester(a.view, 980, 900)
+			tt.Frame()
+			if err := tt.Click("Start CS2"); err != nil {
+				t.Fatalf("click launch: %v", err)
+			}
+			tt.Frame()
 			if len(*hidden) != 0 {
 				t.Fatalf("hidden windows = %v, want none", *hidden)
 			}
@@ -112,6 +128,8 @@ func TestLaunchDoesNotHidePanelWhenLaunchFails(t *testing.T) {
 	a.win = &mygo.Window{}
 	hidden := recordPanelHides(t)
 	t.Setenv("PATH", t.TempDir())
+	tt := ui.NewTester(a.view, 980, 900)
+	tt.Frame()
 	a.launch()
 	if len(*hidden) != 0 {
 		t.Fatalf("hidden windows = %v, want none on launch failure", *hidden)
