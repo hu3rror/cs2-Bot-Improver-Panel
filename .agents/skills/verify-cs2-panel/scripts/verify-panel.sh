@@ -130,6 +130,47 @@ start_app() {
 	local catalog_env=()
 	if [[ $profile == legacy ]]; then
 		catalog_env=("CS2BI_E2E_CATALOG=$INSTANCE/fixture/catalog.json")
+	elif [[ $profile == components ]]; then
+		local marker="$CSGO/addons/counterstrikesharp/plugins/VerifyFixture/VerifyFixture.dll"
+		local marker_size marker_sha asset_sha probe_sha
+		marker_size=$(stat -c%s "$marker")
+		marker_sha=$(sha256sum "$marker" | cut -d' ' -f1)
+		asset_sha=$(printf 'fixture-asset' | sha256sum | cut -d' ' -f1)
+		probe_sha=$(printf '%s' '[{"name":"verify-fixture-probe","module":"server.dll","pattern":"DE AD BE EF"}]' | sha256sum | cut -d' ' -f1)
+		mkdir -p "$INSTANCE/fixture"
+		cat >"$INSTANCE/fixture/catalog.json" <<EOF
+{
+  "version": 1,
+  "entries": [
+    {
+      "tag": "v1.4.10-fixture",
+      "platform": "windows",
+      "asset": {
+        "name": "verify-fixture-patch.zip",
+        "url": "https://example.invalid/verify-fixture-patch.zip",
+        "size": 1,
+        "sha256": "$asset_sha"
+      },
+      "files": [
+        { "path": "addons/counterstrikesharp/plugins/VerifyFixture/VerifyFixture.dll", "size": $marker_size, "sha256": "$marker_sha" }
+      ],
+      "markers": [
+        { "path": "addons/counterstrikesharp/plugins/VerifyFixture/VerifyFixture.dll", "size": $marker_size, "sha256": "$marker_sha" }
+      ],
+      "probes": [
+        { "name": "verify-fixture-probe", "module": "server.dll", "pattern": "DE AD BE EF" }
+      ],
+      "verification": {
+        "build_id": "27459479",
+        "patch_version": "1.42.0.2",
+        "source_revision": "11349698",
+        "probe_set_sha256": "$probe_sha"
+      }
+    }
+  ]
+}
+EOF
+		catalog_env=("CS2BI_E2E_CATALOG=$INSTANCE/fixture/catalog.json")
 	fi
 	nohup env \
 		HOME="$INSTANCE/home" \

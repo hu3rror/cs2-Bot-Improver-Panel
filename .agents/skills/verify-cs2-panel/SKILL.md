@@ -62,11 +62,11 @@ Selectors are automation refs from the current snapshot (`@e9`), never role/name
 `press <@ref>` works on buttons, radios, checkboxes, switches, menu buttons, and sidebar `treeItem` rows. Use `press @eN --settle` to wait for the resulting frame. `fill <@ref> <text>` works on text fields; pressing Enter or moving focus commits fields wired to submit/blur.
 
 `snapshot -i` lists only interactive controls. Use plain `snapshot` when text, selected counts, status lines, or toasts matter, and `wait --text <text>` for feedback that arrives after a frame.
-On first run, dismiss the language dialog by pressing the `English` button ref (snapshot line `[button] "English"`); the Overview page appears. Typical first actions:
+On first run, dismiss the language dialog by pressing the `English` button ref (snapshot line `[button] "English"`); the `Start` page appears. Typical first actions:
 
-- Switch mode: press the `@ref` of `Play against bots` or `Online play` on Overview, then confirm the `Mode changed` text and the `gameinfo.gi` side effect.
+- Switch mode: press the `@ref` of `Play against bots` or `Online mode` on `Start`, then confirm the `Mode changed` text and the `gameinfo.gi` side effect. Bot mode requires an installed Upstream patch; use the `components` or `legacy` profile.
 - Navigate: press the sidebar tree item by label (`Start`, `Customize`, `Commands`, `Settings`). Inside Customize, press the subtab radio by label (`Rules`, `Local skins`, `Knife hotkey`, `Bot items`).
-- Copy commands: press a command button, then inspect the toast text. The headless backend has a clipboard stub; side-effect proof is the toast (`Copied to clipboard` or `Could not copy`).
+- Copy commands: press a `Copy ...` command button, then inspect the toast text. The headless backend has a clipboard stub; side-effect proof is the toast (`Copied. In CS2, press ~ to open the console, then Ctrl+V and Enter.` or `Could not copy`).
 
 The automation CLI skills doc is available with `/tmp/cs2bi-verify/tools/mygo-automation skills`; command help is `mygo-automation help <command>`. Global flags such as `--session` must come after the subcommand (the wrapper already sets the session).
 

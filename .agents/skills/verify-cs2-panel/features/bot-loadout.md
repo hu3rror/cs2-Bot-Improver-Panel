@@ -5,33 +5,32 @@ Bot items lets a user choose which bot item categories the panel randomizes and 
 ## Sub-features
 
 - `items-toggle` toggles individual bot item categories.
-- `items-guidelines` gates skin randomization on the guidelines setting in the server core config.
-- `items-persist` saves enabled categories into `config.json` and the bot cfg files.
-- `items-status` shows a per-category status indicator.
+- `items-guidelines` gates `Weapon skins` on `FollowCS2ServerGuidelines` in `core.json` and confirms before turning it off.
+- `items-persist` saves enabled categories into `config.json`, the bot cfg files, or `core.json` depending on the category.
+- `items-status` shows a per-category status indicator and a warning banner while the guideline check is off.
 
 ## How to get to it (user POV)
 
 - Choose `Customize` in the sidebar, then choose the `Bot items` tab and use the category checkboxes.
-- Hover an info icon to read the config hint.
+- Hover an info icon to read the config hint; turning `Weapon skins` on opens the `Enable random weapon skins?` confirmation dialog.
 
 ## Driving it with mygo-automation
 
 Preconditions:
 
 - Instance `proof1` is healthy and the language dialog has been dismissed with `English`.
-- The seeded fixture has the three `my_bot_*_config.cfg` files and `core.json`.
+- The seeded fixture has the three `my_bot_*_config.cfg` files and `core.json` with `FollowCS2ServerGuidelines: true`.
 
-- **Open page.** Press the `Customize` sidebar tree item, then press the `Bot items` tab radio. The diff shows the heading `Bot items` and category checkboxes: `Weapon skins` unchecked, and `Bot profiles`, `Agent models`, `Music packs`, `Weapons`, `Knives`, `Gloves`, `Stickers`, `Charms` checked.
-- **Toggle a category.** Press `Stickers`. Run `$V auto proof1 snapshot -i` for its ref, then `$V auto proof1 press @eN --settle`. The checkbox becomes unchecked. Read `instance/config/CS2 Bot Improver Panel/config.json` and confirm `bot_items.stickers: false`; read the three `cfg/my_bot_*_config.cfg` files and confirm each has `bot_randomizer github.com/ed0ard/CS2-Bot-Randomizer stickers 0` (the seeded cfgs have no stickers line, so the line is appended). Press `Stickers` again to restore checked and `... stickers 1`. Toggling `Bot profiles` writes `bh_identity_mode player`/`bot` instead of a `bot_randomizer` line.
-- **Guidelines gate.** Read `instance/home/.steam/steam/steamapps/common/Counter-Strike Global Offensive/game/csgo/addons/counterstrikesharp/configs/core.json`. The seeded value `FollowCS2ServerGuidelines: true` leaves `Weapon skins` enabled and unchecked. Press `Weapon skins`: it becomes checked, `core.json` shows `"FollowCS2ServerGuidelines": false`, and `config.json` shows `bot_items.skins: true`. Press it again to restore `FollowCS2ServerGuidelines: true`, unchecked, and `bot_items.skins: false`.
-- **Proof.** Save the page snapshot and screenshot:
-  `.agents/skills/verify-cs2-panel/scripts/verify-panel.sh auto proof1 snapshot > /tmp/cs2bi-verify/proof1/evidence/bot-loadout/final.txt`
-  `.agents/skills/verify-cs2-panel/scripts/verify-panel.sh auto proof1 screenshot /tmp/cs2bi-verify/proof1/evidence/bot-loadout/final.png`
-  Record the checkbox state before and after, the config excerpt, and the cfg/core.json excerpt.
+- **Open page.** Press sidebar `Customize`, then the `Bot items` tab radio. The page shows `Bot items` and category checkboxes: `Weapon skins` unchecked, and `Bot profiles`, `Agent models`, `Music packs`, `Weapons`, `Knives`, `Gloves`, `Stickers`, `Charms` checked, each with `On`/`Off` text and a status dot.
+- **Guidelines gate and confirmation.** Read `$CSGO/addons/counterstrikesharp/configs/core.json`: seeded value is `"FollowCS2ServerGuidelines": true`. Press `Weapon skins`; the dialog shows `Enable random weapon skins?` with `Cancel` and `Turn off guideline check and enable`. Press `Cancel` and confirm the checkbox stays unchecked and `core.json` is unchanged. Press `Weapon skins` again and confirm with `Turn off guideline check and enable`; wait for `Bot items changed`. Confirm `Weapon skins` is checked and `Off` changes to `On`, `core.json` shows `"FollowCS2ServerGuidelines": false`, `config.json` shows `bot_items.skins: true`, and the warning `Server-guideline check is OFF. Weapon skins are enabled; some servers may flag this configuration.` appears. Press `Weapon skins` again to turn it off; it writes `true` back without a confirmation dialog and shows unchecked / `Off` / `bot_items.skins: false`.
+- **Toggle cfg-backed category.** Press `Stickers`; wait for `Bot items changed`. The checkbox becomes unchecked and `Off`; read `config.json` for `bot_items.stickers: false` and all three `cfg/my_bot_*_config.cfg` files for `bot_randomizer github.com/ed0ard/CS2-Bot-Randomizer stickers 0`. Press `Stickers` again to restore `stickers 1` and checked / `On`.
+- **Toggle Bot profiles.** Press `Bot profiles` to off; confirm `bot_items.profiles: false` and all three cfg files show `bh_identity_mode bot`. Press again to restore `On` with `bh_identity_mode player`.
+- **Proof.** Save snapshots and screenshots under `<run>/evidence/bot-loadout/`, plus read-only excerpts of `config.json`, `core.json`, and the three cfg files.
 
 ## Gotchas
 
-- `Weapon skins` is disabled only when `core.json` is missing or invalid, or when no CS2 folder is selected. With `FollowCS2ServerGuidelines: true` the checkbox is enabled and unchecked, and pressing it writes `false`.
-- `Weapon skins` changes only `core.json` and `bot_items.skins`; `Bot profiles` writes `bh_identity_mode`; the other categories write `bot_randomizer` lines. Check all three cfg files for the cfg-backed categories.
-- The status dot has four states (green ok, red missing cfg or invalid core, yellow pending restart while CS2 is running, grey/off when no CS2 folder is set) and is visual only; use the screenshot when status color matters.
+- `Weapon skins` is the only category that writes `core.json` and shows a confirmation dialog when enabling; `Bot profiles` writes `bh_identity_mode player` when on and `bot` when off; the other categories write `bot_randomizer github.com/ed0ard/CS2-Bot-Randomizer <key> 0|1` to all three cfg files.
+- `Weapon skins` is disabled only when `core.json` is missing or invalid or when no CS2 folder is selected; with `FollowCS2ServerGuidelines: true` the checkbox is enabled and unchecked.
+- Status dots are visual only (green, red, yellow pending restart when CS2 is running, grey off); use a screenshot when the dot color matters.
 - Refs change after each toggle because the page redraws; re-snapshot before pressing another checkbox.
+- The seeded cfgs have no `stickers` line initially, so the first toggle appends the line to all three files.

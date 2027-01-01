@@ -18,20 +18,18 @@ Knife hotkey lets a user enable the knife-drop bind, choose which knife subclass
 Preconditions:
 
 - Instance `proof1` is healthy and the language dialog has been dismissed with `English`.
-- The seeded CS2 fixture is present; it has the three `my_bot_*_config.cfg` files, so the controls are enabled.
+- The seeded CS2 fixture has the three `my_bot_*_config.cfg` files, so the controls are enabled.
 
-- **Open page.** Find the `Customize` sidebar ref, press it, then find the `Knife hotkey` radio ref and press it. The diff shows the heading `Knife hotkey`, the switch `Knife hotkey enabled` checked, `Trigger key`, the 20 knife buttons from `Bayonet (500)` to `Kukri Knife (526)`, `Bayonet (500)` and `Classic Knife (503)` checked, and `2 selected`.
-- **Select a knife.** Press `Karambit (507)`. Run `$V auto proof1 snapshot -i` to get its ref, then `$V auto proof1 press @eN --settle`. The button shows checked and the count reads `3 selected`. Read `instance/config/CS2 Bot Improver Panel/config.json` and confirm `drop_knife_subclasses` includes `507`; read `instance/home/.steam/steam/steamapps/common/Counter-Strike Global Offensive/game/csgo/cfg/my_bot_normal_config.cfg` and confirm the bind line includes `subclass_create 507`.
-- **Disable hotkey.** Press the `Knife hotkey enabled` switch. Run `$V auto proof1 press @eN --settle`. The switch becomes unchecked; `config.json` shows `drop_knives_enabled: false` and the cfg files show `mp_drop_knife_enable 0`.
-- **Capture bind key.** Re-enable the hotkey, press the `Trigger key` button, then send a key. Run `$V auto proof1 press @eN --settle`, then `$V auto proof1 key a --settle`. Capture mode ends (the `Cancel` button and checked state on `Bind key` disappear), the `Trigger key` field displays `a`, `config.json` shows `"drop_knife_bind": "a"`, and the cfg bind line starts with `bind a` and uses that key.
-- **Proof.** Save the final page snapshot and screenshot:
-  `.agents/skills/verify-cs2-panel/scripts/verify-panel.sh auto proof1 snapshot > /tmp/cs2bi-verify/proof1/evidence/drop-knives/final.txt`
-  `.agents/skills/verify-cs2-panel/scripts/verify-panel.sh auto proof1 screenshot /tmp/cs2bi-verify/proof1/evidence/drop-knives/final.png`
-  Also copy the relevant read-only config and cfg excerpts into the evidence directory.
+- **Open page.** Find the `Customize` sidebar ref, press it, then press the `Knife hotkey` radio. The page shows `Knife hotkey`, the switch `Knife hotkey enabled` checked, `Trigger key`, search field `Search knives`, `Clear`, `Select all shown`, the 20 knife buttons from `Bayonet (500)` to `Kukri Knife (526)`, `Bayonet (500)` and `Classic Knife (503)` checked, and `2 selected`.
+- **Select a knife.** Press `Karambit (507)`. Run `$V auto proof1 snapshot -i` for its ref, then press it. The button shows checked and the count shows `3 selected`. Read `$STATE/config.json` and confirm `drop_knife_subclasses` includes `"507"`; read `$CSGO/cfg/my_bot_normal_config.cfg` and confirm the bind line includes `subclass_create 507`.
+- **Disable hotkey.** Press the `Knife hotkey enabled` switch. The switch becomes unchecked; `config.json` shows `drop_knives_enabled: false`, all three cfg files show `mp_drop_knife_enable 0`, and the cfg bind line remains with an `unbind <key>` line.
+- **Re-enable and capture bind key.** Press `Knife hotkey enabled` again; the switch becomes checked. Press `Trigger key`, then send `key a` (`$V auto proof1 key a --settle`). Capture mode ends (`Press any key…` and `Cancel` disappear), `Trigger key` displays `a`, `config.json` shows `"drop_knife_bind": "a"`, and the cfg bind line starts with `bind a` while the old `unbind` lines are removed.
+- **Proof.** Save the final page snapshot and screenshot under `<run>/evidence/drop-knives/`, and copy read-only excerpts of `config.json` and the three `cfg/my_bot_*_config.cfg` files.
 
 ## Gotchas
 
-- With a minimal fixture that lacks the `cfg` files, the page shows `No knives selected`, the switch is disabled, and nothing can be verified; use the seeded baseline fixture.
+- Use the switch role/label `Knife hotkey enabled` (a switch, not a checkbox), and use the button label `Trigger key` rather than `Bind key`.
+- With a minimal fixture that lacks the cfg files, the page shows `No knives selected`, the switch is disabled, and knife tiles no-op; use the seeded baseline fixture.
 - Knife labels include the subclass id in parentheses, for example `Karambit (507)`. Match the full label.
 - Letter keys are stored lowercase: sending `key a` writes `"drop_knife_bind": "a"` and `bind a ...`, not uppercase `A`.
 - While capture mode is active, ordinary keys change the bind instead of triggering shortcuts. Press `Escape` to cancel capture.
