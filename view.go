@@ -467,7 +467,7 @@ func (a *App) modeReadiness() modeReadinessState {
 			text:   a.Tf("mode.statusPending", map[string]string{"current": a.modeShortLabel(current), "target": a.modeShortLabel(target)}),
 		}
 	}
-	if a.mode.Get().CS2Running || core.CS2Running() {
+	if a.mode.Get().CS2Running || a.cs2Running() {
 		return modeReadinessState{
 			status: "green",
 			text:   a.T("mode.statusRunning"),

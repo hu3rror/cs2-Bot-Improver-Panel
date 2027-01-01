@@ -92,6 +92,10 @@ func localSkinOutdatedDetail(manifest ComponentManifest) string {
 }
 
 func InspectLocalSkins(csgo, stateDir string) LocalSkinsInspection {
+	return InspectLocalSkinsWithRunning(csgo, stateDir, upstreamCS2Running())
+}
+
+func InspectLocalSkinsWithRunning(csgo, stateDir string, running bool) LocalSkinsInspection {
 	manifest, found, err := LoadComponentManifest(stateDir, LocalSkinPluginComponentID)
 	status := LocalSkinPluginStatus{
 		Component:       LocalSkinPluginComponentID,
@@ -143,7 +147,7 @@ func InspectLocalSkins(csgo, stateDir string) LocalSkinsInspection {
 		Payload:       BundledLocalSkinPluginPayload(),
 		Compatibility: InspectLocalSkinCompatibility(csgo, stateDir),
 		SteamIDs:      DetectLocalSteamAccounts(csgo),
-		CS2Running:    upstreamCS2Running(),
+		CS2Running:    running,
 		StorePath:     SkinStorePath(stateDir),
 		Legacy:        inspectLegacyLocalSkinInventories(csgo, stateDir),
 	}

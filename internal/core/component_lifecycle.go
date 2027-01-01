@@ -108,6 +108,10 @@ func (s componentLifecycleService) InspectLocalSkins(csgo, stateDir string) Loca
 	return InspectLocalSkins(csgo, stateDir)
 }
 
+func (s componentLifecycleService) InspectLocalSkinsWithRunning(csgo, stateDir string, running bool) LocalSkinsInspection {
+	return InspectLocalSkinsWithRunning(csgo, stateDir, running)
+}
+
 func (s componentLifecycleService) ReadLocalSkinsStore(stateDir string) (SkinRecordStore, error) {
 	return LoadSkinStore(stateDir)
 }

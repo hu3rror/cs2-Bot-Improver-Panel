@@ -166,6 +166,9 @@ type App struct {
 	tray                                                             *mygo.Tray
 	showPending                                                      bool
 	modeAsync                                                        bool
+	processMu                                                        sync.RWMutex
+	cs2RunningCached                                                 bool
+	cs2StatusValid                                                   bool
 	modeMu                                                           sync.Mutex
 	modeDesired                                                      string
 	modeWorkerRunning                                                bool
@@ -380,12 +383,38 @@ func (a *App) csgoPath() string {
 	return a.csgo.Peek()
 }
 
+func (a *App) refreshCS2Status() {
+	running := core.CS2Running()
+	a.processMu.Lock()
+	a.cs2RunningCached = running
+	a.cs2StatusValid = true
+	a.processMu.Unlock()
+}
+
+func (a *App) cs2Running() bool {
+	a.processMu.RLock()
+	if a.cs2StatusValid {
+		running := a.cs2RunningCached
+		a.processMu.RUnlock()
+		return running
+	}
+	a.processMu.RUnlock()
+	return core.CS2Running()
+}
+
+func (a *App) watchCS2Status() {
+	for {
+		a.refreshCS2Status()
+		time.Sleep(500 * time.Millisecond)
+	}
+}
+
 func (a *App) dirValid(path string) bool {
 	return core.IsCSGO(path)
 }
 
 func (a *App) localSkinsCS2Running() bool {
-	return a.localSkins.Get().CS2Running || a.mode.Get().CS2Running || core.CS2Running()
+	return a.localSkins.Get().CS2Running || a.mode.Get().CS2Running || a.cs2Running()
 }
 
 func (a *App) localSkinsDesiredLoad() bool {
@@ -462,7 +491,7 @@ func (a *App) refresh(full bool) {
 	if reconcileErr != nil {
 		a.customPreviewing = false
 	}
-	state := core.ReadPanelStateWithCustom(csgo, a.cfg.Mode, a.stateDir(), a.cfg.Difficulty)
+	state := core.ReadPanelStateWithCustomRunning(csgo, a.cfg.Mode, a.stateDir(), a.cfg.Difficulty, a.cs2Running())
 	mode := state.Mode
 	diff := state.Difficulty
 	presets := state.Presets
@@ -570,7 +599,7 @@ func (a *App) syncActualMode(csgo string) bool {
 	if csgo == "" {
 		return false
 	}
-	actual := core.ReadMode(csgo, "")
+	actual := core.ReadModeWithRunning(csgo, "", a.cs2Running())
 	if actual.Current != "online" && actual.Current != "bots" {
 		return false
 	}
@@ -1422,6 +1451,8 @@ func main() {
 	}
 	a := newApp(cfgPath, cfg)
 	a.applyAppearance()
+	a.refreshCS2Status()
+	go a.watchCS2Status()
 	mygo.App.OnSecondInstance(func([]string, string) { a.showWindow() })
 	mygo.App.OnBeforeQuit(func(*mygo.QuitEvent) { a.quitting = true })
 	a.refresh(true)

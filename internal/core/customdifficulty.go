@@ -147,7 +147,10 @@ func applyCustomDifficultyInfo(csgo, stateDir, recorded string, info *Difficulty
 }
 
 func ReadPanelStateWithCustom(csgo, desired, stateDir, recorded string) PanelState {
-	running := CS2Running()
+	return ReadPanelStateWithCustomRunning(csgo, desired, stateDir, recorded, CS2Running())
+}
+
+func ReadPanelStateWithCustomRunning(csgo, desired, stateDir, recorded string, running bool) PanelState {
 	copies, cfgErr := loadCfgs(csgo)
 	present := CfgPresent(csgo)
 	info := readDifficulty(csgo, running)

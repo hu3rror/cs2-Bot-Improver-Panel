@@ -137,7 +137,11 @@ func detectMode(data []byte, csgo string) string {
 }
 
 func ReadMode(csgo, desired string) ModeInfo {
-	return readMode(csgo, desired, CS2Running())
+	return ReadModeWithRunning(csgo, desired, CS2Running())
+}
+
+func ReadModeWithRunning(csgo, desired string, running bool) ModeInfo {
+	return readMode(csgo, desired, running)
 }
 
 type cachedModeFile struct {

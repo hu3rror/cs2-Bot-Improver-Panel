@@ -360,11 +360,20 @@ func (a *App) onLocalSkinsTeamChange() {
 	a.localSkinsRestart.Set(false)
 }
 
+func (a *App) inspectLocalSkins(csgo, stateDir string) core.LocalSkinsInspection {
+	if svc, ok := a.components.(interface {
+		InspectLocalSkinsWithRunning(string, string, bool) core.LocalSkinsInspection
+	}); ok {
+		return svc.InspectLocalSkinsWithRunning(csgo, stateDir, a.cs2Running())
+	}
+	return a.components.InspectLocalSkins(csgo, stateDir)
+}
+
 func (a *App) refreshLocalSkins(syncForm bool) {
 	if a.components == nil || a.stateDir() == "" {
 		return
 	}
-	inspection := a.components.InspectLocalSkins(a.csgoPath(), a.stateDir())
+	inspection := a.inspectLocalSkins(a.csgoPath(), a.stateDir())
 	store, err := a.components.ReadLocalSkinsStore(a.stateDir())
 	if err != nil {
 		a.fail(err)
